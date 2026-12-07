@@ -354,6 +354,21 @@ Each target is one web page or document. For each target fill in:
   point to (section 14, *Targets*), the address must be on one of them.
 - **Title** (optional) — a short name shown in lists of links and on the item's page. Left empty, the link gets its
   type's name in the link's language (Portuguese or English) — and a new one if you change the language later.
+- **Validity dates…** (optional) — when the target starts and stops answering: a campaign's dates, or the moment a
+  leaflet's new version replaces the current one. Give **Starts** and **Ends** as a date and, if you want, a time, in
+  the installation's time zone, named under the fields (for example *Times in America/Sao_Paulo*). A date without a
+  time means the whole day: a start at 00:00, an end at 24:00 — *Ends 31/03/2027* answers through 31 March. Outside its
+  dates a target does not exist for the resolver: someone who asks for it receives the next version, the product's
+  target of that type, or *not available* — never the ended page. A chip on the target says **Scheduled** (not started),
+  **Ends …** (within 14 days) or **Ended** (greyed; it stays in the record and its history until you remove it, and the
+  link check leaves it out). The next version of a target — the same type, language and context — is a target of its
+  own whose start is the current one's end: the two may not overlap (*Targets N and M … in periods that overlap*). The
+  code's own record (no batch or serial number) must always answer a plain scan: its targets of the default type must
+  cover every moment from now on (*The code's own record must always answer a plain scan…*); a batch's targets may end,
+  and its scans then go to the product's. The editor warns when you save a target that has already ended, and when a
+  safety-critical target (recall status, safety information, leaflet, SmPC, instructions for use) has an end; changing
+  the dates of a safety-critical target counts as changing the target (told to the administrators, approved, asked for
+  a reason and a signature where the organisation requires them).
 
 The first target is the **default target** (badge *Default target*, `gs1:defaultLink`): it opens when
 someone scans the code without asking for anything in particular. **Make default** on another target
@@ -760,7 +775,8 @@ the records the list shows —, one row per target, with the column titles in yo
 | Language | `pt`, `en`, `pt-BR`… |
 | Title | the target's title |
 | Default | *yes* on the default target of the record |
-| Forward query string | *yes* or *no* |
+| Valid from | the target's start, in the installation's time zone: a date (the whole day) or a date and time; empty for none |
+| Valid until | the target's end, the same way: the last day it answers, or the date and time it stops |
 
 The Excel file also has reference sheets: **Link types** (code, name, description), **Keys** and
 **Languages**. Cells that could be read as formulas are protected, so the file is safe to open.
@@ -775,7 +791,10 @@ buttons.
 ![Import preview](images/portal-import.png)
 
 Use the exported spreadsheet as a template. Rows with the same key, identifier and qualifiers form one
-record; the **Default** column marks the target that opens first.
+record; the **Default** column marks the target that opens first. **Valid from** and **Valid until** take a date (the
+whole day), a date and time, or an Excel date, in the installation's time zone; a date that cannot be read is pointed
+out in its row. The older *Forward query string* column is still accepted and ignored (the query string is always
+passed on).
 
 1. **Import spreadsheet** (editors and administrators) opens the dialog. Choose the file: Excel (.xlsx),
    CSV or text (.csv, .txt). The dialog shows the limits per file (5,000 data rows and 700 KB for each
@@ -1616,6 +1635,9 @@ the tenant API (`GET /portal/api/v1/stats`, API keys with the scope *Read statis
 | *You changed the code. Select Open record to see its targets.* | Select **Open record**; steps 2 and 3 unlock. |
 | *This identifier has other records (…) that open … first.* | Keep the shared default type as the first target (section 5). |
 | *Targets N and M have the same type and language.* | Change the language of one of them, or remove one. |
+| *Targets N and M have the same type, language and context in periods that overlap.* | Give the next version a start equal to the current one's end (section 5, *Validity dates*). |
+| *The code's own record must always answer a plain scan: from … no target of the default type would be current.* | Leave a target of the default type without an end, or add the next version starting when it ends. |
+| *Target N: the start date cannot be read* (or *the end date*) | Give a date as `YYYY-MM-DD`, with an optional time (`YYYY-MM-DD HH:MM`). |
 | *This identifier is outside what your user can reach (its organisation or GS1 Company Prefixes).* | The identifier belongs to another organisation, or to a prefix your user is not given: ask an administrator. |
 | *Your user's organisation is disabled. Contact the server administrator.* | The organisation was disabled by the server administrator. |
 | *Set up two-step verification before going on (user menu → Options).* | Two-step verification is required of your account: turn it on in the dialog the portal opens. |

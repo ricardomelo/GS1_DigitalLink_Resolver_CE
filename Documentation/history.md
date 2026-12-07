@@ -2484,3 +2484,18 @@ entry application and resolves them with the real web server, including at the e
 twenty-nine mutations were tried: two escaped until a check was added, and one showed a check that the body's own
 validation already made, which was removed.
 
+## Session 91 — validity dates on links, in the portal
+
+The second delivery of [ADR 0077](adr/0077-link-validity-dates.md) (`a673b4a`) put the dates where people work: the
+editor, the tenant API and the spreadsheets. The mock-ups — each target with its dates and a chip, the refusals and the
+warnings — were made on the real portal, saved in the maintainer's folder and followed, the owner's standing decision
+applied. The time zone is the installation's, the one the request log's days already use, named beside every field; a
+date alone is the whole day, and an end that falls at midnight is shown as the day before, whose end it is, so that a
+record read and saved, or exported and imported, keeps its dates. The server, not the browser, turns what is typed into
+an instant, so that every way in reads a date the same way.
+
+Two details were found on the way. The data entry API merges the fields of a link it already holds, so a save that
+drops an end must send it as empty, or the old end would stay. And two dated versions of one link were first refused
+as duplicates, with a message about languages; they are now refused as overlapping, which says what to do. Two new
+programs test the server and the editor in Chromium; thirty-three mutations were tried and all were caught.
+

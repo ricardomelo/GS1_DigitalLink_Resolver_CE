@@ -2,6 +2,26 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Validity dates on links, in the portal (session 91)
+- **Added: a start and an end for each target in the editor** (backlog item 12.1, second of three deliveries;
+  [ADR 0077](../adr/0077-link-validity-dates.md); code `a673b4a`): **Validity dates…** under a target opens **Starts**
+  and **Ends**, a date and an optional time in the installation's time zone (`PORTAL_TIME_ZONE`, named under the
+  fields); a date alone is the whole day. A chip says **Scheduled**, **Ends …** (within 14 days) or **Ended**, and an
+  ended target is greyed and left out of the link check. The next version of a target (the same type, language and
+  context) is saved beside the current one and answers when that one ends; overlapping versions are refused. The
+  code's own record must always answer a plain scan: its targets of the default type must cover every moment ahead.
+  The editor warns about a target already ended and a safety-critical target with an end; a new end of a
+  safety-critical target is a change of it (told, approved, asked for a reason and a signature where the organisation
+  requires them). Ended links are left out of the check of every record and of the scheduled checks.
+- **Changed:** the tenant API's links take `validFrom` and `validUntil` (an instant with its offset, or a date and time
+  in the installation's time zone) and answer them in UTC; the spreadsheet has two more columns, **Valid from** and
+  **Valid until**, at its end (an Excel date cell is read as a date); new messages `link.validFromInvalid`,
+  `link.validUntilInvalid`, `link.validityOrder`, `link.validityOverlap`, `link.defaultGap` and warnings
+  `warning.linkEnded`, `warning.safetyEnds`. **Operators:** `git pull`, then `docker compose up -d --build`; set
+  `PORTAL_TIME_ZONE` in `.env` (for example `America/Sao_Paulo`) if the dates should not be in UTC. **Integrators:** a
+  link with dates comes with them in a record's read; a save without them clears them. **Translators:** the new texts
+  are drafts in the ten languages other than Portuguese and English.
+
 ### Validity dates on links, in the resolver (session 91)
 - **Added: a start and an end per link** (backlog item 12.1, first of three deliveries;
   [ADR 0077](../adr/0077-link-validity-dates.md); code `ab206bb`): the data entry API keeps a link's `validFrom` and

@@ -2378,6 +2378,15 @@ refusals were approved first; thirteen mutations were tried, one caught only aft
 warning was added. From this point the owner asked for the recommended option to be taken on every question.
 
 
+## Session 90 — master, the tag v3.6.0 and a race found by its CI
+
+The owner authorised the release; `master` was fast-forwarded to `61379fe` and the owner created the tag `v3.6.0`
+and its GitHub release, with the SBOMs of the supply-chain workflow. The first CI run of `master` failed once in the
+background jobs' tests: an administrator's reset that fell in the same millisecond as an import's *Apply* did not stop
+the import, because the check counted only ends strictly after it. The same commit had passed on `gs1br/develop`; the
+failed job was run again on `master`, and the check now counts an end in the same millisecond (`c6474aa`), the safe
+side, since the two cannot be told apart.
+
 ## Session 90 — release 3.6.0
 
 The changelog's unreleased section, sessions 87 to 90, became **3.6.0** (7 December), the release of backlog item

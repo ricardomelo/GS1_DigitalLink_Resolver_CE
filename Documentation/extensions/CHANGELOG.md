@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased (branch gs1br/develop)
+
+### A queued import stopped by sessions ended in the same moment (session 90)
+- **Fixed:** an import applied in a session that an administrator's reset, a new password or *sign out everywhere
+  else* ended in the same millisecond was not stopped; it now is, as one ended a moment later
+  ([ADR 0041](../adr/0041-queued-import-account.md) §2.4; code `c6474aa`). Found by a failure of the development tests
+  on a fast runner. **Operators:** `git pull`, then `docker compose up -d --build`; nothing else.
+
 ## 3.6.0 — 7 December 2026
 
 The controls for healthcare the owner chose from the threat model (backlog item 10.3, sessions 87 to 90,

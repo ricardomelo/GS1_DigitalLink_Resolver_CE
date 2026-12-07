@@ -25,7 +25,7 @@ JSON = os.path.join(REPO, "Documentation", "test-inventory.json")
 AREAS = [
     ("Resolution: the resolver, its pages and its log", ["resolver", "gs1_suite", "epc_binary", "data_entry_api", "data_entry_bodies",
                                                          "mock_parity", "request_log", "domains_resolver",
-                                                         "forwarding_resolver", "strict_resolver", "settings_age", "language_resolver",
+                                                         "forwarding_resolver", "strict_resolver", "link_dates", "settings_age", "language_resolver",
                                                          "landing", "fuzz_paths", "validators_compared",
                                                          "load"]),
     ("Records: keys, qualifiers, links and the editor", ["keys", "registration", "data_attributes", "special_chars",

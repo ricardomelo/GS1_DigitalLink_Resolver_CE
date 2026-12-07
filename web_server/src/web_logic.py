@@ -8,6 +8,7 @@ import select
 import subprocess  # nosec B404  # the toolkit's scripts only: an argument list, no shell
 import threading
 import time
+from datetime import datetime, timezone
 from typing import Any
 from urllib.parse import quote, unquote
 
@@ -663,9 +664,82 @@ def _find_linktype_key(linkset_item: dict[str, Any], short_linktype: str) -> str
 def _public_link(link: dict[str, Any]) -> dict[str, Any]:
     """Drops null values (e.g. type=None), which make the linkset fail the official schema, and "fwqs": the
     query string is always passed on (GS1-Conformant Resolver 1.2.1, section 2.12; the option to switch
-    it off was removed in release 1.2.0), so the attribute of older records means nothing any more."""
+    it off was removed in release 1.2.0), so the attribute of older records means nothing any more. The validity
+    dates are never published (ADR 0077 section 3.5): the official schema does not define them, and a campaign's
+    end is the organisation's business."""
     return {k: v for k, v in link.items()
-            if v is not None and k != 'fwqs' and not (k == 'hreflang' and v == [])}
+            if v is not None and k not in _UNPUBLISHED and not (k == 'hreflang' and v == [])}
+
+
+_UNPUBLISHED = ('fwqs', 'validFrom', 'validUntil')
+# The dates of a link set aside (ADR 0077 section 8): "ended" outranks "scheduled"
+ENDED, SCHEDULED = 'ended', 'scheduled'
+
+
+def now_instant() -> str:
+    """The resolver's clock in UTC, in the form the validity dates are stored in (YYYY-MM-DDTHH:MM:SSZ), so that the
+    texts compare in the order of time (ADR 0077 section 2.2)."""
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def link_state(link: Any, now: str) -> str | None:
+    """None for a current link (validFrom <= now < validUntil, a side absent left open), else ENDED or SCHEDULED."""
+    if not isinstance(link, dict):
+        return None
+    until, start = link.get('validUntil'), link.get('validFrom')
+    if isinstance(until, str) and until and now >= until:
+        return ENDED
+    if isinstance(start, str) and start and now < start:
+        return SCHEDULED
+    return None
+
+
+def _worse(first: str | None, second: str | None) -> str | None:
+    return ENDED if ENDED in (first, second) else (first or second)
+
+
+def current_item(item: dict[str, Any], default_linktype: str | None, now: str) -> tuple[dict[str, Any], dict[str, str]]:
+    """
+    One linkset item of a record with its links outside their validity dates set aside (ADR 0077 section 3.1), and
+    the link types whose every link was set aside ({lower-case key: ENDED or SCHEDULED}; section 8). gs1:defaultLink,
+    stored as the first link of the default link type (target and title only), is replaced by the first current link
+    of that type when its own is set aside, and dropped when none is current (section 3.2).
+    """
+    out, aside = {}, {}
+    for key, value in item.items():
+        if not key.startswith('http'):
+            out[key] = value
+            continue
+        links = value if isinstance(value, list) else [value]
+        states = [link_state(link, now) for link in links]
+        kept = [link for link, state in zip(links, states) if state is None]
+        if len(kept) == len(links):
+            out[key] = value
+        elif kept:
+            out[key] = kept if isinstance(value, list) else kept[0]
+        else:
+            worst = None
+            for state in states:
+                worst = _worse(worst, state)
+            aside[key.lower()] = worst
+    short = normalise_linktype(default_linktype)
+    type_key = _find_linktype_key(item, short) if short else None
+    default_key = _find_linktype_key(out, 'defaultLink')
+    if type_key and default_key and isinstance(out[default_key], dict) and type_key.lower() != default_key.lower():
+        current = out.get(type_key)
+        current = current if isinstance(current, list) else [current] if isinstance(current, dict) else []
+        current = [link for link in current if isinstance(link, dict)]
+        if not any(link.get('href') == out[default_key].get('href') for link in current):
+            if current:
+                out[default_key] = {'href': current[0].get('href'), 'title': current[0].get('title')}
+            else:
+                del out[default_key]       # the type's own key in aside says why (all its links set aside)
+    return out, aside
+
+
+def has_links(item: dict[str, Any]) -> bool:
+    """Whether a linkset item still holds a link (after current_item())."""
+    return any(key.startswith('http') and value for key, value in item.items())
 
 
 def language_ranges(accept_language: list[str] | None) -> list[str]:
@@ -997,6 +1071,8 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
     offer_choice: the request comes from a browser; a safety-critical link that does not serve the request's language
     or context is offered as a choice (300) instead of a redirect (ADR 0028). A 307 or 300 carries "_fallback", the
     preferences its links do not serve.
+    Links outside their validity dates are set aside first (ADR 0077); "_dates" (ENDED, SCHEDULED or None) says whether
+    a level that would have answered held the type asked for only outside its dates.
     Always returns the tuple (response, Link header).
     """
     try:
@@ -1011,6 +1087,7 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
         path_qualifiers = _parse_qualifier_path(qualifier_path)
 
         applicable = []
+        now = now_instant()            # one instant for every level of the request (ADR 0077)
         for entry in database_doc['data']:
             doc_qualifiers = entry.get('qualifiers') or []
             applies, template_variables = _entry_applies(path_qualifiers, doc_qualifiers)
@@ -1019,7 +1096,14 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
             if template_variables:
                 entry['linkset'] = _replace_linkset_template_variables(entry['linkset'], template_variables)
             entry['_qualifier_path'] = _qualifier_path_from(doc_qualifiers, template_variables)
-            entry['linkset'] = [with_default_multi(item, default_linktype) for item in entry['linkset']]
+            # the links outside their validity dates set aside before anything is chosen (ADR 0077 section 3.1)
+            current, entry['_aside'] = [], {}
+            for item in entry['linkset']:
+                item, aside = current_item(item, default_linktype, now)
+                current.append(item)
+                for key, state in aside.items():
+                    entry['_aside'][key] = _worse(entry['_aside'].get(key), state)
+            entry['linkset'] = [with_default_multi(item, default_linktype) for item in current]
             # Most granular first: a serial number (or TPX) names one unit, so its record outranks a batch or
             # variant record even with fewer qualifiers (GS1-Conformant Resolver 1.2.1, section 2.5.9, rule 4:
             # 01+21 before 01+22+10); otherwise the record with more qualifiers wins.
@@ -1036,12 +1120,18 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
             [{"anchor": identifier + (qualifier_path or '').rstrip('/')}])
 
         if linkset_requested:
-            merged = []
+            merged, dates = [], None
             for entry in applicable:
+                for state in entry['_aside'].values():
+                    dates = _worse(dates, state)
                 for item in entry['linkset']:
                     item = dict(item)
                     item['anchor'] = identifier + entry['_qualifier_path']
                     merged.append(item)
+            if not any(has_links(item) for item in merged):
+                # every link of every level outside its dates: nothing to list (ADR 0077 section 3.5)
+                return {"response_status": 404, "error": f"No current links for {gs1dl_identifier}{qualifier_path or ''}",
+                        "_outcome": "noLink", "_dates": dates}, None
             # the most specific level that applies, for the notice on the item's page (ADR 0022, section 2.3)
             return {"response_status": 200, "data": merged,
                     "_anchor": identifier + applicable[0]['_qualifier_path'],
@@ -1049,6 +1139,10 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
 
         last_result = None
         stops = strict and resolution.applies(normalise_linktype(linktype), path_qualifiers)
+        # a level that would have answered but held the type asked for (the default link type when none was asked)
+        # only outside its dates: the request log's "dt" (ADR 0077 section 8)
+        wanted = f"https://gs1.org/voc/{normalise_linktype(linktype) or normalise_linktype(default_linktype)}".lower()
+        dates = None
         for entry in applicable:
             result = _handle_link_type(linktype, default_linktype, entry['linkset'],
                                        accept_language_list, context, media_types_list, offer_choice=offer_choice)
@@ -1056,8 +1150,10 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
                     and not resolution.may_answer(path_qualifiers, entry.get('qualifiers') or []):
                 # the strict mode: a less specific level holds the link; nobody receives it as the batch's
                 return {"response_status": 404, "error": f"No link registered at this level for linktype: {linktype}",
-                        "_outcome": "withheld", "_match": "withheld",
+                        "_outcome": "withheld", "_match": "withheld", "_dates": dates,
                         "_anchor": identifier + entry['_qualifier_path']}, None
+            if result['response_status'] == 404:
+                dates = _worse(dates, entry['_aside'].get(wanted))
             if result['response_status'] == 300:
                 result['anchor'] = identifier + entry['_qualifier_path']   # the level whose links are offered
             if result['response_status'] in (300, 307):
@@ -1066,12 +1162,15 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
                 result['_level'] = entry['_qualifier_path']
                 result['_anchor'] = identifier + entry['_qualifier_path']
                 result['_match'] = answering_match(path_qualifiers, entry.get('qualifiers') or [])
+                result['_dates'] = dates
                 return result, pointer
             if result['response_status'] >= 500:
                 return result, None
             last_result = result
 
-        return last_result or {"response_status": 404, "error": "No link found", "_outcome": "noLink"}, None
+        last_result = last_result or {"response_status": 404, "error": "No link found", "_outcome": "noLink"}
+        last_result['_dates'] = dates
+        return last_result, None
 
     except ToolkitBusy:
         raise

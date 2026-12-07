@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess  # nosec B404  # the toolkit's script only: an argument list, no shell
+from datetime import datetime
 from typing import Any
 
 import data_entry_db
@@ -423,6 +424,9 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
 
                             if link.get('fwqs') is False:
                                 output_link['fwqs'] = False
+                            for field in VALIDITY_FIELDS:        # ADR 0077
+                                if link.get(field):
+                                    output_link[field] = link[field]
 
                             output_item['links'].append(output_link)
 
@@ -442,6 +446,62 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
         return None
 
 
+# A link's validity dates (Documentation/adr/0077-link-validity-dates.md): instants in UTC, in one form, so that the
+# texts compare in the order of time; a link is current when validFrom <= now < validUntil, a side absent left open
+VALIDITY_FIELDS = ('validFrom', 'validUntil')
+_INSTANT = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+
+
+def _instant(value: Any) -> bool:
+    """Whether value is an instant in the stored form, YYYY-MM-DDTHH:MM:SSZ, of a real date and time."""
+    if not isinstance(value, str) or not _INSTANT.fullmatch(value):
+        return False
+    try:
+        datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ')
+    except ValueError:
+        return False
+    return True
+
+
+def _identity(link: dict[str, Any]) -> tuple:
+    """A link's identity among a record's links: link type, languages, context and, with validity dates, its start
+    (ADR 0077 section 4.1: versions of one link replace each other in time). No start is None."""
+    hreflang = link.get('hreflang') or []
+    context = link.get('context') or []
+    return (link.get('linktype', ''), sorted(hreflang if isinstance(hreflang, list) else [hreflang]),
+            sorted(context if isinstance(context, list) else [context]), link.get('validFrom') or None)
+
+
+def validity_problem(links: Any) -> str | None:
+    """Why a record's links cannot be stored with their validity dates, or None (ADR 0077 sections 2.2, 2.3 and 4.2):
+    each date an instant in the form YYYY-MM-DDTHH:MM:SSZ (null: none), the start before the end, and no two links of
+    the same type, languages and context current at the same moment."""
+    if not isinstance(links, list):
+        return None
+    for i, link in enumerate(links):
+        if not isinstance(link, dict):
+            continue
+        for field in VALIDITY_FIELDS:
+            if link.get(field) is not None and not _instant(link[field]):
+                return f"links[{i}].{field} must be an instant in UTC written YYYY-MM-DDTHH:MM:SSZ"
+        if link.get('validFrom') and link.get('validUntil') and link['validFrom'] >= link['validUntil']:
+            return f"links[{i}].validFrom must be before its validUntil"
+    for i, first in enumerate(links):
+        for j in range(i + 1, len(links)):
+            second = links[j]
+            if not isinstance(first, dict) or not isinstance(second, dict) or _identity(first)[:3] != _identity(second)[:3]:
+                continue
+            # [start, end) of each, an open side as far as it goes: they overlap when each starts before the other ends
+            if (not first.get('validFrom') or not second.get('validUntil') or first['validFrom'] < second['validUntil']) \
+                    and (not second.get('validFrom') or not first.get('validUntil')
+                         or second['validFrom'] < first['validUntil']):
+                if not any(link.get(f) for link in (first, second) for f in VALIDITY_FIELDS):
+                    continue        # two undated links of one identity: the merge's business, as before ADR 0077
+                return (f"links[{i}] and links[{j}] have the same linktype, hreflang and context and their validity "
+                        "periods overlap")
+    return None
+
+
 def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, Any]:
     try:
         # First we must check if this a v2 or v3 document, and convert it to v3 if it's v2
@@ -454,6 +514,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             return {"response_status": 400, "error": "Invalid data format: " + str(data_entry_format)}
 
         default_linktype = data_entry_format['defaultLinktype']
+        problem = validity_problem(data_entry_format.get('links'))
+        if problem:
+            return {"response_status": 400, "error": problem}
 
         doc_id = convert_path_to_document_id( data_entry_format["anchor"])
 
@@ -493,6 +556,10 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             # It is stored only when switched off; when absent the query string is passed on (section 2.12 default).
             if link.get("fwqs") is False:
                 linkset_entry["fwqs"] = False
+            # the validity dates (ADR 0077), kept only when given: a link without them is current always
+            for field in VALIDITY_FIELDS:
+                if link.get(field):
+                    linkset_entry[field] = link[field]
 
             linkset_obj[linktype].append(linkset_entry)
 
@@ -882,17 +949,12 @@ def read_index() -> dict[str, Any]:
 def _find_matching_link(existing_links: list[dict[str, Any]], new_link: dict[str, Any]) -> int | None:
     """
     Find the index of an existing link that matches new_link by the
-    uniqueness key (linktype, hreflang, context).
+    uniqueness key (linktype, hreflang, context) and, since ADR 0077, its validFrom (none matches none).
     Returns the index or None.
     """
-    new_linktype = new_link.get('linktype', '')
-    new_hreflang = sorted(new_link.get('hreflang', []))
-    new_context = sorted(new_link.get('context', []))
-
+    wanted = _identity(new_link)
     for i, existing in enumerate(existing_links):
-        if (existing.get('linktype', '') == new_linktype and
-                sorted(existing.get('hreflang', [])) == new_hreflang and
-                sorted(existing.get('context', [])) == new_context):
+        if _identity(existing) == wanted:
             return i
 
     return None
@@ -901,7 +963,8 @@ def _find_matching_link(existing_links: list[dict[str, Any]], new_link: dict[str
 def _merged_entry(db_doc: dict[str, Any], existing_entry: dict[str, Any], new_entry: dict[str, Any]) -> dict[str, Any]:
     """
     A stored record (one data entry of db_doc) with the links of new_entry, a data entry of the same qualifiers,
-    merged as update_document merges them: by (linktype, hreflang, context), matching links updated, others added.
+    merged as update_document merges them: by (linktype, hreflang, context, validFrom), matching links updated, others
+    added.
     The item description is new_entry's; the key's default link type stays db_doc's.
     """
     existing_v3 = _convert_mongo_linkset_to_v3({**db_doc, 'data': [existing_entry]})[0]
@@ -934,7 +997,8 @@ def _record_not_found(document_id: str, qualifiers: list[dict[str, str]]) -> dic
 
 def remove_links_problem(data: dict[str, Any]) -> str | None:
     """Why a PUT's 'removeLinks' (ADR 0059) cannot be taken, or None: a list of links named by linktype (a string),
-    hreflang and context (lists of strings, optional), none of them also among the 'links' the PUT sends."""
+    hreflang and context (lists of strings, optional) and validFrom (optional, ADR 0077; its kind is the body's check),
+    none of them also among the 'links' the PUT sends."""
     if 'removeLinks' not in data:
         return None
     named = data['removeLinks']
@@ -944,7 +1008,7 @@ def remove_links_problem(data: dict[str, Any]) -> str | None:
                     for field in ('hreflang', 'context'))
             for link in named):
         return ("'removeLinks' is a list of the links to remove, each named by its 'linktype' and, when it has "
-                "them, its 'hreflang' and 'context' lists")
+                "them, its 'hreflang' and 'context' lists and its 'validFrom'")
     sent = data.get('links') if isinstance(data.get('links'), list) else []
     if any(isinstance(link, dict) and _find_matching_link(sent, link) is not None for link in named):
         return "A link cannot be both sent in 'links' and named in 'removeLinks'"
@@ -957,7 +1021,7 @@ def update_document(document_id: str, data: dict[str, Any],
     Idempotent update of an existing document.
     - Returns 404 if the document does not exist, or has no record with the payload's qualifiers.
     - Preserves fields not present in the payload.
-    - Merges links: matches by (linktype, hreflang, context).
+    - Merges links: matches by (linktype, hreflang, context, validFrom; ADR 0077).
       Matching links are updated; unmatched links are added.
     - Removes, in the same write, the links named in 'removeLinks' (ADR 0059; matched the same way, one not found
       ignored), so a save that adds and removes links is never half applied; the answer counts them
@@ -1061,7 +1125,7 @@ def delete_links(document_id: str, data: dict[str, Any],
                  precondition: Precondition | None = None) -> tuple[dict[str, Any], int]:
     """
     Remove specific links from an existing document.
-    Links are matched by the uniqueness key (linktype, hreflang, context).
+    Links are matched by the uniqueness key (linktype, hreflang, context, validFrom; ADR 0077).
     Returns 404 if the document does not exist, or has no record with the payload's qualifiers.
     Returns 404 if none of the requested links were found in the document.
     With preconditions (ADR 0058), 412 when the record is not the one they name; the answer gives its new revision.

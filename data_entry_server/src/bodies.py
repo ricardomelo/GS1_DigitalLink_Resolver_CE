@@ -82,8 +82,8 @@ def _pairs(body: dict, field: str, path: list) -> None:
 
 def _link(link: Any, path: list, whole: bool = True) -> None:
     """A v3 link: linktype and title texts (whole; href is left to target_rule.py, which answers it naming the link), hreflang a list of texts, type a text or null, context a
-    text or a list of texts, fwqs true or false. A link that only names one (a DELETE's, a PUT's removeLinks) needs
-    its linktype alone."""
+    text or a list of texts, fwqs true or false, validFrom and validUntil texts or null (ADR 0077). A link that only
+    names one (a DELETE's, a PUT's removeLinks) needs its linktype alone."""
     _kind(link, OBJECT, path)
     if whole or "linktype" in link:
         _required(link, "linktype", TEXT, path)
@@ -95,6 +95,9 @@ def _link(link: Any, path: list, whole: bool = True) -> None:
         _kind(link["type"], TEXT, path + ["type"])
     _context(link, path)
     _optional(link, "fwqs", BOOLEAN, path)
+    for field in ("validFrom", "validUntil"):      # ADR 0077: an instant, or null for none (the logic checks the form)
+        if link.get(field) is not None:
+            _kind(link[field], TEXT, path + [field])
 
 
 def _links(body: dict, field: str, path: list, required: bool, whole: bool = True) -> None:

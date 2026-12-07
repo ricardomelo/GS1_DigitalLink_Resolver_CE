@@ -157,7 +157,7 @@ check("never the full referrer", "secret" not in text and "/page" not in text, t
 check("never the values of data attributes", "261231" not in text and "000500" not in text, text)
 check("the browser family", e.get("br") == "app", e)       # an iPhone User-Agent without "Safari/": an app's web view
 check("only the documented fields", set(e) <= {"t", "expiresAt", "m", "f", "epc", "ai", "v", "cp", "q", "da", "lt", "s",
-                                                "o", "lvl", "ns", "to", "ms", "lang", "dev", "br", "ref", "c", "rg", "ci",
+                                                "o", "lvl", "ns", "dt", "to", "ms", "lang", "dev", "br", "ref", "c", "rg", "ci",
                                                 "ll", "p"}, sorted(e))
 check("no country without RESOLVER_LOG_COUNTRY_HEADER", "c" not in e, e)
 

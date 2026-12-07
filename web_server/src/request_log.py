@@ -57,6 +57,7 @@ BATCH_SIZE = 500               # events written at once
 FLUSH_SECONDS = 1.0            # the longest an event waits in the queue when the resolver is quiet
 WARN_SECONDS = 60              # at most one warning a minute about lost events
 UNSERVED = ("language", "context")    # what an answer may not serve (Resolution-Fallback, ADR 0028)
+DATES = ("ended", "scheduled")         # why the links asked for were set aside (the field "dt", ADR 0077 section 8)
 UNIT_QUALIFIERS = {"21", "235"}        # they name a single unit: only the AI is kept
 COMPANY_AFTER_FIRST_DIGIT = {"01", "8006", "00", "8003"}   # indicator, extension or filler digit before the prefix
 # The primary keys of GS1 Digital Link (the AIs with "dlpkey" in GS1's Barcode Syntax Dictionary, as the portal reads
@@ -205,7 +206,7 @@ def attribute_ais(query_string: str) -> list[str]:
 # ----------------------------------------------------------------------------------------------- the routes' side
 def note(**fields: Any) -> None:
     """Called by the resolution routes: marks the request as one to record and keeps what the route knows (form, ai,
-    value, qualifiers, linkType, level, outcome, epc, path, unserved). Fields given as None are ignored."""
+    value, qualifiers, linkType, level, outcome, epc, path, unserved, dates). Fields given as None are ignored."""
     current = g.get("resolution")
     if current is None:
         current = g.resolution = {}
@@ -262,6 +263,9 @@ def event(noted: dict[str, Any], response: Response) -> dict[str, Any]:
         unserved = [what for what in UNSERVED if what in (noted.get("unserved") or [])]
         if unserved:
             doc["ns"] = unserved
+    if noted.get("dates") in DATES:
+        # a level that would have answered held the type asked for only outside its validity dates (ADR 0077, 8)
+        doc["dt"] = noted["dates"]
     if status in (301, 302, 303, 307, 308):
         target = host_of(response.headers.get("Location"))
         if target:

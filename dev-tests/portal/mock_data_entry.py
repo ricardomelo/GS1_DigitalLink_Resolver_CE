@@ -1,6 +1,6 @@
 """
 In-memory stand-in for the Resolver CE data-entry API, used by the portal end-to-end test.
-It reproduces the behaviours the portal must cope with: POST /new on an existing entry and PUT both merge by (linktype, hreflang, context), DELETE removes links, one record (removeRecord, ADR 0023) or the whole document;
+It reproduces the behaviours the portal must cope with: POST /new on an existing entry and PUT both merge by (linktype, hreflang, context, validFrom), DELETE removes links, one record (removeRecord, ADR 0023) or the whole document;
 PUT and a DELETE of links with qualifiers no record of the key has answer 404; a PUT's removeLinks are removed in
 the same write (ADR 0059);
 informativeQualifiers are kept like the real API does, and a registration with AI 21 plus AI 22 or
@@ -16,7 +16,7 @@ import re
 from flask import Flask, request, jsonify
 app = Flask(__name__)
 DB = {}
-def key(l): return (l.get("linktype"), tuple(sorted(l.get("hreflang") or [])), tuple(sorted(l.get("context") or [])))
+def key(l): return (l.get("linktype"), tuple(sorted(l.get("hreflang") or [])), tuple(sorted(l.get("context") or [])), l.get("validFrom") or None)   # ADR 0077: a version's start
 def qm(a,b):
     n=lambda q: sorted((k,v) for i in (q or []) for k,v in i.items()); return n(a)==n(b)
 def auth():

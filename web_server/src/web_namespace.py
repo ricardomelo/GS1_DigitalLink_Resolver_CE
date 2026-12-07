@@ -508,7 +508,9 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
     status = response_data['response_status']
     # private keys for the request log, never part of an answer (ADR 0006)
     outcome = response_data.pop('_outcome', None)
-    request_log.note(level=response_data.pop('_level', None), outcome=outcome)
+    # whether the links asked for were set aside for their validity dates (ADR 0077 section 8)
+    dates = response_data.pop('_dates', None)
+    request_log.note(level=response_data.pop('_level', None), outcome=outcome, dates=dates)
     # the record that answered and whether the request walked up to it (ADR 0022, section 2.2)
     answered, match = response_data.pop('_anchor', None), response_data.pop('_match', None)
     headers = _resolution_headers(answered, match) if status in (300, 307) else {}
@@ -546,7 +548,8 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
                 if ls_data['response_status'] == 200:
                     available = web_logic.format_linkset_for_external_use(ls_data, identifiers)['linkset']
             html = web_pages.render_error(status, identifiers, qualifier_path, linktype, available,
-                                          walked=walked if match == 'withheld' else None)
+                                          walked=walked if match == 'withheld' else None,
+                                          ended=status == 404 and dates == web_logic.ENDED)
             response = Response(html, status=status, mimetype='text/html')
             response.headers.update(headers)
             return response

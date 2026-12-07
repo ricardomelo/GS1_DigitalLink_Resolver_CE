@@ -7,7 +7,7 @@ record that exists, a list of a key's records),
 PUT (links merged by type, language and context; the shared default link type;
 informative qualifiers; 404 for a record the key does not have), DELETE of some links (404 likewise), DELETE of one
 record (removeRecord, ADR 0023), If-Match and If-None-Match against the portal's revision (ADR 0058), a PUT's
-removeLinks (ADR 0059), GET and GET
+removeLinks (ADR 0059), validFrom in a link's identity (ADR 0077), GET and GET
 /summary with links — with and without links of type
 gs1:defaultLink (Documentation/adr/0011-item-page.md, amendment of 17 October 2026).
 
@@ -79,7 +79,7 @@ def check(name, condition, detail=""):
 
 def normal_link(link: dict) -> tuple:
     return (link.get("linktype"), link.get("href"), link.get("title"), tuple(link.get("hreflang") or []),
-            tuple(link.get("context") or []))
+            tuple(link.get("context") or []), link.get("validFrom"), link.get("validUntil"))
 
 
 def normal(body) -> list:
@@ -332,6 +332,35 @@ for name, extra in [("a link both sent and named", {"links": [link("gs1:pip", "h
     check(f"removeLinks: {name}: both answer 400", [a.status_code for a in answers] == [400, 400],
           [a.status_code for a in answers])
 same("removeLinks: nothing written by the refused PUTs", REV)
+
+# ---------------------------------------------------------------- validity dates (ADR 0077)
+# The portal relies on validFrom being part of a link's identity: two versions of one link kept, a PUT updating the
+# version it names, removeLinks removing the version it names.
+DATED = "/01/09506000134420"
+V1 = link("gs1:epil", "https://a.example/v1", validUntil="2027-04-01T00:00:00Z")
+V2 = link("gs1:epil", "https://a.example/v2", validFrom="2027-04-01T00:00:00Z")
+answers = each("post", "/new", {**record([link("gs1:pip", "https://a.example/p"), V1, V2], "gs1:pip"),
+                                "anchor": DATED}, {})
+check("dates: POST /new with two versions of a leaflet: both 201", [a.status_code for a in answers] == [201, 201],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: both versions kept with their dates", DATED)
+answers = each("put", DATED, {"qualifiers": [], "links": [{**V2, "href": "https://a.example/v2b",
+                                                          "validUntil": "2028-01-01T00:00:00Z"}]}, {})
+check("dates: a PUT naming the second version's start: both 200", [a.status_code for a in answers] == [200, 200],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: that version updated (target and end), the first kept", DATED)
+answers = each("put", DATED, {"qualifiers": [], "links": [link("gs1:epil", "https://a.example/v3",
+                                                               validFrom="2028-01-01T00:00:00Z")],
+                              "removeLinks": [{"linktype": "gs1:epil", "hreflang": ["en"]}]}, {})
+check("dates: a PUT adding a third version and naming the undated-start one in removeLinks: both 200, removedLinks 1",
+      [a.status_code for a in answers] == [200, 200] and [a.get_json().get("removedLinks") for a in answers] == [1, 1],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: the first version removed, the second and third kept", DATED)
+answers = each("delete", DATED, {"qualifiers": [], "links": [{"linktype": "gs1:epil", "hreflang": ["en"],
+                                                              "validFrom": "2028-01-01T00:00:00Z"}]}, {})
+check("dates: a DELETE naming the third version's start: both 200", [a.status_code for a in answers] == [200, 200],
+      [a.status_code for a in answers])
+same("dates: the third version removed, the second kept", DATED)
 
 # Anchors (ADR 0049, finding U-004): /AI/value only, and no AI part with "_" in a path
 for anchor in ("/01/09506000134352/10/L1", "/99/X", "01/09506000134352"):

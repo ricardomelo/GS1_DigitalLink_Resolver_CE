@@ -4395,8 +4395,8 @@ def audit_csv():
 
 # --------------------------------------------------------------------------- request log (ADR 0006)
 REQUEST_CSV_COLUMNS = ["at", "method", "form", "epc", "key", "value", "qualifiers", "attributes", "linkType", "status",
-                       "outcome", "level", "notServed", "target", "ms", "language", "device", "referrer", "country", "browser",
-                       "region", "city", "latitude", "longitude", "path"]
+                       "outcome", "level", "notServed", "dates", "target", "ms", "language", "device", "referrer",
+                       "country", "browser", "region", "city", "latitude", "longitude", "path"]
 
 
 @app.errorhandler(requestlog.FilterError)

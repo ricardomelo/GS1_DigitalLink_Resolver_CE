@@ -1744,9 +1744,9 @@
   "docs": {
    "area": "The documents",
    "checks": [
-    "features.md: every table has a Checks column (245 features)",
+    "features.md: every table has a Checks column (246 features)",
     "…every feature cites at least one check",
-    "…each reference names a program of the inventory (640 references)",
+    "…each reference names a program of the inventory (649 references)",
     "…and words found in one of its checks",
     "every test program is in the inventory (102)",
     "…and the inventory holds no program that no longer exists",
@@ -3965,13 +3965,14 @@
     "F-024: a job queued before this change (without the account's organisation and date) still runs",
     "F-024: ... and is refused like the others when its account may no longer write",
     "F-024: the job keeps the account's uid, the applying session (its digest) and when it was applied",
+    "F-024: sessions ended in the same millisecond as the import was applied stop it (the safe side); ended before, they do not",
     "F-024: an administrator's reset after Apply: nothing written, reason=sessions",
     "F-024: …the user told by e-mail, with what was written and left (category security, always sent)",
     "F-024: signing out everywhere else: the import applied in the other session stops, this one's runs",
     "F-024: one other session signed out from the list: its import stops, the others run",
     "F-024: signing out after Apply (the usual way) does not stop the import",
     "F-024: sessions ended before the import was applied do not stop it",
-    "F-024: sessions.ended(): every session but the kept one, or that one only, after the time",
+    "F-024: sessions.ended(): every session but the kept one, or that one only, at or after the time",
     "check every record: a queued linkcheck job, each address with its records",
     "link job status while queued",
     "a second link check of the same organisation (another user) is refused while one is queued: linkcheck.busy",
@@ -4018,7 +4019,7 @@
     "link cancel: seen at the next progress write; the addresses not started are not requested (not all 200)",
     "link cancel while queued: cancelled at once"
    ],
-   "count": 145,
+   "count": 146,
    "ciOnly": false
   },
   "journal": {

@@ -107,9 +107,10 @@ def _record_end(user: str, keep=None, only=None) -> None:
 
 
 def ended(record: dict | None, session_digest: str | None, since) -> bool:
-    """Whether the account's "sessionsEnded" (record) ended the session named by session_digest after since: every
-    session but the kept one, or that one session. A job without its session (prepared before) is not stopped."""
-    if not record or not session_digest or not record.get("at") or since is None or record["at"] <= since:
+    """Whether the account's "sessionsEnded" (record) ended the session named by session_digest at or after since:
+    every session but the kept one, or that one session (an end in the same millisecond as since counts: the safe
+    side). A job without its session (prepared before) is not stopped."""
+    if not record or not session_digest or not record.get("at") or since is None or record["at"] < since:
         return False
     if record.get("only"):
         return record["only"] == session_digest

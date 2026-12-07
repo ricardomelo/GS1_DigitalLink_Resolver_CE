@@ -743,6 +743,11 @@ check("F-024: the job keeps the account's uid, the applying session (its digest)
       {k: doc.get(k) for k in ("accountUid", "session", "appliedAt")})
 users.clear_password("pia")                     # an administrator's reset: every session ends
 w.run_once()
+moment = store.now()
+check("F-024: sessions ended in the same millisecond as the import was applied stop it (the safe side); "
+      "ended before, they do not",
+      sessions_mod.ended({"at": moment, "keep": None, "only": None}, "d" * 64, moment)
+      and not sessions_mod.ended({"at": moment, "keep": None, "only": None}, "d" * 64, moment + timedelta(milliseconds=1)))
 check("F-024: an administrator's reset after Apply: nothing written, reason=sessions",
       refused_as(token, 0) and written("9506003", 20, 2) == [False] * 2
       and refusals()[-1]["detail"].startswith("reason=sessions "), (job(token), refusals()[-1]))
@@ -781,11 +786,11 @@ store.col("users").update_one({"_id": "pia"}, {"$set": {"sessionsEnded": {
 w.run_once()
 check("F-024: sessions ended before the import was applied do not stop it",
       job(token_b)["state"] == "finished", job(token_b))
-check("F-024: sessions.ended(): every session but the kept one, or that one only, after the time",
+check("F-024: sessions.ended(): every session but the kept one, or that one only, at or after the time",
       [sessions_mod.ended({"at": 5, "keep": "k", "only": None}, s, 4) for s in ("k", "x")] == [False, True]
       and [sessions_mod.ended({"at": 5, "keep": None, "only": "o"}, s, 4) for s in ("o", "x")] == [True, False]
       and not sessions_mod.ended({"at": 5, "keep": None, "only": None}, None, 4)
-      and not sessions_mod.ended({"at": 5, "keep": None, "only": None}, "x", 5))
+      and not sessions_mod.ended({"at": 4, "keep": None, "only": None}, "x", 5))
 notify.send = real_send
 
 # ------------------------------------------------------------------ link checks through the API

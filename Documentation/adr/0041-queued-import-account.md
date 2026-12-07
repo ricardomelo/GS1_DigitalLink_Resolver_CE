@@ -66,7 +66,7 @@ F-024's residuals, the owner away, the recommended option taken:
   reset, *Sign out of every other session*, *Sign out* of one session on the list (ADR 0066) — writes on the account
   `sessionsEnded` `{at, keep, only}` (`sessions._record_end()`: the session kept, or the one ended, by digest). The job
   keeps the digest of the session that applied it (`session`) and when (`appliedAt`); `import_refusal()` stops the
-  import, reason `sessions`, when sessions were ended after it was applied and its session was among them
+  import, reason `sessions`, when sessions were ended at or after the moment it was applied (the same millisecond counts) and its session was among them
   (`sessions.ended()`). Signing out the usual way does not stop it. Jobs applied before this change carry no session
   and are not stopped this way. The reason comes after the others (removed, replaced, disabled, organisation, role),
   which say more.

@@ -174,8 +174,10 @@ def v1_list_records():
 
 
 def _link_out(link: dict) -> dict:
-    return {"linkType": link.get("linktype"), "url": link.get("href"), "title": link.get("title") or "",
-            "hreflang": link.get("hreflang") or []}
+    out = {"linkType": link.get("linktype"), "url": link.get("href"), "title": link.get("title") or "",
+           "hreflang": link.get("hreflang") or []}
+    out.update({f: link[f] for f in ("validFrom", "validUntil") if link.get(f)})     # UTC instants (ADR 0077)
+    return out
 
 
 @portal.app.get(PREFIX + "/records/<key>/<path:value>")

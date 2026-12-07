@@ -1834,6 +1834,7 @@
   <template id="link-row">
     <li class="link-row">
       <p class="row-badge"><span data-i18n="link.defaultBadge"></span> <span class="code">gs1:defaultLink</span></p>
+      <p class="row-state" hidden></p>
       <div class="row-grid">
         <div class="f-type">
           <label data-i18n="link.type"></label>
@@ -1857,6 +1858,29 @@
         <div class="f-title">
           <label><span data-i18n="link.title"></span> <span class="opt" data-i18n="link.optional"></span></label>
           <input class="title" maxlength="120">
+        </div>
+      </div>
+      <div class="row-dates">
+        <button type="button" class="dates-toggle link-button" aria-expanded="false" data-i18n="link.dates"></button>
+        <span class="dates-summary"></span>
+        <div class="dates-box" hidden>
+          <div class="dates-grid">
+            <div>
+              <p class="dates-label"><span data-i18n="link.validFrom"></span> <span class="opt" data-i18n="link.optional"></span></p>
+              <div class="dates-pair">
+                <input type="date" class="valid-from-date" data-i18n-attr="aria-label:link.validFromDate">
+                <input type="time" class="valid-from-time" data-i18n-attr="aria-label:link.validFromTime">
+              </div>
+            </div>
+            <div>
+              <p class="dates-label"><span data-i18n="link.validUntil"></span> <span class="opt" data-i18n="link.optional"></span></p>
+              <div class="dates-pair">
+                <input type="date" class="valid-until-date" data-i18n-attr="aria-label:link.validUntilDate">
+                <input type="time" class="valid-until-time" data-i18n-attr="aria-label:link.validUntilTime">
+              </div>
+            </div>
+          </div>
+          <p class="dates-zone"></p>
         </div>
       </div>
       <p class="row-help"></p>

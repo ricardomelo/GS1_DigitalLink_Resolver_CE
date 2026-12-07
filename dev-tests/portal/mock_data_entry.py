@@ -126,6 +126,9 @@ def doc(c,v):
             m=[i for i,l in enumerate(e["links"]) if key(l)==key(nl)]
             if m: e["links"][m[0]].update(nl)
             else: e["links"].append(nl)
+        for l in e["links"]:       # a date sent as null clears it, and is not stored (ADR 0077)
+            for f in ("validFrom","validUntil"):
+                if l.get(f) is None: l.pop(f,None)
         out={"response_status":200}
         if rm is not None:         # removed in the same write (ADR 0059), one not found ignored
             before=len(e["links"]); e["links"]=[l for l in e["links"] if not any(key(l)==key(r) for r in rm)]

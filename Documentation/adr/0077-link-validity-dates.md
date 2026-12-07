@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Accepted** (7 December 2026): decided; the first delivery (§9.1: the resolver and the data entry API) on 7 December; two to come (§9.2, §9.3) |
+| Status | **Accepted** (7 December 2026): decided; the first delivery (§9.1: the resolver and the data entry API) on 7 December; the second (§9.2: the portal's editing) on 7 December with its mock-ups (the editor's dates and chips, the refusals and warnings); one to come (§9.3) |
 | Backlog item | 12.1, *Validity dates on links: campaigns and expired content*; 12.2 (records switched off, recalls) builds on it |
 | Decided by | the owner's standing decision of 7 December 2026 (the recommended option on every question): (1) **a start and an end per link**, both optional, kept as instants in UTC and entered in the portal in the installation's time zone (`PORTAL_TIME_ZONE`); (2) a link outside its dates **does not exist for the resolver**: the usual rules then choose among the links that remain — another link of the type at the same level, a less specific level, or `404` — never `410` and never a redirect to the ended link; (3) **a superseded version is replaced by the next one**: links of one type, language and context may coexist when their periods do not overlap, so the leaflet's next version can wait, saved, for the moment the current one ends; (4) the **published linkset and the item's page omit** the links outside their dates and never show the dates; (5) the **key's own record always answers a plain scan**: its links of the default link type must cover every moment from now on; (6) **warnings** in the editor, the records list and the overview from 14 days before a link ends, and a daily alert with an e-mail to the organisation's administrators; (7) the request log keeps whether a request **missed a link because of its dates** (a new field); (8) **one ADR, three deliveries**: the resolver and the data entry API, then the portal's editing, then the warnings, each screen with its mock-ups. Not taken: dates per record instead of per link (a campaign is one link; the record's other links go on); a time zone per organisation (it may come with the organisation's attributes, item 11.3); answering `410 Gone` (GS1-Conformant Resolver 1.2.1 knows `404` for a link that is not there, and an ended campaign is not an error of the code printed on the pack); a redirect to the ended link with a notice; publishing the dates in the linkset (the official linkset schema does not define them, and a campaign's end is the organisation's business); removing ended links automatically (they are the record's history and may be renewed) |
 | Related | [ADR 0022](0022-answering-level.md) (the answering level, the walk-up, the strict mode), [ADR 0028](0028-language-fallback.md) (the language and context fallback), [ADR 0006](0006-resolver-request-log.md) (the request log's event), [ADR 0011](0011-item-page.md) (the item's page), [ADR 0059](0059-save-in-one-write.md) (the save in one write and `removeLinks`), [ADR 0073](0073-safety-critical-links.md) (safety-critical links), [ADR 0008](0008-monitoring-and-alerts.md) (alerts) |
@@ -93,6 +93,15 @@ given, and the resolver answers `404` at a level with no current default link, a
    the spreadsheet, in the portal's time zone when given without an offset).
 4. **The link checker** checks current and scheduled links, not ended ones (their targets may rightly be gone).
 5. **The records list and the overview** (§7).
+6. **Settled in the delivery**: the editor shows each date as a date and an optional time, the box open when the link
+   has dates and a summary otherwise; an end at midnight is shown as the day before, whose end it is, and a chip says
+   *Scheduled*, *Ends …* (within 14 days, by the browser's clock) or *Ended*, an ended target dimmed and left out of the
+   editor's link check. Two dated links of one identity are refused as overlapping, not as duplicates. The portal names
+   a version's start in `removeLinks` and sends every link's two dates, `null` for none, because the data entry API
+   merges a link's fields. The warnings are `warning.linkEnded` (a target already ended) and `warning.safetyEnds` (a
+   safety-critical target with an end ahead), with the editor, the tenant API's answer and the import's preview. A
+   message's instant (`link.defaultGap`, the warnings) is sent in UTC and shown in the time zone. The spreadsheet's two
+   columns come last; an Excel date cell is read as a date (the whole day). The tenant API answers the dates in UTC.
 
 ## 7. Warnings before a link ends
 

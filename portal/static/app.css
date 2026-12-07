@@ -1072,3 +1072,21 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .history-list .history-signature { flex-basis: 100%; order: 10; }
 .import-reason { width: 100%; box-sizing: border-box; }
 .import-reason-label { display: block; margin-top: .8rem; font-weight: 600; }
+
+/* A link's validity dates (ADR 0077): a toggle and a summary, the two dates in the installation's time zone, a chip */
+.row-dates { margin: .5rem 0 .25rem; font-size: .875rem; }
+.row-dates .dates-summary { margin-left: .4rem; color: var(--muted, #5b6472); font-size: .8125rem; }
+.dates-box { margin-top: .5rem; padding: .6rem .75rem; border: 1px dashed #c9ced6; border-radius: 6px; background: #fafbfc; }
+.dates-grid { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.dates-label { margin: 0 0 .2rem; font-size: .8125rem; font-weight: 600; }
+.dates-pair { display: flex; gap: .4rem; }
+.dates-pair input[type=date] { flex: 1.4; min-width: 0; }
+.dates-pair input[type=time] { flex: 1; min-width: 0; }
+.dates-zone { margin: .45rem 0 0; font-size: .8125rem; color: var(--muted, #5b6472); }
+.row-state { display: inline-block; margin: -.1rem 0 .5rem; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.row-state[hidden] { display: none; }
+.row-state.state-scheduled { background: #E7F1FB; color: #0B4F8A; }
+.row-state.state-ending { background: #FDF0D5; color: #7A4A00; }
+.row-state.state-ended { background: #ECECEC; color: #4D4D4D; }
+.link-row.is-ended .row-grid { opacity: .55; }
+@media (max-width: 640px) { .dates-grid { grid-template-columns: 1fr; } }

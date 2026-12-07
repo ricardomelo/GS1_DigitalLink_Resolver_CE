@@ -890,11 +890,13 @@ def guess_media_type(url: str) -> str:
 
 
 def link_key(link: dict) -> tuple:
-    """Uniqueness key used by Resolver CE: (linktype, hreflang, context)."""
+    """Uniqueness key used by Resolver CE: (linktype, hreflang, context) and, since ADR 0077 (section 4.1), the start of
+    a version (validFrom; None without one), as the data entry API's _identity()."""
     return (
         link.get("linktype", ""),
         tuple(sorted(link.get("hreflang") or [])),
         tuple(sorted(link.get("context") or [])),
+        link.get("validFrom") or None,
     )
 
 

@@ -23,6 +23,7 @@ from pymongo.errors import PyMongoError
 
 import gs1
 import linkcheck
+import linkdates
 import monitor
 import notify
 import resolution
@@ -63,30 +64,47 @@ def is_critical(linktype) -> bool:
 # ----------------------------------------------------------------------------------------------- changes
 def changes(before, after) -> list[dict]:
     """The safety-critical links added, removed or changed between two lists of a record's links:
-    [{"change": "added" | "removed" | "changed", "linktype", "hreflang", "context", "before", "after"}]."""
+    [{"change": "added" | "removed" | "changed", "linktype", "hreflang", "context", "before", "after"}], with
+    "validFrom" and the ends "untilBefore", "untilAfter" when the links have validity dates. A version is a link of its
+    own (gs1.link_key() names its start); a new end of a link is a change of that link (ADR 0077 section 6.2)."""
     old = {gs1.link_key(l): l for l in before or [] if isinstance(l, dict) and is_critical(l.get("linktype"))}
     new = {gs1.link_key(l): l for l in after or [] if isinstance(l, dict) and is_critical(l.get("linktype"))}
     found = []
-    for key in sorted(set(old) | set(new)):
+    for key in sorted(set(old) | set(new), key=lambda k: (k[:3], k[3] or "")):
         a, b = old.get(key), new.get(key)
-        if a and b and (a.get("href") or "") == (b.get("href") or ""):
+        if a and b and (a.get("href") or "") == (b.get("href") or "") \
+                and (a.get("validUntil") or None) == (b.get("validUntil") or None):
             continue
         kind = "added" if not a else "removed" if not b else "changed"
-        found.append({"change": kind, "linktype": key[0], "hreflang": list(key[1]), "context": list(key[2]),
-                      "before": (a or {}).get("href"), "after": (b or {}).get("href")})
+        change = {"change": kind, "linktype": key[0], "hreflang": list(key[1]), "context": list(key[2]),
+                  "before": (a or {}).get("href"), "after": (b or {}).get("href")}
+        if key[3] or (a or {}).get("validUntil") or (b or {}).get("validUntil"):
+            change.update(validFrom=key[3], untilBefore=(a or {}).get("validUntil"),
+                          untilAfter=(b or {}).get("validUntil"))
+        found.append(change)
     return found
 
 
 def line(change: dict) -> str:
-    """One change as the messages show it: "+ gs1:epil [pt] https://…", "− …", "~ … old → new"."""
+    """One change as the messages show it: "+ gs1:epil [pt] https://…", "− …", "~ … old → new"; a link with validity
+    dates adds them in UTC: "(2027-04-01T03:00:00Z … 2028-01-01T03:00:00Z)", "(… → …)" for a new end."""
     where = "[" + (",".join(change["hreflang"]) or "-") + "]"
     if change["context"]:
         where += " {" + ",".join(change["context"]) + "}"
+    dates = ""
+    if "validFrom" in change:
+        start = change["validFrom"] or "…"
+        ends = [change.get("untilBefore"), change.get("untilAfter")]
+        end = (ends[1] if change["change"] == "added" else ends[0] if change["change"] == "removed"
+               else ends[0] if ends[0] == ends[1] else f"{ends[0] or '…'} → {ends[1] or '…'}") or "…"
+        dates = f" ({start} … {end})"
     if change["change"] == "added":
-        return f"+ {change['linktype']} {where} {change['after']}"
+        return f"+ {change['linktype']} {where} {change['after']}{dates}"
     if change["change"] == "removed":
-        return f"− {change['linktype']} {where} {change['before']}"
-    return f"~ {change['linktype']} {where} {change['before']} → {change['after']}"
+        return f"− {change['linktype']} {where} {change['before']}{dates}"
+    if change["before"] == change["after"]:
+        return f"~ {change['linktype']} {where} {change['after']}{dates}"
+    return f"~ {change['linktype']} {where} {change['before']} → {change['after']}{dates}"
 
 
 def record_text(anchor: str, pairs) -> str:
@@ -168,7 +186,7 @@ def view(tenant_id: str | None) -> dict:
 # ----------------------------------------------------------------------------------------------- the checks
 def addresses(lines: list[dict], tenant_list: list[dict]) -> dict:
     """The safety-critical addresses of every record, per scope: {scope (tenant id or None): {url: [record, …]}}.
-    lines: the data entry API's summary with links."""
+    lines: the data entry API's summary with links. A link that has ended is not checked (ADR 0077 section 6.4)."""
     found: dict = {}
     for entry in lines:
         anchor = entry.get("anchor") or ""
@@ -177,7 +195,8 @@ def addresses(lines: list[dict], tenant_list: list[dict]) -> dict:
         scope = tenants.owner(anchor, tenant_list)
         record = record_text(anchor, gs1.pairs_from(entry.get("qualifiers")))
         for link in entry.get("links") or []:
-            if isinstance(link, dict) and is_critical(link.get("linktype")) and link.get("href"):
+            if isinstance(link, dict) and is_critical(link.get("linktype")) and link.get("href") \
+                    and linkdates.state(link) != linkdates.ENDED:
                 names = found.setdefault(scope, {}).setdefault(link["href"], [])
                 label = f"{record} {link['linktype']}"
                 if label not in names:

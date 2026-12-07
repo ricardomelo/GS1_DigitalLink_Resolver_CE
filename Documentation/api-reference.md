@@ -231,6 +231,8 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `url` | yes | string | An http or https address |
 | `title` | no | string |  |
 | `hreflang` | yes | array of string | Languages of the target (pt, en, pt-BR…) |
+| `validFrom` | no | string or null | When the link starts to answer (ADR 0077): an instant with its offset (2027-04-01T00:00:00-03:00), or a date (and time) in the installation's time zone; a date alone is the start of that day. Answered in UTC (2027-04-01T03:00:00Z); absent when none. With a start, a link is a version: links of the same type, languages and context may not overlap (422 link.validityOverlap) |
+| `validUntil` | no | string or null | The first instant the link no longer answers, in the same forms; a date alone is the end of that day. Outside its dates the resolver leaves the link out. The key's own record must always have a link of its default type answering (422 link.defaultGap) |
 
 ### Schema: RecordInput
 
@@ -299,6 +301,9 @@ A safety-critical link added, removed or given another address (ADR 0073 §2.1).
 | `context` | no | array of string |  |
 | `before` | no | string or null |  |
 | `after` | no | string or null |  |
+| `validFrom` | no | string or null | The version's start, when the link has validity dates (ADR 0077) |
+| `untilBefore` | no | string or null |  |
+| `untilAfter` | no | string or null | The link's end before and after the change |
 | `on` | no | string | The record the line is about when it is not the one written (the key's own record created with it) |
 
 ### Schema: Held

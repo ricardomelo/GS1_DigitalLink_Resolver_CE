@@ -4,7 +4,7 @@ Spreadsheets for bulk import and export of records (CSV and XLSX).
 Layout: one row per link. Rows with the same key, identifier and batch/lot form one record, exactly as
 the editor would save it:
 
-    Key | Identifier | Qualifiers | Description | Link type | URL | Language | Title | Default | Forward q.s.
+    Key | Identifier | Qualifiers | Description | Link type | URL | Language | Title | Default | Valid from | Valid until
 
 "Key" is the AI of the primary identification key (01, 00, 414, …); empty means 01. "Qualifiers" holds
 the key qualifiers as element strings, "(22)V1(10)L1(21)S1", or as a path, "/10/L1". Spreadsheets
@@ -14,9 +14,14 @@ The module is language-neutral: header labels, sheet names and reference texts c
 browser (portal/static/i18n.js), which sends them with each request. Headers are recognised by their
 canonical key (the first column of COLUMNS) or by any label the browser sends, ignoring case, accents,
 spaces and punctuation.
+
+"Valid from" and "Valid until" are a link's validity dates (Documentation/adr/0077-link-validity-dates.md) in the
+installation's time zone: a date alone (the whole day counts), a date and a time, or an instant with its offset; an
+Excel date cell is read as a date. Export writes them back in the same terms (linkdates.local()).
 """
 import csv
 import io
+from datetime import date, datetime, time
 import re
 import unicodedata
 import zipfile
@@ -27,11 +32,12 @@ from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
 import gs1
+import linkdates
 from gs1 import ValidationError
 
 # canonical key, column width in the XLSX export
 COLUMNS = [("key", 8), ("value", 22), ("qualifiers", 24), ("description", 36), ("linkType", 24), ("url", 48),
-           ("language", 10), ("title", 30), ("default", 10)]
+           ("language", 10), ("title", 30), ("default", 10), ("validFrom", 18), ("validUntil", 18)]
 EXPORTED = [key for key, _ in COLUMNS]
 # Accepted on import (older spreadsheets), not exported: "lot", and "forward", ignored since the query string
 # is always passed on (GS1-Conformant Resolver 1.2.1, section 2.12)
@@ -171,6 +177,10 @@ def _cell_text(value) -> str:
         return "1" if value else "0"
     if isinstance(value, float) and value.is_integer():
         return str(int(value))          # a GTIN typed as a number: 7898357410015.0 → "7898357410015"
+    if isinstance(value, datetime):     # an Excel date cell (a validity date, ADR 0077): a midnight is the date alone
+        return value.strftime("%Y-%m-%d" if value.time() == time() else "%Y-%m-%d %H:%M")
+    if isinstance(value, date):
+        return value.isoformat()
     return unprotect(str(value).strip())
 
 
@@ -267,7 +277,7 @@ def parse_rows(rows: list[list[str]], aliases: dict[str, list[str]], yes=(), no=
 
     Groups the data rows into records. Returns (records, errors):
       records: [{"rows": [row numbers], "gtin": raw, "lot": raw, "description": str,
-                 "links": [{"row", "linkType", "url", "hreflang", "title", "default"}]}]
+                 "links": [{"row", "linkType", "url", "hreflang", "title", "default", "validFrom", "validUntil"}]}]
       errors:  [{"row", "code", "params"}]  for rows that cannot be read at all
     Validation of the resulting records is left to the editor's own rules (app.build_document).
     """
@@ -332,7 +342,8 @@ def parse_rows(rows: list[list[str]], aliases: dict[str, list[str]], yes=(), no=
         if url and not re.match(r"^[a-z]+://", url, re.I):
             url = "https://" + url                             # as the editor does
         record["links"].append({"row": number, "linkType": link_type, "url": url, "hreflang": language or ["pt"],
-                                "title": cell(row, "title"), "default": default})
+                                "title": cell(row, "title"), "default": default,
+                                "validFrom": cell(row, "validFrom"), "validUntil": cell(row, "validUntil")})
     result = []
     for key in order:
         record = records.pop(key)
@@ -358,7 +369,8 @@ def export_rows(records: list[dict]) -> list[list[str]]:
             rows.append([record["key"], record["value"], qualifiers, record.get("description") or "",
                          link.get("linktype") or "", link.get("href") or "",
                          ", ".join(link.get("hreflang") or []), link.get("title") or "",
-                         "yes" if is_default else ""])
+                         "yes" if is_default else "",
+                         linkdates.local(link.get("validFrom"), False), linkdates.local(link.get("validUntil"), True)])
     return rows
 
 

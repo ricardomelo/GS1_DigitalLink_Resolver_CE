@@ -50,6 +50,7 @@ import exportlimits
 import failcount
 import gcp
 import linkcheck
+import linkdates
 import mail
 import meta
 import migrate
@@ -944,10 +945,11 @@ def build_document(data: dict) -> tuple[str, str | None, dict]:
         context = [c for c in (row.get("context") or []) if isinstance(c, str) and c]
         if context:  # preserved when the link was created by another tool
             link["context"] = context
+        link.update(linkdates.read(row, position))      # validFrom, validUntil in UTC (ADR 0077 section 2)
         key = gs1.link_key(link)
-        if key in seen:
+        if key in seen and not any(l.get(f) for l in (link, links[seen[key] - 1]) for f in linkdates.FIELDS):
             raise ValidationError("link.duplicate", first=seen[key], second=position)
-        seen[key] = position
+        seen.setdefault(key, position)          # dated versions of one link: check_overlap() below (ADR 0077)
         links.append(link)
 
     # The first link is the default (gs1:defaultLink); its type becomes the key's defaultLinktype, unless the key
@@ -962,6 +964,12 @@ def build_document(data: dict) -> tuple[str, str | None, dict]:
         default = gs1.LANDING_TYPE
     if default not in {l["linktype"] for l in links}:
         raise ValidationError("default.required")
+    # versions of one link may not overlap in time; the key's own record answers a plain scan from now on (ADR 0077
+    # sections 4.2 and 5): its links of the default type cover every moment ahead
+    linkdates.check_overlap(links)
+    gap = linkdates.coverage_gap(links, default) if not pairs else None
+    if gap:
+        raise ValidationError("link.defaultGap", at=gap)
 
     doc = {"anchor": anchor, "itemDescription": description,
            "defaultLinktype": default, "links": links}
@@ -1814,6 +1822,8 @@ def config():
               for ai, (name, _) in gs1.PRIMARY_KEYS.items()],
         rules=gs1.browser_rules(),
         languages=gs1.LANGUAGES,
+        # the time zone of the links' validity dates as the editor shows and takes them (ADR 0077 section 2.4)
+        timeZone=str(requestlog.zone()), linkWarningDays=linkdates.WARNING_DAYS,
         importLimits=sheet.limits(),
         dataAttributes=syntax.ENGINE.describe(),
         session=session_info(),
@@ -1971,6 +1981,8 @@ def get_record():
             "linkType": l.get("linktype"), "url": l.get("href"),
             "title": "" if gs1.is_default_title(l.get("linktype"), l.get("title") or "") else l.get("title") or "",
             "hreflang": l.get("hreflang") or ["pt"], "context": l.get("context") or [],
+            # in UTC; the editor shows them in the installation's time zone (GET /config "timeZone"; ADR 0077)
+            **{f: l[f] for f in linkdates.FIELDS if l.get(f)},
         } for l in shown]
     return with_etag(jsonify(result), 200, result["revision"])
 
@@ -2040,7 +2052,7 @@ def saved_warnings(anchor: str, pairs: list, doc: dict) -> list[dict]:
         log.warning("Warnings not computed for %s: %s", anchor, exc)
         return []
     return safety.check(pairs, gs1.pairs_from(doc.get("informativeQualifiers")), doc.get("links"), entries,
-                        strict_for(anchor))
+                        strict_for(anchor)) + linkdates.warnings(doc.get("links"), safety.SAFETY_TYPES)
 
 
 @app.post("/portal/api/record/warnings")
@@ -2060,7 +2072,8 @@ def record_warnings():
         return jsonify({"warnings": []})
     entries, _ = read_entries(anchor)
     rows = [row for row in data.get("links") or [] if isinstance(row, dict)]
-    return jsonify({"warnings": safety.check(pairs, informative, rows, entries, strict_for(anchor))})
+    return jsonify({"warnings": safety.check(pairs, informative, rows, entries, strict_for(anchor))
+                    + linkdates.warnings(rows, safety.SAFETY_TYPES)})
 
 
 def key_record_document(anchor: str, pairs: list, doc: dict, request_data) -> dict | None:
@@ -2138,10 +2151,12 @@ def store_record(anchor: str, pairs: list, doc: dict, precondition=None, saved: 
     # is never left without a target. A data entry API that does not count them (removedLinks) did not remove them.
     new_keys = {gs1.link_key(l) for l in doc["links"]}
     removed = [{"linktype": l["linktype"], "hreflang": l.get("hreflang") or [],
-                "context": l.get("context") or []}
+                "context": l.get("context") or [], **({"validFrom": l["validFrom"]} if l.get("validFrom") else {})}
                for l in target.get("links", []) if gs1.link_key(l) not in new_keys]
+    # a link sent without an end (or a start) clears the one stored: the PUT merges the link's fields (ADR 0077)
+    sent = {**doc, "links": [{**l, **{f: l.get(f) for f in linkdates.FIELDS}} for l in doc["links"]]}
     with journal_first(anchor, pairs, doc, "update"):
-        status, body = resolver("PUT", anchor, {**doc, "removeLinks": removed} if removed else doc,
+        status, body = resolver("PUT", anchor, {**sent, "removeLinks": removed} if removed else sent,
                                 precondition_headers(precondition))
         if not is_success(status, body):
             raise refused_upstream("upstream.updateRejected", status, body)
@@ -2779,7 +2794,8 @@ def _import_preview(data: dict, content: bytes):
                 "description": record["description"],
                 "defaultLinkType": ordered[0]["linkType"] if ordered else None, "landingPage": landing,
                 "links": [{"linkType": l["linkType"], "url": l["url"], "hreflang": l["hreflang"],
-                           "title": l["title"]} for l in ordered]})
+                           "title": l["title"], "validFrom": l.get("validFrom"), "validUntil": l.get("validUntil")}
+                          for l in ordered]})
         except ValidationError as exc:
             params = dict(exc.params)
             row = _row_of({"links": ordered, "rows": record["rows"]}, params.get("position"))
@@ -2825,7 +2841,8 @@ def _import_preview(data: dict, content: bytes):
         if anchor not in strict_keys:
             strict_keys[anchor] = strict_for(anchor)
             key_records[anchor] = safety.KeyRecords(after.get(anchor, {}).values())
-        found = safety.check(pairs, informative, doc["links"], key_records[anchor], strict_keys[anchor])
+        found = safety.check(pairs, informative, doc["links"], key_records[anchor], strict_keys[anchor]) \
+            + linkdates.warnings(doc["links"], safety.SAFETY_TYPES)
         if found:
             item["warnings"] = found
         entries = existing.get(anchor, [])
@@ -3176,7 +3193,9 @@ def start_link_job():
                 continue
             key = f'{line["anchor"]}|{entry.get("path", "")}'
             for link in line.get("links") or []:
-                if link.get("linktype") != gs1.LANDING_TYPE:  # the item's page and copies of targets (ADR 0011)
+                # not the item's page and copies of targets (ADR 0011), nor a link that has ended (its target may be
+                # gone by design; a scheduled one is checked: ADR 0077 section 6.4)
+                if link.get("linktype") != gs1.LANDING_TYPE and linkdates.state(link) != linkdates.ENDED:
                     urls.setdefault(link.get("href"), []).append(key)
         scope = "all"
     else:

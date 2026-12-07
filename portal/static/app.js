@@ -2694,7 +2694,7 @@ function restoreVersion(version) {
   $("#links").replaceChildren();
   const links = [...(doc.links || [])].sort((a, b) => (a.linktype !== doc.defaultLinktype) - (b.linktype !== doc.defaultLinktype));
   links.forEach(l => addRow({ linkType: l.linktype, url: l.href, title: l.title || "", hreflang: l.hreflang || ["pt"],
-                              context: l.context || [] }));
+                              context: l.context || [], validFrom: l.validFrom, validUntil: l.validUntil }));
   refreshDefault();
   showStatus("ok", "history.restored", { when: formatWhen(version.at), user: version.user });
   $("#description").focus();
@@ -5458,7 +5458,8 @@ function problemsOf(r) {
 
 /* Editor: checks the targets currently in the form and writes the result under each one. */
 async function checkLinks() {
-  const rows = [...document.querySelectorAll("#links .link-row")];
+  // a target that has ended is not checked: it may be gone by design (ADR 0077 section 6.4)
+  const rows = [...document.querySelectorAll("#links .link-row")].filter(li => rowState(li) !== "ended");
   const urls = rows.map(li => $(".url", li).value.trim()).filter(Boolean);
   const msg = $("#links-check-msg");
   if (!urls.length) return;
@@ -5565,7 +5566,8 @@ async function checkAllLinks() {
 }
 
 /* ------------------------------------------------------------------ spreadsheets: export and import */
-const SHEET_COLUMNS = ["key", "value", "qualifiers", "description", "linkType", "url", "language", "title", "default", "forward"];
+const SHEET_COLUMNS = ["key", "value", "qualifiers", "description", "linkType", "url", "language", "title", "default",
+                       "validFrom", "validUntil", "forward"];
 const importState = { token: null, polling: null, imported: false };
 
 /* Texts the server writes into the file (it is language-neutral): headers in the current language,
@@ -5631,7 +5633,7 @@ function importErrorText(error) {
   const params = { ...error.params };
   if (Array.isArray(params.columns)) params.columns = params.columns.map(c => t("sheet.col." + c)).join(", ");
   const key = I18N.has("import.err." + error.code) ? "import.err." + error.code : error.code;
-  return `${t("import.row", { row: error.row })} ${t(key, params)}`;
+  return `${t("import.row", { row: error.row })} ${t(key, withZoneWhen(params))}`;
 }
 
 async function checkImportLinks(links) {
@@ -6033,6 +6035,114 @@ function defaultLanguage() {
   return CONFIG.languages.includes(code) ? code : CONFIG.languages[0];
 }
 
+/* ------------------------------------------------------------------ validity dates (ADR 0077) */
+/* A link's validFrom and validUntil are instants in UTC; the editor shows and takes them in the installation's time
+   zone (CONFIG.timeZone, PORTAL_TIME_ZONE) as a date and an optional time, and sends them as written: "YYYY-MM-DD" or
+   "YYYY-MM-DDTHH:MM", which the server reads in that zone (portal/linkdates.py). A date alone means the whole day: a
+   start at 00:00, an end at 24:00; an end at midnight is shown as the day before, whose end it is. */
+function zoneParts(ms) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: CONFIG.timeZone || "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+    minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+function dayBefore(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/* The fields of a stored instant: {date, time}; time "" for a midnight. */
+function localFields(iso, end) {
+  if (!iso) return { date: "", time: "" };
+  const { date, time } = zoneParts(Date.parse(iso));
+  if (time !== "00:00") return { date, time };
+  return { date: end ? dayBefore(date) : date, time: "" };
+}
+
+/* The instant (milliseconds) of a date and time on the zone's clock, for the row's state only (the server converts
+   what is saved): the offset at that moment found by looking at the clock twice. */
+function zoneMs(date, time, end) {
+  if (!date) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, mi] = time ? time.split(":").map(Number) : [0, 0];
+  const wall = Date.UTC(y, m - 1, d + (end && !time ? 1 : 0), h, mi);
+  let guess = wall;
+  for (let i = 0; i < 2; i++) {
+    const p = zoneParts(guess);
+    const [py, pm, pd] = p.date.split("-").map(Number), [ph, pmi] = p.time.split(":").map(Number);
+    guess += wall - Date.UTC(py, pm - 1, pd, ph, pmi);
+  }
+  return guess;
+}
+
+function zoneWhen(iso) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(I18N.locale, { dateStyle: "short", timeStyle: "short", timeZone: CONFIG.timeZone || "UTC" })
+    .format(new Date(iso));
+}
+
+/* A message's "at" (an instant in UTC from the server) in the installation's time zone. */
+function withZoneWhen(params) {
+  return params && typeof params.at === "string" && /^\d{4}-\d{2}-\d{2}T.*Z$/.test(params.at)
+    ? { ...params, at: zoneWhen(params.at) } : params;
+}
+
+function rowDates(li) {
+  const value = (side) => {
+    const date = $(`.valid-${side}-date`, li).value, time = $(`.valid-${side}-time`, li).value;
+    return date ? (time ? `${date}T${time}` : date) : null;
+  };
+  return { validFrom: value("from"), validUntil: value("until") };
+}
+
+/* "ended", "scheduled", "ending" (within CONFIG.linkWarningDays) or "" for a row, by the browser's clock. */
+function rowState(li) {
+  const start = zoneMs($(".valid-from-date", li).value, $(".valid-from-time", li).value, false);
+  const end = zoneMs($(".valid-until-date", li).value, $(".valid-until-time", li).value, true);
+  const now = Date.now();
+  if (end !== null && now >= end) return "ended";
+  if (start !== null && now < start) return "scheduled";
+  if (end !== null && end - now <= (CONFIG.linkWarningDays || 14) * 86400000) return "ending";
+  return "";
+}
+
+function refreshRowDates(li) {
+  const state = rowState(li), chip = $(".row-state", li);
+  const start = zoneMs($(".valid-from-date", li).value, $(".valid-from-time", li).value, false);
+  const end = zoneMs($(".valid-until-date", li).value, $(".valid-until-time", li).value, true);
+  chip.hidden = !state;
+  chip.className = "row-state" + (state ? " state-" + state : "");
+  if (state) I18N.set(chip, "link.state." + state, { when: end !== null ? zoneWhen(new Date(end).toISOString()) : "" });
+  li.classList.toggle("is-ended", state === "ended");
+  const from = start !== null ? zoneWhen(new Date(start).toISOString()) : null;
+  const until = end !== null ? zoneWhen(new Date(end).toISOString()) : null;
+  I18N.set($(".dates-summary", li), from && until ? "link.datesBetween" : from ? "link.datesFrom" : until ? "link.datesUntil"
+           : "link.datesNone", { from, until });
+}
+
+function setupRowDates(li, data) {
+  const toggle = $(".dates-toggle", li), box = $(".dates-box", li);
+  for (const [side, field, end] of [["from", "validFrom", false], ["until", "validUntil", true]]) {
+    const { date, time } = localFields(data[field], end);
+    $(`.valid-${side}-date`, li).value = date;
+    $(`.valid-${side}-time`, li).value = time;
+    for (const input of [$(`.valid-${side}-date`, li), $(`.valid-${side}-time`, li)]) {
+      input.addEventListener("change", () => { refreshRowDates(li); scheduleWarnings(); });
+    }
+  }
+  I18N.set($(".dates-zone", li), "link.datesZone", { zone: CONFIG.timeZone || "UTC" });
+  const open = !!(data.validFrom || data.validUntil);
+  box.hidden = !open;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.addEventListener("click", () => {
+    box.hidden = !box.hidden;
+    toggle.setAttribute("aria-expanded", String(!box.hidden));
+    if (!box.hidden) $(".valid-from-date", li).focus();
+  });
+  refreshRowDates(li);
+}
+
 function addRow(data = {}) {
   const li = $("#link-row").content.firstElementChild.cloneNode(true);
   const uid = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -6053,6 +6163,7 @@ function addRow(data = {}) {
 
   $(".url", li).value = data.url || "";
   $(".title", li).value = data.title || "";
+  setupRowDates(li, data);
 
   typeSelect.addEventListener("change", () => { refreshRowHelp(li); refreshDefault(); });
   languageField.addEventListener("change", () => {
@@ -6147,6 +6258,7 @@ function collect() {
       title: $(".title", li).value.trim(),
       hreflang: JSON.parse(li.dataset.hreflang),
       context: JSON.parse(li.dataset.context),
+      ...rowDates(li),
     })),
   };
 }
@@ -6221,6 +6333,11 @@ function renderWarnings(warnings, open) {
                               t(p.strict ? "warning.strictOn" : "warning.strictOff")));
     } else if (w.code === "warning.noLanguage" && open) {
       safety.push(warningItem(t("warning.noLanguage.title"), t("warning.noLanguage.text"), typeList(p.types)));
+    } else if (w.code === "warning.linkEnded") {            // validity dates (ADR 0077 section 6.1)
+      dup.push(warningItem(t("warning.linkEnded.title"), t("warning.linkEnded.text", withZoneWhen(p))));
+    } else if (w.code === "warning.safetyEnds") {
+      safety.push(warningItem(t("warning.safetyEnds.title"),
+                              t("warning.safetyEnds.text", { ...withZoneWhen(p), type: I18N.linkType(p.type)[0] })));
     } else if (w.code === "warning.languageGap" && open) {
       const ul = document.createElement("ul");
       p.gaps.forEach(g => {
@@ -6244,6 +6361,10 @@ function warningShort(w) {
     return t("warning.walkUp.short", { types: p.types.map(c => I18N.linkType(c)[0]).join(", "), level: levelText(p.level) });
   }
   if (w.code === "warning.productLevel") return t("warning.productLevel.short", { count: p.count });
+  if (w.code === "warning.linkEnded") return t("warning.linkEnded.text", withZoneWhen(p));
+  if (w.code === "warning.safetyEnds") {
+    return t("warning.safetyEnds.text", { ...withZoneWhen(p), type: I18N.linkType(p.type)[0] });
+  }
   if (w.code === "warning.noLanguage") {
     return t("warning.noLanguage.short", { types: p.types.map(c => I18N.linkType(c)[0]).join(", ") });
   }
@@ -6575,6 +6696,7 @@ function pendingParams(e) {
 }
 
 function showStatus(kind, code, params) {
+  params = withZoneWhen(params);
   const el = $("#status");
   el.className = "status is-" + kind;
   I18N.set(el, code, params);

@@ -2463,3 +2463,24 @@ dialog, so a save that needs none is never slowed. The reason goes into the jour
 so into the audit trail, its search and CSV, and the record's history; a held change keeps its author's reason. The
 mock-ups of the Security tab, the dialog, the History panel, the audit trail, the import and the Approvals screen were
 made, saved and followed; twenty-five mutations were tried and all were caught.
+
+## Session 91 — validity dates on links, in the resolver
+
+Backlog item 12.1, the first of the owner's order for the weeks until January, started with its decision record,
+[ADR 0077](adr/0077-link-validity-dates.md) (`7c25c81`), the owner's standing decision choosing each recommended option:
+a start and an end per link, kept in UTC and entered in the installation's time zone; outside them a link does not exist
+for the resolver, so the rules it already follows choose among what remains; versions of one link may coexist when
+their periods do not overlap, which is what lets the next version of a leaflet replace the current one at the stated
+moment; the published linkset leaves out such links and never shows the dates; the key's own record must always answer
+a plain scan; warnings two weeks before a link ends; and a field of the request log. Three deliveries: the resolver and
+the data entry API first, then the portal's editing, then the warnings.
+
+The first delivery (`ab206bb`) needed one decision of detail that the record leaves to the code: the stored default
+link, which the data entry API writes as the first link of the default type with its target and title only, carries no
+dates of its own, so the resolver looks it up among the current links of that type and replaces it by the first one
+when its own is set aside. The dates are kept as texts in one form so that comparing them is comparing times, and the
+data entry API refuses any other form rather than guess an offset. A new program writes records through the real data
+entry application and resolves them with the real web server, including at the exact second of a version's change;
+twenty-nine mutations were tried: two escaped until a check was added, and one showed a check that the body's own
+validation already made, which was removed.
+

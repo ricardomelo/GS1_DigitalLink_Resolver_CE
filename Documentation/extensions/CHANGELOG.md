@@ -2,6 +2,23 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Validity dates on links, in the resolver (session 91)
+- **Added: a start and an end per link** (backlog item 12.1, first of three deliveries;
+  [ADR 0077](../adr/0077-link-validity-dates.md); code `ab206bb`): the data entry API keeps a link's `validFrom` and
+  `validUntil` (instants in UTC, `YYYY-MM-DDTHH:MM:SSZ`) and refuses dates in another form, out of order, or making two
+  links of the same type, languages and context overlap. Outside its dates a link does not exist for the resolver: the
+  next version of a leaflet answers at the moment the current one ends, a campaign stops on its own, a default link that
+  ended gives way to the next current link of its type, and the linkset and the item's page never show the dates. An
+  ended link is answered 404 (never 410), with a page saying the content is no longer available. The request log records
+  `dt` when the links asked for were outside their dates (the CSV's column `dates`). The portal's editor, import and
+  tenant API take the dates in the next delivery; until then nothing changes for records saved through the portal.
+- **Changed (deliberately, recorded here):** the data entry format gains two optional attributes of a link, and
+  `validFrom` joins its identity (link type, languages and context) in the merge of a `PUT`, `removeLinks` and a
+  `DELETE` of links; a link without dates matches as before. The request log's CSV has a column `dates` after
+  `notServed`. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`; the resolver
+  follows its host's clock. **Translators:** two texts of the resolver's pages are drafts in the ten languages other
+  than Portuguese and English.
+
 ### A queued import stopped by sessions ended in the same moment (session 90)
 - **Fixed:** an import applied in a session that an administrator's reset, a new password or *sign out everywhere
   else* ended in the same millisecond was not stopped; it now is, as one ended a moment later

@@ -1488,7 +1488,8 @@ Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers eve
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
 **Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show, up to 50,000
-requests, for Excel. The list holds people's requests with a GS1 code, valid or not: requests from automated clients
+requests, for Excel; its column *dates* says `ended` (or `scheduled`) when the link asked for was outside its validity
+dates and the request was answered by a less specific record or not found. The list holds people's requests with a GS1 code, valid or not: requests from automated clients
 (crawlers, scripts, command-line tools) and requests without a GS1 code (probes such as `/wp-login.php`) are counted —
 in the overview's automated requests and its *Requests without a GS1 code* — but not listed, so they neither hide the
 requests that matter nor fill the space limit.

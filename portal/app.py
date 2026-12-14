@@ -65,6 +65,7 @@ import about
 import breached
 import reasons
 import signatures
+import recalls
 import recallwalk
 import requestlog
 import revision
@@ -592,8 +593,10 @@ def journal_first(anchor: str, pairs: list, doc: dict | None, action: str, detai
     change" metadata, which never makes a save fail. detail: what the change was, when the record's content does not say
     it alone (a record switched off or on, ADR 0078 §7.1)."""
     qpath = gs1.qualifier_path(pairs, encode=False)
-    # a change written by its approval (ADR 0073 §4.5): the pending change's id and author in the event's detail
-    extra = {"detail": g.approval_detail} if g.get("approval_detail") else {"detail": detail} if detail else {}
+    # what the change was (a record switched off or on; a recall started or ended, ADR 0078 §6.3, §7.1), then, for a
+    # change written by its approval (ADR 0073 §4.5), the pending change's id and author
+    parts = [detail or (g.get("recall_change") or {}).get("action"), g.get("approval_detail")]
+    extra = {"detail": " ".join(p for p in parts if p)} if any(parts) else {}
     if g.get("change_reason"):                         # the reason for change given with the write (ADR 0075 §2.4)
         extra["reason"] = g.change_reason
     if g.get("signatures"):                            # its electronic signatures (ADR 0075 §3.2)
@@ -1976,6 +1979,12 @@ def get_record():
         "pendingApproval": pending_view(anchor, pairs),
         # when the record was switched off (UTC), or None (ADR 0078 §7.1)
         "switchedOff": (target or {}).get("switchedOff"),
+        # when its recall started (UTC), or None; what a recall of it would cover (ADR 0078 §6.1)
+        "recall": recalls.in_effect(target), "recallCovers": recalls.covers(pairs),
+        "recallCount": recalls.covered(entries, pairs) if recalls.covers(pairs) else 0,
+        # the recalls of the key in effect (a batch's, from its key's record: "Recall a batch…")
+        "recalls": [{"qualifiers": e.get("qualifiers") or [], "since": recalls.in_effect(e)}
+                    for e in entries if recalls.in_effect(e)],
     }
     if target:
         shown, landing, own_default = gs1.record_view(target.get("links") or [], default)
@@ -2122,6 +2131,10 @@ def store_record(anchor: str, pairs: list, doc: dict, precondition=None, saved: 
     target = find_entry(entries, qualifiers)
     check_precondition(precondition, target)
     others = [e for e in entries if e is not target]
+    # while a recall lasts its notice answers (ADR 0078 §4.2, §4.4): a gs1:recallStatus link without an end stays
+    if recalls.in_effect(target) and doc.get("recall", True) and not recalls.has_open_notice(doc["links"]):
+        raise ValidationError("recall.noticeOpen", at=recalls.in_effect(target))
+    no_default(doc, pairs, others, current_default, target)
 
     # Explicit default links (ADR 0011, amendment): a key whose records use them takes this record's default target
     # as its own links of type gs1:defaultLink; a record that uses its page turns the key's other records to them
@@ -2176,9 +2189,34 @@ def store_record(anchor: str, pairs: list, doc: dict, precondition=None, saved: 
     return False
 
 
+def no_default(doc: dict, pairs: list, others: list[dict], current_default: str | None, target: dict | None) -> None:
+    """A record with qualifiers may have no target of the key's default link type (ADR 0078 §4.6: a batch's record
+    created with a recall's notice only): a plain scan walks up to the key's own record, which must exist (422
+    default.required otherwise). doc then names the key's default link type, so that nothing else changes; a record of
+    a key with explicit default links that has none keeps none."""
+    types = {l.get("linktype") for l in doc["links"]}
+    if pairs and others and current_default == gs1.LANDING_TYPE:
+        if target is not None and gs1.LANDING_TYPE not in types | {l.get("linktype") for l in target.get("links") or []}:
+            doc["defaultLinktype"] = gs1.LANDING_TYPE
+        return
+    if pairs and others and current_default and doc["defaultLinktype"] != gs1.LANDING_TYPE \
+            and current_default not in types:
+        if not any(not e.get("qualifiers") for e in others):
+            if doc["defaultLinktype"] != current_default:
+                return                  # another default type: store_record() names the others (default.sharedMismatch)
+            raise ValidationError("default.required")
+        doc["defaultLinktype"] = current_default
+        return
+    if doc["defaultLinktype"] not in types:
+        raise ValidationError("default.required")
+
+
 def tell_safety_changes(anchor: str, pairs: list, before: list, after: list) -> None:
     """A record just written changed safety-critical links (ADR 0073, section 2): its organisation's administrators
-    are told at once, or, during an import (g.safety_batch), once when it ends. Never fails the write."""
+    are told at once, or, during an import (g.safety_batch), once when it ends; a recall started or ended tells its own
+    message instead (tell_recall(), ADR 0078 §6.3). Never fails the write."""
+    if g.get("recall_change"):
+        return
     found = safetylinks.changes(before, after)
     if not found:
         return
@@ -2248,7 +2286,7 @@ def require_reason(anchor: str, pairs: list, kind: str, doc: dict | None, target
     which kept its author's reason and signature."""
     if g.get("approving"):
         return
-    found = safetylinks.changes((target or {}).get("links") or [], doc["links"] if kind == "save" else [])
+    found = safety_found(pairs, kind, doc, target)
     if key_doc:
         found += safetylinks.changes([], key_doc["links"])
     if not found:
@@ -2278,7 +2316,7 @@ def hold_for_approval(anchor: str, pairs: list, kind: str, doc: dict | None, tar
     that changes no safety-critical link, without the setting, or while an approval writes its change."""
     if g.get("approving"):
         return
-    found = safetylinks.changes((target or {}).get("links") or [], doc["links"] if kind == "save" else [])
+    found = safety_found(pairs, kind, doc, target)
     key_record = safetylinks.record_text(anchor, [])
     if key_doc:
         found += [{**c, "on": key_record} for c in safetylinks.changes([], key_doc["links"])]
@@ -2296,12 +2334,20 @@ def hold_for_approval(anchor: str, pairs: list, kind: str, doc: dict | None, tar
     via = write_via()
     pending = approvals.create(owner, anchor, pairs, qpath, record, kind, copy.deepcopy(doc), revision.of(target),
                                g.get("user") or "-", via, found, copy.deepcopy(key_doc), g.get("change_reason"),
-                               (g.get("signatures") or [None])[0])
+                               (g.get("signatures") or [None])[0], copy.deepcopy(g.get("recall_change")))
     detail = f"id={pending['_id']} record={record} kind={kind} via={via} changes={len(found)}"
     audit.info("user=%s action=approval-requested %s", g.get("user"), detail)
     log_event("approval-requested", tenant=owner, detail=detail)
     tell_approvers(pending)
     raise approvals.Held(pending)
+
+
+def safety_found(pairs: list, kind: str, doc: dict | None, target: dict | None) -> list[dict]:
+    """The safety-critical changes of a save (kind "save") or a delete: its links' (safetylinks.changes()), then a
+    recall it starts or ends (ADR 0078 §6.2)."""
+    after = doc["links"] if kind == "save" else []
+    return (safetylinks.changes((target or {}).get("links") or [], after)
+            + (recalls.changes(target, doc, pairs) if kind == "save" else []))
 
 
 def approval_lines(pending: dict) -> str:
@@ -2434,6 +2480,102 @@ def switch_entries(anchor: str, chosen: list[dict], off: bool) -> int:
     return count
 
 
+@app.post("/portal/api/record/recall")
+@require_login
+@role_required("editor")
+def recall_record():
+    """Starts or ends a recall (ADR 0078 §6): {key, value, qualifiers ("" for the product, "/10/<batch>" for a batch),
+    start: true|false, url, title, hreflang (to start), reason?, signature?}. A safety-critical change: a reason and a
+    signature where the organisation requires them (422 change.reasonRequired, change.signatureRequired), held for a
+    second person where it requires one (202 approval.pending); 200 recall.started or recall.ended with the record's
+    since and revision."""
+    data = request.get_json(silent=True) or {}
+    take_reason(data.get("reason"))
+    anchor = request_key(data)
+    check_access(anchor)
+    pairs, _ = request_record(data, anchor)
+    start = data.get("start")
+    if not isinstance(start, bool):
+        raise ValidationError("request.fieldInvalid", field="start")
+    notice = recall_notice(anchor, data) if start else None
+    take_signature(data.get("signature"))              # an electronic signature, when asked for (ADR 0075 §3.2)
+    revision_now, warnings = change_recall(anchor, pairs, start, notice)
+    entries, _ = read_entries(anchor)
+    return message("recall.started" if start else "recall.ended", 200, revision=revision_now, warnings=warnings,
+                   since=recalls.in_effect(find_entry(entries, gs1.qualifier_list(pairs))))
+
+
+def recall_notice(anchor: str, data: dict) -> dict:
+    """The notice of a recall to start, checked as a target is (an address, the organisation's list of hosts and the
+    installation's requirement, ADR 0074 §2; a language): {"href", "title", "hreflang"}."""
+    href = gs1.normalise_url(data.get("url"), 1)
+    listed, scope = target_hosts(anchor)
+    if listed and targets.applies(recalls.TYPE, scope):
+        targets.check(href, listed, 1, scope)
+    elif not listed and safety_list_required():
+        raise ValidationError("link.safetyListRequired", position=1)       # ADR 0074 §2.2
+    raw = data.get("hreflang")
+    raw = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
+    hreflang = [gs1.normalise_language(h) for h in raw if isinstance(h, str) and h.strip()]
+    if not hreflang or not all(hreflang):
+        raise ValidationError("link.languageRequired", position=1)
+    return {"href": href, "title": gs1.clean_text(data.get("title"))[:120] or gs1.default_title(recalls.TYPE, hreflang),
+            "hreflang": hreflang}
+
+
+def change_recall(anchor: str, pairs: list, start: bool, notice: dict | None, precondition=None,
+                  author: str | None = None) -> tuple[str | None, list]:
+    """Writes a recall started (with notice) or ended on the record of pairs (ADR 0078 §4.3, §4.4) through
+    store_record(), which asks for the reason and the signature and holds it for approval like a change of
+    safety-critical links; then tells recall-started or recall-ended (author: the pending change's, when an approval
+    writes it). The record's new revision and the warnings of the record saved. 422 recall.notAllowed for a record
+    that is neither the key's nor a batch's, record.notFound, recall.already, recall.notInEffect."""
+    kind = recalls.covers(pairs)
+    if kind is None:
+        raise ValidationError("recall.notAllowed")
+    entries, default = read_entries(anchor)
+    target = find_entry(entries, gs1.qualifier_list(pairs))
+    check_precondition(precondition, target)
+    if target is None and (not start or kind != "batch" or not entries):
+        raise ValidationError("record.notFound")
+    if start and recalls.in_effect(target):
+        raise ValidationError("recall.already", at=recalls.in_effect(target))
+    if not start and not recalls.in_effect(target):
+        raise ValidationError("recall.notInEffect")
+    since = linkdates.now_instant()
+    doc = (recalls.started(anchor, pairs, entries, target, default, notice, since) if start
+           else recalls.ended(anchor, target, default))
+    g.recall_change = {"action": recalls.ACTIONS[start], "start": start, "notice": notice}
+    saved = {}
+    try:
+        store_record(anchor, pairs, doc, precondition, saved)
+    finally:
+        g.recall_change = None
+    covered = recalls.covered(entries if target is not None else entries + [doc], pairs)
+    notice_href = (notice or {}).get("href") or next(
+        (l.get("href") for l in reversed(doc["links"]) if recalls.is_notice(l) and not l.get("validUntil")), "-")
+    audit.info("user=%s action=%s anchor=%s%s", g.user, recalls.ACTIONS[start], anchor, gs1.qualifier_path(pairs))
+    tell_recall(anchor, pairs, start, doc, notice_href, covered, author)
+    return saved.get("revision"), saved_warnings(anchor, pairs, doc) if start else []
+
+
+def tell_recall(anchor: str, pairs: list, start: bool, doc: dict, notice: str, covered: int,
+                author: str | None) -> int:
+    """recall-started or recall-ended (alerts) to the administrators of the organisation holding the key (the server
+    administrators for the operator's codes), in place of the message of a changed safety-critical link (ADR 0078
+    §6.3): the record, what it covers, the notice, who and when, the reason. Never fails the write."""
+    try:
+        owner = tenants.owner(anchor, getattr(g, "tenants", None) or tenants.load())
+        params = {"record": safetylinks.record_text(anchor, pairs), "description": doc.get("itemDescription") or "-",
+                  "count": covered, "notice": notice, "by": author or g.get("user") or "-",
+                  "approved": g.get("user") if author else "-", "at": notify.now_text(),
+                  "reason": g.get("change_reason") or "-", "link": notify.link_base() + "/portal/#records"}
+        return sum(bool(notify.send(name, recalls.ACTIONS[start], **params)) for name in monitor.recipients(owner))
+    except PyMongoError as exc:
+        log.warning("Recall of %s not told: %s", anchor, exc)
+        return 0
+
+
 def remove_record(anchor: str, pairs: list, precondition=None) -> None:
     """Deletes one record of a key, keeping the others (the editor and the tenant API), with the data entry API's
     record-level delete: one atomic write of the key's document, so the key's other records answer throughout (ADR
@@ -2445,6 +2587,8 @@ def remove_record(anchor: str, pairs: list, precondition=None) -> None:
     check_precondition(precondition, target)
     if target is None:
         raise ValidationError("record.notFound")
+    if recalls.in_effect(target):           # its recall ends first, told as such (ADR 0078 §6.3)
+        raise ValidationError("recall.deleteRefused", at=recalls.in_effect(target))
     require_reason(anchor, pairs, "delete", None, target)            # ADR 0075 §2.3: change.reasonRequired
     hold_for_approval(anchor, pairs, "delete", None, target)         # ADR 0073 §4: approvals.Held, nothing removed
     with journal_first(anchor, pairs, target, "delete"):
@@ -4084,6 +4228,10 @@ def approve_change(pending_id):
     try:
         if pending["kind"] == "delete":
             remove_record(anchor, pairs, precondition)
+        elif pending.get("recall"):
+            # a recall starts or ends when it is approved (ADR 0078 §6.2): written anew from the record as it is now
+            terms = pending["recall"]
+            change_recall(anchor, pairs, terms["start"], terms.get("notice"), precondition, pending["author"])
         else:
             doc = copy.deepcopy(pending["doc"])
             if pending.get("keyDoc"):

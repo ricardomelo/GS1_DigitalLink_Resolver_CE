@@ -7,7 +7,7 @@ sent to the data entry API: the whole write is kept as a pending change, written
 administrator of the same organisation approves it. A pending change is a document of the "pending_changes" collection:
     {"_id", "tenant", "anchor", "pairs", "qpath", "record", "kind": "save" | "delete", "doc", "keyDoc", "revision",
      "author", "via": "editor" | "import" | "api:<key id>", "changes", "created", "expiresAt", "state", "closedAt",
-     "closedBy", "reason", "purgeAt"}
+     "closedBy", "reason", "purgeAt", "recall"?}
 state is "pending" ("approving" while an approval writes it) until it is approved, rejected, withdrawn, expired or
 found in conflict with the record; purgeAt (a TTL index) removes it a day after its expiry while pending, 30 days after
 it was closed (the tenant API's GET /pending/<id> answers for that long).
@@ -112,16 +112,17 @@ def find_open(anchor: str, qpath: str, now=None) -> dict | None:
 
 def create(tenant: str | None, anchor: str, pairs: list, qpath: str, record: str, kind: str, doc: dict | None,
            revision: str | None, author: str, via: str, changes: list[dict], key_doc: dict | None = None,
-           change_reason: str | None = None, signature: dict | None = None) -> dict:
+           change_reason: str | None = None, signature: dict | None = None, recall: dict | None = None) -> dict:
     """Keeps a write as a pending change, with its author's reason for change (ADR 0075 §2.4) and electronic signature
-    (§3.2, written with it when approved); the document stored."""
+    (§3.2, written with it when approved), and for a recall started or ended its own terms (ADR 0078 §6.2: {"action",
+    "start", "notice"}; the approval writes it anew, from then); the document stored."""
     now = store.now()
     expires = now + timedelta(days=DAYS)
     pending = {"_id": secrets.token_hex(12), "tenant": tenant, "anchor": anchor, "pairs": [list(p) for p in pairs],
                "qpath": qpath, "record": record, "kind": kind, "doc": doc, "keyDoc": key_doc, "revision": revision,
                "author": author, "via": via, "changes": changes, "created": now, "expiresAt": expires,
                "state": "pending", "purgeAt": expires + timedelta(days=1), "changeReason": change_reason,
-               "signature": signature}
+               "signature": signature, **({"recall": recall} if recall else {})}
     _col().insert_one(pending)
     return pending
 

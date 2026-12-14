@@ -456,6 +456,9 @@ def event_query(args, scope: dict) -> dict:
         elif outcome == "off":
             # ...or because their record was switched off (ADR 0078, section 7.3)
             parts.append({"dt": "off"})
+        elif outcome == "recall":
+            # answered by a recall's notice, of a product or a batch (ADR 0078, section 6.4)
+            parts.append({"rc": {"$exists": True}})
         elif outcome in OUTCOMES:
             parts.append({"o": outcome})
         else:

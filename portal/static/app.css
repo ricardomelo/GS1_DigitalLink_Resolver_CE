@@ -1100,3 +1100,18 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
                font-weight: 600; background: #ECECEC; color: #4D4D4D; }
 .switch-kept { margin: .25rem 0 .5rem 1.2rem; padding: 0; }
 .records-off { margin: .25rem 0 0; }
+
+/* A recall (ADR 0078, section 6): the notice above the form, the dialog */
+.recall-notice { margin: 0 0 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.recall-notice[hidden] { display: none; }
+.recall-notice a { overflow-wrap: anywhere; }
+.recall-dialog { width: min(36rem, calc(100vw - 2rem)); }
+.recall-dialog .dialog-head { background: #B3261E; }
+.recall-what { border: 0; padding: 0; margin: 0 0 .5rem; }
+.recall-what legend { font-weight: 600; padding: 0; }
+.recall-what .choice input.recall-lot { width: 9rem; height: auto; min-height: 2.2rem; display: inline-block; margin: 0 0 0 .25rem; padding: .3rem .5rem;
+                                      font-family: var(--mono, monospace); }
+.recall-dialog textarea { width: 100%; font: inherit; }
+.recall-language { width: 7rem; }
+.recall-effect { display: block; margin-top: 1rem; }
+.row-state.records-recall { margin: .25rem 0 0; background: #FDECEC; color: #8C1D18; }

@@ -1458,6 +1458,7 @@ async function openRecord() {
     showPendingNotice(record.pendingApproval);
     state.otherEntries = record.otherEntries || [];
     showSwitched(record.exists, record.switchedOff);
+    showRecall(record);
     $("#delete").hidden = !record.exists;
     $("#history-toggle").hidden = false;
     $("#history-panel").hidden = true;
@@ -2731,11 +2732,20 @@ function formatDay(iso) {
 
 /* "+ gs1:recallStatus, ~ gs1:epil": the kinds of change, for a notice or an import's line. */
 function changeSummary(changes) {
-  return (changes || []).map(c => `${CHANGE_MARKS[c.change] || "~"} ${c.linktype}`).join(", ");
+  return (changes || []).map(c => recallChange(c) || `${CHANGE_MARKS[c.change] || "~"} ${c.linktype}`).join(", ");
+}
+
+/* A recall started or ended, among a change's lines (ADR 0078, section 6.2): "Recall started — https://…"; null for
+   a change of a link. */
+function recallChange(c) {
+  if (!String(c.change || "").startsWith("recall-")) return null;
+  return t(c.change === "recall-started" ? "recall.change.started" : "recall.change.ended") + (c.after ? ` — ${c.after}` : "");
 }
 
 /* One change in full: "~ gs1:epil [pt] https://…/v3.pdf → https://…/v4.pdf". */
 function changeLine(c) {
+  const recall = recallChange(c);
+  if (recall) return recall;
   const where = `[${(c.hreflang || []).join(",") || "-"}]` + ((c.context || []).length ? ` {${c.context.join(",")}}` : "");
   const target = c.change === "added" ? c.after : c.change === "removed" ? c.before : `${c.before} → ${c.after}`;
   return `${CHANGE_MARKS[c.change] || "~"} ${c.linktype} ${where} ${target}`;
@@ -2823,6 +2833,141 @@ async function sendSwitch(off, others, reason) {
   } catch (e) {
     showStatus("error", e.code, e.params);
   }
+}
+
+/* ------------------------------------------------------------------ a recall (ADR 0078, section 6)
+   The key's own record (a product) or a batch's record can be recalled: every scan of what it covers then opens the
+   recall's notice. Starting and ending one are safety-critical changes: a reason, a signature and a second person's
+   approval where the organisation requires them (the server answers as for a save). */
+function lotOf(pairs) {
+  const pair = (pairs || []).find(([q]) => q === "10");
+  return pair ? pair[1] : "";
+}
+
+function noticeOf(links) {
+  const open = (links || []).filter(l => String(l.linkType || "").toLowerCase() === "gs1:recallstatus" && !l.validUntil)
+    .sort((a, b) => String(a.validFrom || "").localeCompare(String(b.validFrom || "")));
+  return open.length ? open[open.length - 1] : null;
+}
+
+function showRecall(record) {
+  const exists = !!record.exists;
+  state.recall = exists ? record.recall || null : null;
+  state.recallCovers = record.recallCovers || null;
+  state.recallCount = record.recallCount || 0;
+  state.recallPairs = record.qualifiers || [];
+  state.recallNotice = noticeOf(record.links);
+  const product = (record.recalls || []).find(r => !(r.qualifiers || []).length);
+  const box = $("#recall-notice"), text = $("#recall-notice-text");
+  box.hidden = !state.recall && !(product && state.recallPairs.length);
+  $("#recall-end").hidden = !state.recall;
+  if (state.recall) {
+    const what = state.recallPairs.length ? t("recall.bannerBatch", { lot: lotOf(state.recallPairs) }) : t("recall.bannerProduct");
+    I18N.set(text, "recall.banner", { when: zoneWhen(state.recall), what, url: state.recallNotice?.url || "—" });
+  } else if (!box.hidden) {
+    I18N.set(text, "recall.bannerUnder", { when: zoneWhen(product.since) });
+  }
+  // the key's own record recalls the product or one of its batches; a batch's record, itself
+  $("#recall-start").hidden = !exists || !state.recallCovers || (!!state.recall && state.recallCovers === "batch");
+}
+
+function recallChoice() {
+  return $("#recall-product").checked ? "product" : "batch";
+}
+
+function refreshRecallDialog() {
+  const lot = $("#recall-lot").value.trim(), batch = recallChoice() === "batch";
+  $("#recall-msg").hidden = true;
+  $("#recall-lot").disabled = !batch || state.recallCovers === "batch";
+  const note = $("#recall-batch-note");
+  note.hidden = !batch || !lot;
+  if (!note.hidden) {
+    const own = state.recallCovers === "batch";
+    const naming = (state.otherEntries || []).filter(e => (e.qualifiers || []).some(([q, v]) => q === "10" && v === lot));
+    const exact = own || naming.some(e => e.qualifiers.length === 1);
+    note.textContent = exact ? t("recall.batchOwn", { lot, count: naming.length + (own ? 1 : 0) }) : t("recall.batchNew");
+  }
+  $("#recall-effect").textContent = batch ? t("recall.effectBatch", { lot: lot || "…" }) : t("recall.effectProduct");
+}
+
+async function recallStart() {
+  if (hasUnsavedChanges() && !await ask(t("others.confirmDiscard"), { danger: true })) return;
+  const g = readKey(), own = state.recallPairs, product = state.recallCovers === "product";
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  $("#recall-record").textContent = [$("#description").value.trim(), code].filter(Boolean).join(" · ");
+  $("#recall-product-box").hidden = !product;
+  $("#recall-product").disabled = !!state.recall;
+  $("#recall-product-text").textContent = t("recall.product", { count: state.recallCount });
+  $(product && !state.recall ? "#recall-product" : "#recall-batch").checked = true;
+  $("#recall-lot").value = product ? "" : lotOf(own);
+  $("#recall-url").value = state.recallNotice?.url || "";
+  $("#recall-notice-title").value = "";
+  const first = $("#links .link-row");
+  $("#recall-language").value = state.recallNotice?.hreflang?.[0] || (first ? JSON.parse(first.dataset.hreflang)[0] : "") || "pt";
+  $("#recall-reason").value = "";
+  $("#recall-msg").hidden = true;
+  refreshRecallDialog();
+  const dialog = $("#recall-dialog");
+  dialog.showModal();
+  $("#recall-url").focus();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(), { once: true });
+    $("#recall-cancel").onclick = () => dialog.close();
+    $("#recall-confirm").onclick = async () => {
+      const batch = recallChoice() === "batch", lot = $("#recall-lot").value.trim();
+      if (batch && !lot) {
+        I18N.set($("#recall-msg"), "recall.batchRequired");
+        $("#recall-msg").hidden = false;
+        $("#recall-lot").focus();
+        return;
+      }
+      const body = { key: g.ai, value: g.value, qualifiers: batch ? `/10/${lot}` : "", start: true,
+                     url: $("#recall-url").value.trim(), title: $("#recall-notice-title").value.trim(),
+                     hreflang: [$("#recall-language").value.trim()] };
+      const button = $("#recall-confirm");
+      button.disabled = true;
+      try {
+        const result = await sendWithReason((reason, signature) => api("POST", "record/recall",
+          { ...body, ...(reason ? { reason } : {}), ...(signature ? { signature } : {}) }), "save",
+          $("#recall-reason").value.trim() || undefined);
+        if (!result) return;                         // the reason or signature asked for was not given
+        dialog.close();
+        await recallDone(result, batch && !own.length);
+      } catch (e) {
+        I18N.set($("#recall-msg"), e.code, pendingParams(e));
+        $("#recall-msg").hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  });
+}
+
+async function recallEnd() {
+  const g = readKey(), own = state.recallPairs;
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  if (!await ask(t("recall.endConfirm", { code }), { danger: true })) return;
+  try {
+    const body = { key: g.ai, value: g.value, qualifiers: own.map(([q, v]) => `/${q}/${v}`).join(""), start: false };
+    const result = await sendWithReason((reason, signature) => api("POST", "record/recall",
+      { ...body, ...(reason ? { reason } : {}), ...(signature ? { signature } : {}) }), "save");
+    if (result) await recallDone(result, false);
+  } catch (e) {
+    showStatus("error", e.code, pendingParams(e));
+  }
+}
+
+/* After a recall started or ended: the record opened again (its notice is now one of its targets), then the outcome;
+   held for a second person, nothing changed yet (another record's: only the outcome). */
+async function recallDone(result, other) {
+  if (result.code === "approval.pending") {
+    if (other) showStatus("warn", "approval.sent", { changes: changeSummary(result.changes), date: formatDay(result.expiresAt) });
+    else showHeld(result);
+    return;
+  }
+  state.snapshot = editorSnapshot();
+  await openRecord();
+  showStatus("ok", result.code);
 }
 
 function approvalsStatus(kind, key, params) {
@@ -3897,7 +4042,7 @@ async function verifyAudit(event) {
 // notFound, notServed and dates are filters, not outcomes: the three kinds of 404; a redirect or choice that did not
 // serve the language or market asked (ADR 0028, section 6); links set aside for their validity dates (ADR 0077, 8) or
 // because their record was switched off (ADR 0078, 7.3)
-const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "off", "linkset", "invalid", "error", "compressed",
+const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "off", "recall", "linkset", "invalid", "error", "compressed",
                           "page", "click", "forwarded", "fallback"];
 const REQUEST_DEVICES = ["mobile", "tablet", "desktop", "automated", "unknown"];
 const REQUEST_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", "opera", "app", "other"];
@@ -4041,6 +4186,10 @@ function requestRow(e) {
     unserved.className = "badge badge-warn requests-unserved";
     unserved.textContent = t("requests.notServed", { what: e.notServed.map(w => t("requests.notServed." + w)).join(", ") });
     outcomeCell.append(" ", unserved);
+  }
+  if (e.recall) {
+    // answered by a recall's notice, of the product or of a batch (the event's "rc", ADR 0078 section 5.6)
+    outcomeCell.append(" ", el("span", "badge badge-warn requests-recall", t("requests.recall." + e.recall)));
   }
   if (e.dates) {
     // the links asked for were outside their validity dates (the event's "dt", ADR 0077 section 8)
@@ -4963,6 +5112,12 @@ function renderOverview() {
     tile("overview.r.linksEnded", r.linksEnded, { note: t("overview.r.inRecords", { n: nf(r.recordsEnded || 0) }) }),
     tile("overview.r.datesRequests", r.datesRequests ?? null, { warn: r.datesRequests > 0,
          note: t("overview.r.datesRequestsNote", { days }) }),
+    // recalls in effect, and the scans that opened a notice (ADR 0078 section 6.4)
+    tile("overview.r.recalls", (r.recallsProduct || 0) + (r.recallsBatch || 0), {
+         warn: (r.recallsProduct || 0) + (r.recallsBatch || 0) > 0,
+         note: t("overview.r.recallsNote", { product: nf(r.recallsProduct || 0), batch: nf(r.recallsBatch || 0) }) }),
+    tile("overview.r.recallRequests", r.recallRequests ?? null, { warn: r.recallRequests > 0,
+         note: t("overview.r.datesRequestsNote", { days }) }),
     // records switched off, and the requests that reached one (ADR 0078 section 7.3)
     tile("overview.r.recordsOff", r.recordsOff ?? 0),
     tile("overview.r.offRequests", r.offRequests ?? null, { note: t("overview.r.datesRequestsNote", { days }) }),
@@ -5152,7 +5307,10 @@ function fillStateFilter() {
   const dated = Object.fromEntries(["ending", "ended", "scheduled"].map(k => [k, records.all.filter(r => r.dates?.[k]).length]));
   // records switched off (ADR 0078 section 7.3)
   const off = records.all.filter(r => r.switchedOff).length;
+  // records under a recall (ADR 0078 section 6.4)
+  const recall = records.all.filter(r => r.recall).length;
   select.replaceChildren(new Option(t("records.state.any"), ""),
+    ...(recall ? [filterOption("recall", t("records.state.recall"), recall)] : []),
     ...(off ? [filterOption("off", t("records.state.off"), off)] : []),
     ...(nokey ? [filterOption("nokey", t("records.state.nokey"), nokey)] : []),
     ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []),
@@ -5426,7 +5584,7 @@ function renderRecords() {
     .filter(r => !user || r.updatedBy === user)
     .filter(r => !problemsOnly || problemsOf(r).length > 0)
     .filter(r => !status || (status === "nokey" ? r.noKeyRecord : status === "rules" ? r.breaksRules
-                             : status === "off" ? !!r.switchedOff : r.dates?.[status]))
+                             : status === "off" ? !!r.switchedOff : status === "recall" ? !!r.recall : r.dates?.[status]))
     .filter(r => !code || rank.get(r) >= 0)
     .filter(r => {
       if (!words.length) return true;
@@ -5502,6 +5660,12 @@ function renderRecords() {
       const chip = document.createElement("span");
       chip.className = "row-state state-ending records-ending";
       chip.textContent = t("link.state.ending", { when: zoneWhen(r.dates.nextEnd) });
+      linksCell.append(" ", chip);
+    }
+    if (r.recall) {
+      // under a recall: every scan of what it covers opens its notice (ADR 0078 section 6.4)
+      const chip = el("span", "row-state records-recall", t((r.qualifiers || []).length ? "records.recallBatch"
+                                                            : "records.recallProduct", { when: zoneWhen(r.recall) }));
       linksCell.append(" ", chip);
     }
     if (r.switchedOff) {
@@ -6339,8 +6503,12 @@ function refreshDefault() {
     return;
   }
   const mismatch = current !== shared;
-  I18N.set(msg, mismatch ? "default.sharedLocal" : "default.shared", { linkType: shared });
-  msg.className = "field-msg" + (mismatch ? " is-error" : "");
+  // a record with qualifiers may have no target of the key's default type: a plain scan then reaches the key's own
+  // record (ADR 0078 section 4.6; a batch's record created with a recall's notice)
+  const none = mismatch && state.hasKeyRecord && (readQualifiers().pairs || []).length > 0
+    && ![...document.querySelectorAll("#links .link-row .link-type")].some(sel => sel.value === shared);
+  I18N.set(msg, none ? "default.none" : mismatch ? "default.sharedLocal" : "default.shared", { linkType: shared });
+  msg.className = "field-msg" + (mismatch && !none ? " is-error" : "");
 }
 
 /* How the key's other records use the item's page, above the targets: the choice for this record is made knowing
@@ -6528,6 +6696,7 @@ async function save(event) {
     state.exists = true;
     $("#delete").hidden = false;
     showSwitched(true, state.switchedOff);
+    $("#recall-start").hidden = !state.recallCovers || (!!state.recall && state.recallCovers === "batch");
     setPublished(true);
     showStatus("ok", result.code);
     renderWarnings(result.warnings || [], true);
@@ -6718,6 +6887,7 @@ async function remove() {
     state.revision = null;
     $("#delete").hidden = true;
     showSwitched(false, null);
+    showRecall({ exists: false });
     setPublished(false);
   } catch (e) {
     showStatus("error", e.code, pendingParams(e));
@@ -7322,6 +7492,10 @@ async function init() {
   $("#form").addEventListener("submit", save);
   $("#delete").addEventListener("click", remove);
   $("#switch-off").addEventListener("click", switchOff);
+  $("#recall-start").addEventListener("click", recallStart);
+  $("#recall-end").addEventListener("click", recallEnd);
+  ["#recall-product", "#recall-batch"].forEach(id => $(id).addEventListener("change", refreshRecallDialog));
+  $("#recall-lot").addEventListener("input", refreshRecallDialog);
   $("#switch-on").addEventListener("click", switchOn);
   $("#switch-cancel").addEventListener("click", () => $("#switch-dialog").close("cancel"));
   $("#switch-confirm").addEventListener("click", () => $("#switch-dialog").close("ok"));

@@ -211,6 +211,12 @@
         <span id="approval-notice-text"></span><a href="#approvals" data-i18n="approval.seeApprovals"></a>
       </div>
 
+      <!-- a recall in effect: every scan of what it covers opens its notice (ADR 0078, section 6.4) -->
+      <div class="status is-error recall-notice" id="recall-notice" role="status" hidden>
+        <span id="recall-notice-text"></span>
+        <button type="button" id="recall-end" class="btn btn-secondary needs-editor" data-i18n="recall.endButton"></button>
+      </div>
+
       <!-- a record switched off: only its safety-critical targets answer (ADR 0078, section 7.1) -->
       <div class="status is-warn switch-notice" id="switch-notice" role="status" hidden>
         <span id="switch-notice-text"></span>
@@ -264,6 +270,7 @@
         <div class="actions">
           <button type="submit" id="save" class="btn btn-primary needs-editor" data-i18n="save.button"></button>
           <button type="button" id="switch-off" class="btn btn-secondary needs-editor" hidden data-i18n="switch.offButton"></button>
+          <button type="button" id="recall-start" class="btn btn-danger-ghost needs-editor" hidden data-i18n="recall.startButton"></button>
           <button type="button" id="delete" class="btn btn-danger needs-editor" hidden data-i18n="delete.button"></button>
           <button type="button" id="history-toggle" class="btn btn-ghost" hidden aria-expanded="false"
                   aria-controls="history-panel" data-i18n="history.button"></button>
@@ -610,6 +617,39 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="switch-cancel" data-i18n="options.cancel"></button>
         <button type="button" class="btn btn-primary" id="switch-confirm" data-i18n="switch.confirm"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Starting a recall (ADR 0078, section 6.1): the product or one batch, the notice, what happens, a reason -->
+  <dialog id="recall-dialog" class="session-dialog ask-dialog recall-dialog" aria-labelledby="recall-title">
+    <div class="dialog-head">
+      <h2 id="recall-title" data-i18n="recall.dialogTitle"></h2>
+    </div>
+    <div class="dialog-body">
+      <p id="recall-record"></p>
+      <fieldset class="recall-what">
+        <legend data-i18n="recall.what"></legend>
+        <label class="choice" id="recall-product-box"><input type="radio" name="recall-what" id="recall-product" value="product">
+          <span id="recall-product-text"></span></label>
+        <label class="choice" id="recall-batch-box"><input type="radio" name="recall-what" id="recall-batch" value="batch">
+          <span><span data-i18n="recall.batch"></span>
+            <input id="recall-lot" class="recall-lot" autocomplete="off" spellcheck="false"></span></label>
+        <p class="field-msg" id="recall-batch-note"></p>
+      </fieldset>
+      <label for="recall-url" data-i18n="recall.url"></label>
+      <input id="recall-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://">
+      <label for="recall-notice-title" data-i18n="recall.noticeTitle"></label>
+      <input id="recall-notice-title" maxlength="120">
+      <label for="recall-language" data-i18n="recall.language"></label>
+      <input id="recall-language" class="recall-language" maxlength="20" autocomplete="off" spellcheck="false">
+      <div class="status is-warn recall-effect" id="recall-effect"></div>
+      <label for="recall-reason" data-i18n="switch.reason"></label>
+      <textarea id="recall-reason" rows="2" maxlength="500"></textarea>
+      <p class="field-msg is-error" id="recall-msg" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="recall-cancel" data-i18n="options.cancel"></button>
+        <button type="button" class="btn btn-danger" id="recall-confirm" data-i18n="recall.confirm"></button>
       </div>
     </div>
   </dialog>

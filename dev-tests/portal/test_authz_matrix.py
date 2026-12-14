@@ -373,6 +373,9 @@ ROUTES = [
     # switching a record off or on (ADR 0078 §7.1); "off": false on an object of another scope changes nothing either
     Route("POST", "/portal/api/record/switch", ED, "/portal/api/record/switch",
           {"key": "01", "value": "{gtin}", "off": False}, other=REC),
+    # starting or ending a recall (ADR 0078 §6): ending one not in effect changes nothing
+    Route("POST", "/portal/api/record/recall", ED, "/portal/api/record/recall",
+          {"key": "01", "value": "{gtin}", "start": False}, other=REC),
     Route("POST", "/portal/api/records/fix-serials", ED, "/portal/api/records/fix-serials",
           {"key": "01", "value": "{gtin}"}, other=REC),
     Route("GET", "/portal/api/history", S, "/portal/api/history?key=01&value={gtin}", other=REC),
@@ -510,6 +513,11 @@ ROUTES = [
           "/portal/api/v1/records/01/{gtin}", other=REC),
     Route("GET", "/portal/api/v1/labels/<key>/<path:value>", ("key", "labels:read"),
           "/portal/api/v1/labels/01/{gtin}", other=REC),
+    # a recall through the tenant API (ADR 0078 §6.5): a start without a notice, an end of none, change nothing
+    Route("POST", "/portal/api/v1/recalls/<key>/<path:value>", ("key", "records:write"),
+          "/portal/api/v1/recalls/01/{gtin}", {"hreflang": ["en"]}, other=REC),
+    Route("DELETE", "/portal/api/v1/recalls/<key>/<path:value>", ("key", "records:write"),
+          "/portal/api/v1/recalls/01/{gtin}", other=REC),
     Route("GET", "/portal/api/v1/pending/<pending_id>", ("key", "records:read"), "/portal/api/v1/pending/{pending}",
           other="pending"),
     Route("GET", "/portal/api/v1/stats", ("key", "stats:read"), "/portal/api/v1/stats"),

@@ -567,6 +567,18 @@ TEXTS = {
         "pt-BR": ("Resolvido: nenhum link termina nos próximos dias",
                   "Olá,\n\nA verificação diária do portal de gestão de links não encontrou links dos registros da sua organização terminando nos próximos dias. O alerta durava desde {since}.\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
     },
+    "recall-started": {
+        "en-GB": ("Recall started: {record}",
+                  "Hello,\n\nOn {at} (UTC), a recall of {record} ({description}) was started in the link management portal. From now on every scan of it, and of the records under it ({count} in all), opens the recall's notice, even with a phone's camera, and anyone who asks for its recall status receives it:\n\nNotice: {notice}\nStarted by: {by}\nApproved by: {approved}\nReason: {reason}\n\nTo end the recall, open the record in the portal: {link}\n\nYou receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Recall iniciado: {record}",
+                  "Olá,\n\nEm {at} (UTC), foi iniciado no portal de gestão de links um recall de {record} ({description}). A partir de agora, todo escaneamento dele e dos registros abaixo dele ({count} no total) abre o aviso de recall, mesmo com a câmera do celular, e quem pedir o status de recall o recebe:\n\nAviso: {notice}\nIniciado por: {by}\nAprovado por: {approved}\nMotivo: {reason}\n\nPara encerrar o recall, abra o registro no portal: {link}\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
+    "recall-ended": {
+        "en-GB": ("Recall ended: {record}",
+                  "Hello,\n\nOn {at} (UTC), the recall of {record} ({description}) was ended in the link management portal. Scans of it, and of the records under it ({count} in all), open its default link again. The notice stays the record's recall status link: update its page to say that the recall is over, or replace the link.\n\nNotice: {notice}\nEnded by: {by}\nApproved by: {approved}\nReason: {reason}\n\nThe record's history keeps every version: {link}\n\nYou receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Recall encerrado: {record}",
+                  "Olá,\n\nEm {at} (UTC), foi encerrado no portal de gestão de links o recall de {record} ({description}). Os escaneamentos dele e dos registros abaixo dele ({count} no total) voltam a abrir o link padrão. O aviso continua sendo o link de status de recall do registro: atualize a página para dizer que o recall terminou, ou troque o link.\n\nAviso: {notice}\nEncerrado por: {by}\nAprovado por: {approved}\nMotivo: {reason}\n\nO histórico do registro guarda todas as versões: {link}\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
     "approval-requested": {
         "en-GB": ("A change of safety-critical links waits for your approval: {record}",
                   "Hello,\n\n{by} changed the safety-critical links (recall status, safety information, patient leaflet, summary of product characteristics or instructions for use) of the record {record} in the link management portal. Your organisation asks for the approval of a second person before such a change takes effect:\n\n{changes}\n\n+ added, − removed, ~ changed (before → after). Nothing changes for whoever scans the code until another editor or administrator approves it. Approve or reject it on the Approvals screen; it expires on {expires}:\n\n{link}\n\nYou receive this message as an editor or administrator who can approve it."),

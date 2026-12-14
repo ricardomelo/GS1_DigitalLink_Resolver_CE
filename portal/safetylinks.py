@@ -26,6 +26,7 @@ import linkcheck
 import linkdates
 import monitor
 import notify
+import recalls
 import resolution
 import store
 import tenants
@@ -87,7 +88,10 @@ def changes(before, after) -> list[dict]:
 
 def line(change: dict) -> str:
     """One change as the messages show it: "+ gs1:epil [pt] https://…", "− …", "~ … old → new"; a link with validity
-    dates adds them in UTC: "(2027-04-01T03:00:00Z … 2028-01-01T03:00:00Z)", "(… → …)" for a new end."""
+    dates adds them in UTC: "(2027-04-01T03:00:00Z … 2028-01-01T03:00:00Z)", "(… → …)" for a new end; a recall started
+    or ended (ADR 0078 §6.2): "! recall-started (batch) https://…"."""
+    if str(change.get("change", "")).startswith("recall-"):
+        return recalls.line(change)
     where = "[" + (",".join(change["hreflang"]) or "-") + "]"
     if change["context"]:
         where += " {" + ",".join(change["context"]) + "}"

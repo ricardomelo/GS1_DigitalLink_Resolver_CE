@@ -88,12 +88,12 @@ def stored(value, qualifiers=None):
     return next(e for e in entries if (e.get("qualifiers") or []) == (qualifiers or []))
 
 
-acme = tenants.create("Acme Pharma", ["7891234"], "root")
-beta = tenants.create("Beta Health", ["7898357"], "root")
+acme = tenants.create("Acme Pharma", ["7896543"], "root")
+beta = tenants.create("Beta Health", ["7893579"], "root")
 for name, role, tenant in (("ana", "admin", acme["id"]), ("eva", "editor", acme["id"]), ("rui", "reader", acme["id"]),
                            ("bob", "admin", beta["id"])):
     users.create(name, f"{name}-password-long", role, tenant=tenant, must_change=False)
-A, B, C = gtin("7891234", 1), gtin("7891234", 2), gtin("7898357", 1)
+A, B, C = gtin("7896543", 1), gtin("7896543", 2), gtin("7893579", 1)
 put(A, [L("gs1:pip", "https://acme.example/p"), L("gs1:epil", "https://acme.example/leaflet"),
         L("gs1:promotion", "https://acme.example/promo")])
 put(A, [L("gs1:pip", "https://acme.example/lot1")], [{"10": "L1"}])

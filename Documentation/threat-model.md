@@ -127,7 +127,11 @@ flowchart LR
 3. **Portal → data entry API.** The portal holds the API's token and is the only place where organisations,
    prefixes, roles and the target rule are enforced; the API itself knows none of them.
 4. **Services → MongoDB.** Each service has its own user with the least privileges it needs, made by `portal-db-init`,
-   the only service given the root user ([ADR 0030](adr/0030-least-privilege-services.md)).
+   the only service given the root user ([ADR 0030](adr/0030-least-privilege-services.md)). **Or PostgreSQL** for the
+   records alone, when the operator chooses it ([ADR 0083](adr/0083-official-postgresql-backend.md)): the resolver and
+   the data entry API connect with `DATABASE_URL` (one user by default, as in the official project; the operator may
+   give each its own), the resolver creates nothing and its reads keep the time budget; the example password is
+   refused outside development. The installer, the secret rotation and the backups do not cover that store.
 5. **Organisation ↔ organisation.** Separation is derived at query time from GS1 Company Prefixes
    (`portal/tenants.py:69-78`), not stored on the records.
 6. **Operator ↔ organisation.** Server administrators see an organisation's data only through support access.

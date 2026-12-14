@@ -483,8 +483,9 @@ try:
 except ImportError:
     mongomock = None
 if mongomock:
+    # the MongoDB back end (data_entry_db.py chooses it by DB_BACKEND; ADR 0083)
     spec = importlib.util.spec_from_file_location("real_data_entry_db",
-                                                  os.path.join(REPO, "data_entry_server", "src", "data_entry_db.py"))
+                                                  os.path.join(REPO, "data_entry_server", "src", "data_entry_db_mongo.py"))
     real_db = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(real_db)
     coll = mongomock.MongoClient()["resolver_ce"]["gs1resolver"]

@@ -83,8 +83,20 @@ jobs:
         options: >-
           --health-cmd "mongosh --quiet --eval 'db.runCommand({ping: 1}).ok'"
           --health-interval 5s --health-timeout 5s --health-retries 30
+      # the records in PostgreSQL (resolver/test_postgres_backend.py; Documentation/adr/0083-official-postgresql-backend.md)
+      postgres:
+        image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+        env:
+          POSTGRES_PASSWORD: devtests-only
+          POSTGRES_DB: resolver_ce
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 30
     env:
       PORTAL_TEST_MONGO_URI: mongodb://devtests:devtests-only@localhost:27017/?authSource=admin
+      DEV_TESTS_POSTGRES_URL: postgresql://postgres:devtests-only@localhost:5432/resolver_ce
       PORTAL_DB_URI: mongodb://devtests:devtests-only@localhost:27017/?authSource=admin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

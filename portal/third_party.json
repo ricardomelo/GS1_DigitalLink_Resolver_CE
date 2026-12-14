@@ -60,6 +60,12 @@
   "url": "https://www.mongodb.com"
  },
  {
+  "name": "PostgreSQL 17",
+  "group": "platform",
+  "licence": "PostgreSQL",
+  "url": "https://www.postgresql.org"
+ },
+ {
   "name": "nginx",
   "group": "platform",
   "licence": "BSD-2-Clause",
@@ -124,6 +130,18 @@
   "group": "libraries",
   "licence": "Apache-2.0",
   "url": "https://github.com/mongodb/mongo-python-driver"
+ },
+ {
+  "name": "psycopg",
+  "group": "libraries",
+  "licence": "LGPL-3.0",
+  "url": "https://www.psycopg.org"
+ },
+ {
+  "name": "psycopg-pool",
+  "group": "libraries",
+  "licence": "LGPL-3.0",
+  "url": "https://www.psycopg.org"
  },
  {
   "name": "requests",

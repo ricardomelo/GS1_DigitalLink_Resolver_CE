@@ -8,7 +8,8 @@ Documentation/test-inventory.md (to read) and Documentation/test-inventory.json 
   DEV_TESTS_STRICT=1 DEV_TESTS_INVENTORY=/tmp/inventory python3 -m pytest dev-tests -m "not database"
   python3 dev-tests/docs/inventory.py build /tmp/inventory
 
-The program on a real MongoDB (store_mongodb) runs on the CI only: it is listed with the count the developer guide gives.
+The programs on a real MongoDB (store_mongodb) and a real PostgreSQL (postgres_backend) run on the CI only: they are listed
+with the count the developer guide gives.
 """
 import json
 import os
@@ -45,10 +46,10 @@ AREAS = [
       "safety_warnings", "safety_warnings_e2e", "appearance", "appearance_e2e", "legacy", "legacy_e2e"]),
     ("Interface and languages", ["portal_config", "i18n", "languages_e2e"]),
     ("The documents", ["docs"]),
-    ("Data store, installation and operation", ["store", "store_mongodb", "home", "install", "deploy", "least_privilege",
+    ("Data store, installation and operation", ["store", "store_mongodb", "postgres_backend", "home", "install", "deploy", "least_privilege",
                                                 "supply_chain", "static_analysis"]),
 ]
-CI_ONLY = {"store_mongodb"}
+CI_ONLY = {"store_mongodb", "postgres_backend"}
 # Checks gathered from every area under one heading, as the owner asked for "every search and filter, the search by EPC
 # included": a check is listed there when its name matches
 SEARCHES = re.compile(r"\b(search|searched|searching|filters?(?! ?[0-7]\b| value|=|Invalid)|filtered|finds?|"
@@ -66,7 +67,7 @@ def _anchor(text: str) -> str:
 def _ci_count(program: str) -> int:
     """The count of a CI-only program, from the developer guide's table (section 13)."""
     guide = open(os.path.join(REPO, "Documentation", "developer-guide.md"), encoding="utf-8").read()
-    found = re.search(rf"\| `portal/test_{program}\.py` \| (\d+) \|", guide)
+    found = re.search(rf"\| `\w+/test_{program}\.py` \| (\d+) \|", guide)
     return int(found.group(1)) if found else 0
 
 

@@ -9707,6 +9707,12 @@
    "checks": [],
    "count": 285,
    "ciOnly": true
+  },
+  "postgres_backend": {
+   "area": "Data store, installation and operation",
+   "checks": [],
+   "count": 19,
+   "ciOnly": true
   }
  }
 }

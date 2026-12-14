@@ -69,7 +69,8 @@ def author(doc):
 sys.path.pop(0)
 sys.modules.pop("data_entry_logic")
 sys.path.insert(0, os.path.join(REPO, "web_server", "src"))
-_spec = importlib.util.spec_from_file_location("real_web_db", os.path.join(REPO, "web_server", "src", "web_db.py"))
+# the MongoDB back end (web_db.py chooses it by DB_BACKEND; ADR 0083)
+_spec = importlib.util.spec_from_file_location("real_web_db", os.path.join(REPO, "web_server", "src", "web_db_mongo.py"))
 real_web_db = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(real_web_db)
 web_db = types.ModuleType("web_db")
@@ -78,7 +79,7 @@ READS = [0]
 
 def read_document(anchor):
     READS[0] += 1
-    key = real_web_db._reformat_id(anchor)
+    key = real_web_db.reformat_id_for_db(anchor)
     return {"response_status": 200, "data": copy.deepcopy(DB[key])} if key in DB else {"response_status": 404, "error": "nf"}
 
 

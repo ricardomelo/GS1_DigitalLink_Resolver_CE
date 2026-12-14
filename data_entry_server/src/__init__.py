@@ -9,7 +9,8 @@ from flask_cors import CORS
 import os
 from dotenv import load_dotenv
 from data_entry_namespace import data_entry_namespace
-from mongo_db_init import mongo, init_mongo
+from mongo_db_init import init_mongo
+import db_init
 import example_secrets
 import service_db
 
@@ -28,20 +29,26 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True, static_folder='public')
     CORS(app)  # enable CORS
 
-    # the example token and the example password of the service's own MongoDB user (ADR 0030) refused outside
-    # development, the root password warned about (ADR 0021)
-    example_secrets.refuse(['SESSION_TOKEN', 'DATA_ENTRY_DB_PASSWORD'])
-    example_secrets.warn(['MONGO_URI'], logger)
-
-    mongo_url = service_db.uri('DATA_ENTRY', logger)
-    # Log the host only — do not log credentials
-    logger.info("Connecting to MongoDB at %s", service_db.host_of(mongo_url))
-    app.config["MONGO_URI"] = mongo_url
-    app.config["MONGO_DBNAME"] = "resolver_ce"
-
-    # initialise the MongoDB connection
-    init_mongo(app)
-    logger.info("MongoDB connection initialised")
+    # the example token refused outside development (ADR 0021)
+    example_secrets.refuse(['SESSION_TOKEN'])
+    if db_init.DB_BACKEND == 'postgres':
+        # the records in PostgreSQL (Documentation/adr/0083-official-postgresql-backend.md): DATABASE_URL, its example
+        # password refused outside development; this service creates the table
+        example_secrets.refuse(['DATABASE_URL'])
+        from postgres_db_init import init_postgres
+        init_postgres()
+    else:
+        # the example password of the service's own MongoDB user (ADR 0030) refused outside development, the root
+        # password warned about (ADR 0021)
+        example_secrets.refuse(['DATA_ENTRY_DB_PASSWORD'])
+        example_secrets.warn(['MONGO_URI'], logger)
+        mongo_url = service_db.uri('DATA_ENTRY', logger)
+        # Log the host only — do not log credentials
+        logger.info("Connecting to MongoDB at %s", service_db.host_of(mongo_url))
+        app.config["MONGO_URI"] = mongo_url
+        app.config["MONGO_DBNAME"] = "resolver_ce"
+        init_mongo(app)
+        logger.info("MongoDB connection initialised")
 
 
     with app.app_context():

@@ -145,6 +145,7 @@ PROGRAMS = [
     Program("record_revision", "portal", "portal/test_record_revision.py"),
     Program("journal", "portal", "portal/test_journal.py"),
     Program("store_mongodb", "database", "portal/test_store_mongodb.py", needs_var=("PORTAL_TEST_MONGO_URI",)),
+    Program("postgres_backend", "database", "resolver/test_postgres_backend.py", needs_var=("DEV_TESTS_POSTGRES_URL",)),
     Program("portal_e2e", "e2e", "portal/test_portal_e2e.py", ("GS1_SYNTAX_ENGINE_DIR",)),
     Program("portal_e2e_without_engine", "e2e", "portal/test_portal_e2e.py",
             env={"GS1_SYNTAX_ENGINE_DIR": "/nonexistent"}),

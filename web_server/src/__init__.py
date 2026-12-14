@@ -20,6 +20,7 @@ import web_logic
 import web_pages
 from web_namespace import web_namespace
 from mongo_db_init import mongo, init_mongo
+import db_init
 
 logger = logging.getLogger(__name__)
 
@@ -81,6 +82,12 @@ def create_app(test_config: dict[str, Any] | None = None) -> Flask:
     # initialise the MongoDB connection
     init_mongo(app)
     logger.info("MongoDB connection initialised")
+    # the records in PostgreSQL when DB_BACKEND is 'postgres' (Documentation/adr/0083-official-postgresql-backend.md);
+    # MongoDB above stays: the portal's settings and the request log live there
+    if db_init.DB_BACKEND == 'postgres':
+        example_secrets.refuse(['DATABASE_URL'])
+        from postgres_db_init import init_postgres
+        init_postgres()
     # the time a request may spend reading MongoDB (finding F-032, Documentation/adr/0052-database-time-budget.md)
     if db_budget.invalid():
         logger.warning("%s must be a whole number of milliseconds from %d to %d: %d is used.", db_budget.SETTING,

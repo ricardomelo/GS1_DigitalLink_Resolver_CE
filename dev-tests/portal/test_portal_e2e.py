@@ -218,11 +218,12 @@ with sync_playwright() as p:
     for row in links_sheet.iter_rows(min_row=2):
         if row[1].value == "07898357410015":
             row[3].value = "Test 01 (updated)"                      # update: new description
-    links_sheet.append(["01", "07898357410022", "", "Imported product", "gs1:pip", "www.example.org/new", "pt, en", "", "yes", "yes"])
-    links_sheet.append(["01", "07898357410022", "(10)L9", "Imported product", "gs1:pip", "https://example.org/l9", "pt", "", "", ""])
-    links_sheet.append(["01", "07898357410039", "", "Broken", "gs1:pip", "ftp://example.org", "pt", "", "", ""])
-    links_sheet.append(["01", "07898357410039", "", "Broken", "gs1:pip", "https://example.org/b", "portuguese", "", "", ""])
-    links_sheet.append(["01", "09506000134352", "(10){lotnumber}", "Açaí orgânico", "gs1:pip", "https://example.org/t", "pt", "", "", ""])
+    # nine cells: the export's columns up to Default (its last two, the validity dates of ADR 0077, left empty)
+    links_sheet.append(["01", "07898357410022", "", "Imported product", "gs1:pip", "www.example.org/new", "pt, en", "", "yes"])
+    links_sheet.append(["01", "07898357410022", "(10)L9", "Imported product", "gs1:pip", "https://example.org/l9", "pt", "", ""])
+    links_sheet.append(["01", "07898357410039", "", "Broken", "gs1:pip", "ftp://example.org", "pt", "", ""])
+    links_sheet.append(["01", "07898357410039", "", "Broken", "gs1:pip", "https://example.org/b", "portuguese", "", ""])
+    links_sheet.append(["01", "09506000134352", "(10){lotnumber}", "Açaí orgânico", "gs1:pip", "https://example.org/t", "pt", "", ""])
     edited = os.path.join(CONFIG, "edited.xlsx")
     book.save(edited)
 

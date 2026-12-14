@@ -407,6 +407,13 @@ def notice_html(locale: str, walked: tuple[str, str] | None) -> str:
     return render_template_string(_NOTICE, notice=notice) if notice else ''
 
 
+def off_notice_html(locale: str) -> str:
+    """The notice of a record switched off (ADR 0078 section 3.3): the product is no longer offered, the links shown are
+    the ones kept for safety."""
+    return render_template_string(_NOTICE, notice={'title': _t(locale, 'notice.off.title'),
+                                                   'text': _t(locale, 'notice.off.text')})
+
+
 def fallback_notices(locale: str, linkset: list[dict], fallback: list[str] | None, context: str | None) -> str:
     """The notices of a choice whose links do not serve the language or the context (market) the request named
     (ADR 0028), as HTML: one for each, naming the link type offered."""
@@ -449,11 +456,15 @@ def render_linkset(identifiers: str, qualifier_path: str | None, linkset: list[d
 
 
 def render_error(status: int, identifiers: str, qualifier_path: str | None, linktype: str | None,
-                 available: list[dict] | None, walked: tuple[str, str] | None = None) -> str:
+                 available: list[dict] | None, walked: tuple[str, str] | None = None, ended: bool = False,
+                 off: bool = False) -> str:
     """HTML page for 400 (not a valid Digital Link) and 404 (unknown identifier, or a link type the
     identifier does not have, with the types it has). walked: a link withheld by the strict mode (ADR 0022, section
     2.4), as (the request's path, the level that holds it): the page names the level asked and shows the notice of
-    section 2.3 above the links that are available.
+    section 2.3 above the links that are available. ended: the links asked for were set aside because their validity
+    had ended (ADR 0077 section 3.4): the page says the content is no longer available, without a date. off: the level
+    that would have answered is switched off (ADR 0078 section 3.2): the page says that the product is no longer
+    offered, above the links kept.
     """
     locale = _request_locale()
     notice = ''
@@ -464,6 +475,10 @@ def render_error(status: int, identifiers: str, qualifier_path: str | None, link
         title = _t(locale, 'error.404withheld.title')
         text = _t(locale, 'error.404withheld.text', label=_label(locale, term), level=_level_label(locale, walked[0]))
         notice = notice_html(locale, walked) if available else ''
+    elif status == 404 and off:
+        title, text = _t(locale, 'error.404off.title'), _t(locale, 'error.404off.text')
+    elif status == 404 and ended:
+        title, text = _t(locale, 'error.404ended.title'), _t(locale, 'error.404ended.text')
     elif status == 404 and linktype and available:
         term = linktype.split(':')[-1].rsplit('/', 1)[-1]
         title = _t(locale, 'error.404type.title')

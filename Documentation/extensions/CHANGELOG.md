@@ -1,5 +1,228 @@
 # Changelog
 
+## Unreleased (branch gs1br/develop)
+
+## 3.7.0 — 14 December 2026
+
+What a link says over time, and the product described for people and applications (sessions 90 to 95): validity
+dates on links and warnings before one ends (backlog item 12.1, [ADR 0077](../adr/0077-link-validity-dates.md)),
+records switched off and recalls in the resolver and the portal (12.2, [ADR 0078](../adr/0078-records-switched-off-and-recalls.md)),
+more about each organisation (11.3, [ADR 0079](../adr/0079-organisation-details.md)), structured data in the GS1 Web
+Vocabulary on the item's page (12.3, [ADR 0080](../adr/0080-structured-data-web-vocabulary.md)), a map of the
+resolution flow (12.4, [ADR 0081](../adr/0081-resolution-flow-map.md)), the answer map in the editor (12.5,
+[ADR 0082](../adr/0082-answer-map.md)), and the official project's changes up to 10 December 2026, with its
+PostgreSQL back end for the records (8.2, [ADR 0083](../adr/0083-official-postgresql-backend.md)). A minor release:
+nothing to migrate, nothing required in `.env` (`PORTAL_TIME_ZONE` is optional); MongoDB stays the default and the
+only store the installer sets up. **Operators:** a backup first (`sudo scripts/resolver-backup.sh`), then `git pull`
+and `docker compose up -d --build`. **Integrators:** the resolver may now answer 404 for a link outside its dates or a
+record switched off, and a recall's notice where a recall is in effect; a record's read carries its links' dates,
+and a save without them clears them. **Translators:** the new texts are drafts in the ten languages other than Portuguese and English.
+
+### The official project's PostgreSQL back end (session 95)
+- **Added: the records may be kept in PostgreSQL** (backlog item 8.2;
+  [ADR 0083](../adr/0083-official-postgresql-backend.md); code `60a0f26`): the official project's pull request #133
+  (`DB_BACKEND=postgres`, `DATABASE_URL`), for the records of the data entry API and the resolver. Started with
+  `docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build`; MongoDB stays required for the
+  portal, its settings and the request log. The installer, the backups and the secret rotation still know MongoDB only:
+  [the guide](README.md#records-in-postgresql) gives the steps, `pg_dump` and the rights each service needs.
+- **Kept in step with the official project:** its `master` of 10 December 2026 (`46df062`) brought in — #133 and its
+  unit tests and workflow; #106 (the query string after a target's own) and the dependency updates #129, #131 and #132
+  were already so here. New dependencies: psycopg 3.3.6 and psycopg-pool 3.3.3 (LGPL-3.0), in the lock files with their
+  hashes and in the third-party list.
+- **Changed, deliberately, in the official files** (so that PostgreSQL behaves as MongoDB already did here): document
+  ids turn only the slash after the AI into `_` (finding U-004); error answers carry fixed texts, the driver's message
+  only in the log (U-006); the data entry API's writes are guarded against a record changed meanwhile (409; F-009); a
+  failed read is a 503 with `Retry-After` within the resolver's time budget (`RESOLVER_DB_TIMEOUT_MS`, also each
+  statement's limit) instead of the pool's 30 seconds; the resolver no longer creates the table (it only reads);
+  `DATABASE_URL` with `.env.example`'s password is refused outside development; SQL names the table literally.
+  `docker-compose.postgres.yml` is an override of `docker-compose.yml` rather than a stack of its own; the official
+  unit tests that asserted the old ids or error texts follow the new behaviour; `unit-tests.yml` pins its actions and
+  image. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env` for MongoDB.
+
+### The answer map (session 95)
+- **Added: Answer map in the editor** (backlog item 12.5; [ADR 0082](../adr/0082-answer-map.md); code `ea9cbfb`): on a
+  record that exists, beside *History*, a map of how the resolver answers the code's records as saved. Each line is a
+  kind of request — a scan of the code, the code in its other languages, the record open, another batch and a serial
+  number that have no record, each type of link of the record (and a safety-critical one for another batch), the list
+  of links — running from the level its request names towards the code until a level answers; its end says the answer:
+  307 and the link (exact or walk-up), a choice, the recall's notice, or 404 (no link, or withheld by the strict mode).
+  Chips show the organisation's strict mode, a recall in effect and the number of records; below, the links no line
+  reaches and why (past their end, not started, switched off, another link answers). On a phone each line is a list of
+  stations. Readers see it too; it changes nothing.
+- **Changed:** new route `GET /portal/api/record/answers`. The portal works the answers out with the resolver's rules
+  (`portal/answers.py`), and a development test compares them with the resolver's own code on 222 requests.
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** 54 new
+  texts, drafts in the ten languages other than Portuguese and English.
+
+### A map of the resolution flow (session 95)
+- **Added: [the resolution flow](../resolution-flow.md)** (backlog item 12.4;
+  [ADR 0081](../adr/0081-resolution-flow-map.md); `9b7d7d7`): one document that follows every kind of request through
+  the resolver, from the proxy to the answer — the routes, a path, a compressed link or an EPC binary string,
+  `linkType`, language, `context` and `Accept`, forwarding, an organisation's domain, the strict mode, the record and
+  its levels, validity dates, records switched off, recalls, the default link, and every answer (307, 300, 200 as a
+  linkset or the item's page, 400, 404, 503) with its outcome in the request log. Nine diagrams (Mermaid, drawn by
+  GitHub) and 66 steps, each with the function that decides it and the checks that prove it.
+- **Changed:** the documents' test also checks the map: every function it cites exists, every check it cites is in the
+  inventory, every route and outcome of the resolver is named, each stage that branches keeps its diagram. Nothing
+  changes for operators.
+
+### Structured data in the GS1 Web Vocabulary (session 95)
+- **Added: the product described for applications on the item's page** (backlog item 12.3;
+  [ADR 0080](../adr/0080-structured-data-web-vocabulary.md); code `0e802f9`): the item's page of a GTIN carries, after
+  the linkset's JSON-LD, a second JSON-LD block in the GS1 Web Vocabulary (version 1.19): a `gs1:Product` identified by
+  the request's GS1 Digital Link URI (the same address as the linkset), its GTIN in 14 digits, its batch or lot and its
+  serial number when the request names them, the record's description as its name, the brand of its prefix (never the
+  installation's), and its brand owner as a `gs1:Organization` built from the organisation's **published** details only
+  (legal name, `gs1:partyGLN`, registration number, postal address with its ISO 3166-1 country, e-mail, telephone,
+  website) — the operator's for the codes no organisation holds, as the block *About the brand owner*. The context is
+  written in the page (nothing is loaded from GS1's site); the texts carry no language tag (their language is not
+  known), so the block is the same in every language. People see no change.
+- **Changed:** the box *Show on the item's page…* of the organisation's *Details* says that the same data go into the
+  page's structured data. A development test checks every class and property against the vocabulary's definitions,
+  from an extract kept with the tests (`dev-tests/resolver/gs1voc-terms.json`, its generator and the source's SHA-256).
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** one
+  sentence added to that box's text, a draft in the ten languages other than Portuguese and English.
+
+### More about each organisation (session 94)
+- **Added: the Details tab** (backlog item 11.3; [ADR 0079](../adr/0079-organisation-details.md); code `cc1aacb`),
+  first on an organisation's page and on the operator's: the legal name, the GLN of the legal entity (AI 417, with its
+  check digit and the GS1 Barcode Syntax Engine's checks, within the organisation's prefixes — the operator's within
+  no organisation's — or declared as issued under another prefix), the national registration number, a structured
+  address with a country of ISO 3166-1 (named in the interface's language), an e-mail address, a telephone and a
+  website (`https://` only). Every field is optional. The organisation's administrators and the server administrators
+  change them; support access reads them; the tenant API does not reach them. Each change is in the audit trail
+  (*Organisation details changed*) with the names of the fields changed, never their values.
+- **Added: About the brand owner on the item's page**: when an organisation ticks *Show on the item's page* (off by
+  default), the item's page of every code it holds ends with its legal name, address, website, e-mail, telephone,
+  GLN and registration number, with the country and the labels in the visitor's language; the operator's details, if
+  published, on the codes no organisation holds. The resolver reads them with the brands, so a change shows within a
+  minute, and drops them with the brands once its settings are stale.
+- **Changed:** an organisation's page opens on *Details* instead of *Prefixes*; new route `PUT
+  /portal/api/organisation/details`, and `GET /portal/api/organisation` carries `details`. A time zone per
+  organisation, considered here, is the new backlog item 11.4. **Operators:** `git pull`, then
+  `docker compose up -d --build`; nothing to add to `.env`. **Translators:** the new texts are drafts in the ten
+  languages other than Portuguese and English; the countries' names come from the Unicode CLDR.
+
+### Recalls started from the portal (session 93)
+- **Added: Start a recall… in the editor** (backlog item 12.2, third of three deliveries;
+  [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §6; code `2e5534a`): on the code's own record (the whole
+  product, every batch and serial number) or on a batch's record. From the code's own record a batch can be recalled
+  by its value; a batch without a record gets one with the recall's notice only. The dialog takes the notice's address
+  (checked as any target, the organisation's list of hosts included), title and language, and says what happens: from
+  then on every scan of what the recall covers, even with a phone's camera, opens the notice, and whoever asks for the
+  recall status receives it, in the strict mode too. The notice becomes the record's recall status link and the
+  earlier ones end then, kept as history. A notice above the form says since when the recall is in effect, and **End
+  the recall…** brings scans back to the default link (the notice stays the record's recall status link). A batch's
+  record under its product's recall says so.
+- **Added:** starting and ending a recall are changes of safety-critical links: they ask for a reason and a signature
+  and wait for a second person's approval where the organisation requires them (written when approved, from then), and
+  each is a version in the record's history (*recall-started*, *recall-ended*). The organisation's administrators
+  receive the new messages **Recall started** and **Recall ended** (alerts) instead of *A safety-critical link was
+  changed*. While a recall lasts, a save cannot end or remove its notice, and the record cannot be deleted.
+- **Added:** the records list's **Status** filter *Under recall* and the marks *Recall: product since …* and *Recall:
+  batch since …*; the overview's tiles *Recalls in effect* and *Scans that opened a recall notice*; the **Requests**
+  screen's filter *Recall notice* and the marks *recall notice: product* / *batch*.
+- **Changed:** a record with qualifiers may be saved without a target of the code's default type when the code has a
+  record of its own (a scan without a link type then reaches the code's own record; the editor says so instead of an
+  error). The tenant API's record carries `recall` (UTC, or null), and the new routes `POST` and `DELETE
+  /portal/api/v1/recalls/{key}/{value}` start and end a recall (202 when held for approval); new route `POST
+  /portal/api/record/recall`. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`.
+  **Translators:** the new texts and the two messages are drafts in the ten languages other than Portuguese and English.
+
+### Records switched off, in the portal (session 92)
+- **Added: Switch off… in the editor** (backlog item 12.2, second of three deliveries;
+  [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §7; code `8e5fed0`): a record can be switched off without
+  being deleted. The dialog shows the safety-critical targets that go on answering (recall status, safety information,
+  leaflet, SmPC, instructions for use), offers the code's other records with the code's own record, and takes an
+  optional reason; a notice then says since when the record is switched off, the targets set aside are dimmed and
+  marked, and **Switch on again** brings it back. Each switch is a version in the record's history and the audit trail
+  (detail *switch-off* / *switch-on*). The records list's **Status** filter offers *Switched off* and marks those
+  records; the overview counts the records switched off and the requests that reached one; the **Requests** screen
+  has the filter *Record switched off*. The check of every link leaves out the targets a record switched off sets
+  aside.
+- **Changed:** the tenant API's record carries `switchedOff` (UTC, or null) and a `PUT` takes `switchedOff` true or
+  false (absent, the record stays as it was); new route `POST /portal/api/record/switch`. The overview's *Requests for
+  links outside their dates* no longer counts requests that reached a record switched off (they have their own tile).
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** the new
+  texts are drafts in the ten languages other than Portuguese and English.
+
+### Records switched off and recalls, in the resolver (session 92)
+- **Added: a record switched off, and a recall that a plain scan opens** (backlog item 12.2, first of three
+  deliveries; [ADR 0078](../adr/0078-records-switched-off-and-recalls.md); code `ccc047b`): the data entry API keeps a
+  record's `switchedOff` (the instant it was switched off) and `recall` (`{"since": …}`). A record switched off keeps
+  answering its safety-critical links — recall status, safety information, leaflet, SmPC, instructions for use — and
+  nothing else: its other links are set aside as links outside their dates are (a batch's scans go to the product's
+  links), and a scan that reaches nothing answers 404 with a page saying that **the product is no longer offered**,
+  listing the links kept; the item's page says it too. A **recall** of a product (the code's own record) or of a batch
+  makes **a plain scan** of everything it covers open the recall's notice (its `gs1:recallStatus` link), answers a
+  request for the recall status with it even where a batch holds its own, is never withheld by the strict mode, and is
+  shown first on the item's page, in a red banner with the notice's button. The request log records `dt` `off` for a
+  request that reached a record switched off, and `rc` (`product`, `batch`) for one answered with a recall's notice
+  (the Requests CSV's new column `recall`). Switching off and recalls are started in the portal in the next two
+  deliveries; until then they are set through the data entry API.
+- **Changed (deliberately, recorded here):** the data entry format gains two optional attributes of a record; a
+  `recall` needs a `gs1:recallStatus` link without an end (its notice), and is kept only on the code's own record or on
+  a batch's; a record with qualifiers may now hold no link of the default link type (it walks up for a plain scan). A
+  record's revision counts the two attributes when it has them. **Operators:** `git pull`, then
+  `docker compose up -d --build`; nothing to add to `.env`. **Translators:** seven texts of the resolver's pages and one
+  of the Requests screen are drafts in the ten languages other than Portuguese and English.
+
+### Warnings before a link ends (session 91)
+- **Added** (backlog item 12.1, the last of three deliveries; [ADR 0077](../adr/0077-link-validity-dates.md) §7, §8;
+  code `52adf69`): the records list's **Status** filter offers *Links ending within 14 days* (each such record marked
+  **Ends …**), *With ended links* and *With scheduled links*; the overview counts the links ending within 14 days and
+  those ended in the last 14, and the period's **requests for links outside their dates**; the **Requests** screen
+  filters them (*Link outside its dates*) and marks them beside the outcome. A **daily alert** tells an organisation's
+  administrators (and the server administrators, for the operator's codes) which links end within 14 days, with their
+  ends in the installation's time zone and the safety-critical ones marked; it is reminded each day while there are
+  any, and a message says when none is left. **Operators:** `git pull`, then `docker compose up -d --build`; the alert
+  runs with the other monitoring (`PORTAL_MONITOR_MINUTES`). **Integrators** of the data entry API: its summary gives
+  a record's dated links (`dates`). **Translators:** the new texts and the two messages are drafts in the ten languages
+  other than Portuguese and English.
+
+### Validity dates on links, in the portal (session 91)
+- **Added: a start and an end for each target in the editor** (backlog item 12.1, second of three deliveries;
+  [ADR 0077](../adr/0077-link-validity-dates.md); code `a673b4a`): **Validity dates…** under a target opens **Starts**
+  and **Ends**, a date and an optional time in the installation's time zone (`PORTAL_TIME_ZONE`, named under the
+  fields); a date alone is the whole day. A chip says **Scheduled**, **Ends …** (within 14 days) or **Ended**, and an
+  ended target is greyed and left out of the link check. The next version of a target (the same type, language and
+  context) is saved beside the current one and answers when that one ends; overlapping versions are refused. The
+  code's own record must always answer a plain scan: its targets of the default type must cover every moment ahead.
+  The editor warns about a target already ended and a safety-critical target with an end; a new end of a
+  safety-critical target is a change of it (told, approved, asked for a reason and a signature where the organisation
+  requires them). Ended links are left out of the check of every record and of the scheduled checks.
+- **Changed:** the tenant API's links take `validFrom` and `validUntil` (an instant with its offset, or a date and time
+  in the installation's time zone) and answer them in UTC; the spreadsheet has two more columns, **Valid from** and
+  **Valid until**, at its end (an Excel date cell is read as a date); new messages `link.validFromInvalid`,
+  `link.validUntilInvalid`, `link.validityOrder`, `link.validityOverlap`, `link.defaultGap` and warnings
+  `warning.linkEnded`, `warning.safetyEnds`. **Operators:** `git pull`, then `docker compose up -d --build`; set
+  `PORTAL_TIME_ZONE` in `.env` (for example `America/Sao_Paulo`) if the dates should not be in UTC. **Integrators:** a
+  link with dates comes with them in a record's read; a save without them clears them. **Translators:** the new texts
+  are drafts in the ten languages other than Portuguese and English.
+
+### Validity dates on links, in the resolver (session 91)
+- **Added: a start and an end per link** (backlog item 12.1, first of three deliveries;
+  [ADR 0077](../adr/0077-link-validity-dates.md); code `ab206bb`): the data entry API keeps a link's `validFrom` and
+  `validUntil` (instants in UTC, `YYYY-MM-DDTHH:MM:SSZ`) and refuses dates in another form, out of order, or making two
+  links of the same type, languages and context overlap. Outside its dates a link does not exist for the resolver: the
+  next version of a leaflet answers at the moment the current one ends, a campaign stops on its own, a default link that
+  ended gives way to the next current link of its type, and the linkset and the item's page never show the dates. An
+  ended link is answered 404 (never 410), with a page saying the content is no longer available. The request log records
+  `dt` when the links asked for were outside their dates (the CSV's column `dates`). The portal's editor, import and
+  tenant API take the dates in the next delivery; until then nothing changes for records saved through the portal.
+- **Changed (deliberately, recorded here):** the data entry format gains two optional attributes of a link, and
+  `validFrom` joins its identity (link type, languages and context) in the merge of a `PUT`, `removeLinks` and a
+  `DELETE` of links; a link without dates matches as before. The request log's CSV has a column `dates` after
+  `notServed`. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`; the resolver
+  follows its host's clock. **Translators:** two texts of the resolver's pages are drafts in the ten languages other
+  than Portuguese and English.
+
+### A queued import stopped by sessions ended in the same moment (session 90)
+- **Fixed:** an import applied in a session that an administrator's reset, a new password or *sign out everywhere
+  else* ended in the same millisecond was not stopped; it now is, as one ended a moment later
+  ([ADR 0041](../adr/0041-queued-import-account.md) §2.4; code `c6474aa`). Found by a failure of the development tests
+  on a fast runner. **Operators:** `git pull`, then `docker compose up -d --build`; nothing else.
+
 ## 3.6.0 — 7 December 2026
 
 The controls for healthcare the owner chose from the threat model (backlog item 10.3, sessions 87 to 90,

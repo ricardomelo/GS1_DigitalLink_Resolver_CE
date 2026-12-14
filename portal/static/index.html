@@ -211,6 +211,18 @@
         <span id="approval-notice-text"></span><a href="#approvals" data-i18n="approval.seeApprovals"></a>
       </div>
 
+      <!-- a recall in effect: every scan of what it covers opens its notice (ADR 0078, section 6.4) -->
+      <div class="status is-error recall-notice" id="recall-notice" role="status" hidden>
+        <span id="recall-notice-text"></span>
+        <button type="button" id="recall-end" class="btn btn-secondary needs-editor" data-i18n="recall.endButton"></button>
+      </div>
+
+      <!-- a record switched off: only its safety-critical targets answer (ADR 0078, section 7.1) -->
+      <div class="status is-warn switch-notice" id="switch-notice" role="status" hidden>
+        <span id="switch-notice-text"></span>
+        <button type="button" id="switch-on" class="btn btn-secondary needs-editor" data-i18n="switch.on"></button>
+      </div>
+
       <fieldset id="editor" class="edit" disabled>
         <!-- Step 2 -->
         <section class="step" aria-labelledby="step2">
@@ -257,11 +269,27 @@
 
         <div class="actions">
           <button type="submit" id="save" class="btn btn-primary needs-editor" data-i18n="save.button"></button>
+          <button type="button" id="switch-off" class="btn btn-secondary needs-editor" hidden data-i18n="switch.offButton"></button>
+          <button type="button" id="recall-start" class="btn btn-danger-ghost needs-editor" hidden data-i18n="recall.startButton"></button>
           <button type="button" id="delete" class="btn btn-danger needs-editor" hidden data-i18n="delete.button"></button>
+          <button type="button" id="answer-map-toggle" class="btn btn-ghost" hidden aria-expanded="false"
+                  aria-controls="answer-map" data-i18n="map.button"></button>
           <button type="button" id="history-toggle" class="btn btn-ghost" hidden aria-expanded="false"
                   aria-controls="history-panel" data-i18n="history.button"></button>
         </div>
         <p class="field-msg read-only-note" id="read-only-note" hidden data-i18n="access.readOnly"></p>
+
+        <!-- How the resolver answers the key's saved records, one line per kind of request (ADR 0082) -->
+        <section class="answer-map" id="answer-map" hidden aria-labelledby="answer-map-title">
+          <h3 id="answer-map-title" data-i18n="map.title"></h3>
+          <p class="field-msg" id="answer-map-lead"></p>
+          <div class="map-chips" id="answer-map-chips"></div>
+          <div class="map-draw" id="answer-map-draw"></div>
+          <ol class="map-rows" id="answer-map-rows"></ol>
+          <div class="map-legend" id="answer-map-legend"></div>
+          <div class="map-unreached" id="answer-map-unreached" hidden></div>
+          <p class="field-msg" id="answer-map-note" aria-live="polite"></p>
+        </section>
 
         <!-- Versions of this record (journal), newest first; an editor can bring one back into the form -->
         <section class="history-panel" id="history-panel" hidden aria-labelledby="history-title">
@@ -582,6 +610,60 @@
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="ask-cancel" data-i18n="options.cancel"></button>
         <button type="button" class="btn btn-primary" id="ask-ok" data-i18n="dialog.ok"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Switching a record off (ADR 0078, section 7.1): what still answers, the key's other records, a reason -->
+  <dialog id="switch-dialog" class="session-dialog ask-dialog" aria-labelledby="switch-title" aria-describedby="switch-text">
+    <div class="dialog-head">
+      <h2 id="switch-title" data-i18n="switch.title"></h2>
+    </div>
+    <div class="dialog-body">
+      <p id="switch-text"></p>
+      <p id="switch-kept-title"><strong data-i18n="switch.keptTitle"></strong></p>
+      <ul id="switch-kept" class="switch-kept"></ul>
+      <p class="field-msg" id="switch-note"></p>
+      <label class="choice" id="switch-others-box" hidden><input type="checkbox" id="switch-others" checked>
+        <span id="switch-others-text"></span></label>
+      <label for="switch-reason" data-i18n="switch.reason"></label>
+      <textarea id="switch-reason" rows="2" maxlength="500"></textarea>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="switch-cancel" data-i18n="options.cancel"></button>
+        <button type="button" class="btn btn-primary" id="switch-confirm" data-i18n="switch.confirm"></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Starting a recall (ADR 0078, section 6.1): the product or one batch, the notice, what happens, a reason -->
+  <dialog id="recall-dialog" class="session-dialog ask-dialog recall-dialog" aria-labelledby="recall-title">
+    <div class="dialog-head">
+      <h2 id="recall-title" data-i18n="recall.dialogTitle"></h2>
+    </div>
+    <div class="dialog-body">
+      <p id="recall-record"></p>
+      <fieldset class="recall-what">
+        <legend data-i18n="recall.what"></legend>
+        <label class="choice" id="recall-product-box"><input type="radio" name="recall-what" id="recall-product" value="product">
+          <span id="recall-product-text"></span></label>
+        <label class="choice" id="recall-batch-box"><input type="radio" name="recall-what" id="recall-batch" value="batch">
+          <span><span data-i18n="recall.batch"></span>
+            <input id="recall-lot" class="recall-lot" autocomplete="off" spellcheck="false"></span></label>
+        <p class="field-msg" id="recall-batch-note"></p>
+      </fieldset>
+      <label for="recall-url" data-i18n="recall.url"></label>
+      <input id="recall-url" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://">
+      <label for="recall-notice-title" data-i18n="recall.noticeTitle"></label>
+      <input id="recall-notice-title" maxlength="120">
+      <label for="recall-language" data-i18n="recall.language"></label>
+      <input id="recall-language" class="recall-language" maxlength="20" autocomplete="off" spellcheck="false">
+      <div class="status is-warn recall-effect" id="recall-effect"></div>
+      <label for="recall-reason" data-i18n="switch.reason"></label>
+      <textarea id="recall-reason" rows="2" maxlength="500"></textarea>
+      <p class="field-msg is-error" id="recall-msg" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="recall-cancel" data-i18n="options.cancel"></button>
+        <button type="button" class="btn btn-danger" id="recall-confirm" data-i18n="recall.confirm"></button>
       </div>
     </div>
   </dialog>
@@ -1030,6 +1112,7 @@
       </div>
       <div class="status" id="org-status" role="status" aria-live="polite" hidden></div>
       <div class="org-tabs" role="tablist" id="org-tabs">
+        <button type="button" role="tab" data-tab="details" id="org-tab-details" data-i18n="org.tab.details"></button>
         <button type="button" role="tab" data-tab="prefixes" id="org-tab-prefixes" data-i18n="org.tab.prefixes"></button>
         <button type="button" role="tab" data-tab="users" id="org-tab-users" data-i18n="org.tab.users"></button>
         <button type="button" role="tab" data-tab="domains" id="org-tab-domains" data-i18n="org.tab.domains"></button>
@@ -1834,6 +1917,7 @@
   <template id="link-row">
     <li class="link-row">
       <p class="row-badge"><span data-i18n="link.defaultBadge"></span> <span class="code">gs1:defaultLink</span></p>
+      <p class="row-state" hidden></p>
       <div class="row-grid">
         <div class="f-type">
           <label data-i18n="link.type"></label>
@@ -1857,6 +1941,29 @@
         <div class="f-title">
           <label><span data-i18n="link.title"></span> <span class="opt" data-i18n="link.optional"></span></label>
           <input class="title" maxlength="120">
+        </div>
+      </div>
+      <div class="row-dates">
+        <button type="button" class="dates-toggle link-button" aria-expanded="false" data-i18n="link.dates"></button>
+        <span class="dates-summary"></span>
+        <div class="dates-box" hidden>
+          <div class="dates-grid">
+            <div>
+              <p class="dates-label"><span data-i18n="link.validFrom"></span> <span class="opt" data-i18n="link.optional"></span></p>
+              <div class="dates-pair">
+                <input type="date" class="valid-from-date" data-i18n-attr="aria-label:link.validFromDate">
+                <input type="time" class="valid-from-time" data-i18n-attr="aria-label:link.validFromTime">
+              </div>
+            </div>
+            <div>
+              <p class="dates-label"><span data-i18n="link.validUntil"></span> <span class="opt" data-i18n="link.optional"></span></p>
+              <div class="dates-pair">
+                <input type="date" class="valid-until-date" data-i18n-attr="aria-label:link.validUntilDate">
+                <input type="time" class="valid-until-time" data-i18n-attr="aria-label:link.validUntilTime">
+              </div>
+            </div>
+          </div>
+          <p class="dates-zone"></p>
         </div>
       </div>
       <p class="row-help"></p>

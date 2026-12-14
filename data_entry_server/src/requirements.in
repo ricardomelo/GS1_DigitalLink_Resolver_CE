@@ -7,3 +7,6 @@ bcrypt==5.0.0
 flask-pymongo==3.0.1
 pymongo==4.19.0
 gunicorn==26.2.0
+# PostgreSQL as the store of the records when DB_BACKEND is postgres (Documentation/adr/0083-official-postgresql-backend.md)
+psycopg[binary]==3.3.6
+psycopg-pool==3.3.3

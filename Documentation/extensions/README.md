@@ -53,6 +53,7 @@ British English, for operators and developers. People who register records read 
 - [Operations](#operations)
 - [Hardening](#hardening)
 - [Daily backup](#daily-backup)
+- [Records in PostgreSQL](#records-in-postgresql)
 - [Secret rotation](#secret-rotation)
 - [Upgrading from the official resolver](#upgrading-from-the-official-resolver)
 - [Going to production](#going-to-production)
@@ -1775,6 +1776,36 @@ sudo scripts/restore-rehearsal.sh
 # …
 # 2026-10-14T03:10:00+00:00 OK: the archive restores; differences from the live counts are the changes made since it was taken
 ```
+
+## Records in PostgreSQL
+
+The official project can keep the records (the data entry API's and the resolver's `gs1resolver` documents) in
+PostgreSQL instead of MongoDB; the Suite supports it for the records only
+([ADR 0083](../adr/0083-official-postgresql-backend.md)). **MongoDB stays required**: the portal, its settings the
+resolver reads (domains, forwarding, the strict mode, brands, appearance) and the request log live there. The
+installer and the backup scripts know MongoDB only, so a PostgreSQL store is set up and backed up by hand.
+
+1. **Settings** in `.env` (the defaults of `docker-compose.postgres.yml` are for development; outside development the
+   services refuse `.env.example`'s password):
+
+   ```bash
+   grep -q '^POSTGRES_PASSWORD=' .env || printf 'POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" >> .env
+   grep -q '^DATABASE_URL=' .env || printf 'DATABASE_URL=postgresql://gs1resolver:%s@postgres-service:5432/resolver_ce\n' \
+       "$(grep '^POSTGRES_PASSWORD=' .env | cut -d= -f2)" >> .env
+   ```
+
+2. **Start** with the override: `docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build`
+   (every later update with the same two files). The data entry API creates the table `gs1resolver` at its start;
+   the resolver only reads it and answers 503 with `Retry-After` while it cannot (ADR 0051).
+3. **Move existing records** from MongoDB, once:
+   `python useful_external_python_scripts/migrate_mongo_to_postgres.py --help` (the official script).
+4. **Least privilege** (ADR 0030). One `DATABASE_URL` serves both services, as in the official project; to give each
+   its own user, set `DATABASE_URL` on each service in an override of your own, with a user that may
+   `SELECT` on `gs1resolver` for `web-service` and one that may `SELECT, INSERT, UPDATE, DELETE` on it (and create it
+   on the first start, or create it beforehand) for `data-entry-service`.
+5. **Backup**: `docker compose exec -T postgres-service pg_dump -U gs1resolver -Fc resolver_ce > records.dump`,
+   encrypted and kept off the server as the MongoDB backups are; restore with `pg_restore --clean -d resolver_ce`.
+   The daily backup still copies MongoDB (the portal and the request log).
 
 ## Secret rotation
 

@@ -19,6 +19,8 @@ Authenticate every call (except this description) with an API key created by an 
 | `GET` | [`/records/{key}/{value}`](#operation-getrecord) | One record |
 | `PUT` | [`/records/{key}/{value}`](#operation-putrecord) | Creates or replaces one record |
 | `DELETE` | [`/records/{key}/{value}`](#operation-deleterecord) | Deletes one record, keeping the key's others |
+| `POST` | [`/recalls/{key}/{value}`](#operation-startrecall) | Starts a recall of a product or of one batch |
+| `DELETE` | [`/recalls/{key}/{value}`](#operation-endrecall) | Ends a recall |
 | `GET` | [`/pending/{pending_id}`](#operation-getpending) | A change held for a second person's approval |
 | `GET` | [`/labels/{key}/{value}`](#operation-getlabel) | The record's label: a QR code, a Data Matrix or a GS1 DataMatrix |
 
@@ -157,6 +159,57 @@ Scope `records:write`. With `If-Match` (the `ETag` of a read), the record is del
 | 429 | Too many requests in this minute for the key (api.rateLimit); Retry-After gives the seconds to wait — [Error](#schema-error) |
 | 502 | The resolver's data entry API failed or refused the change (upstream.*) — [Error](#schema-error) |
 
+### Operation: startRecall
+
+`POST /portal/api/v1/recalls/{key}/{value}` — Starts a recall of a product or of one batch
+
+The key's own record (no qualifiers: the product, every record of the key) or a batch's (`qualifiers=/10/<batch>`; its record is created with the notice only when it has none, the key's own record answering its plain scans when the recall ends). The notice becomes the record's `gs1:recallStatus` link from now on, its earlier ones ending now, and while the recall lasts every scan of what it covers opens the notice (ADR 0078 §4, §5). The notice obeys the rules of a target (the organisation's list of hosts). 422 `recall.already`, `recall.notAllowed` (a serial number, a variant), `default.required` (a batch of a key without a record of its own). Scope `records:write`. A recall is a safety-critical change (ADR 0078 §6.2): when the organisation requires a second person's approval (ADR 0073 §4) the answer is 202 `approval.pending` and nothing is written until another editor or administrator approves it in the portal (409 `approval.pendingExists` while another change of the record waits); a reason for change is required where the organisation requires one (422 `change.reasonRequired`); where it requires an electronic signature an API key cannot sign: 403 `signature.required`, unless approval is also required. The organisation's administrators receive the message recall-started or recall-ended.
+
+| Parameter | In | Required | Type | Meaning |
+|---|---|---|---|---|
+| `key` | path | yes | string (pattern `^[0-9]{2,4}$`) | The primary key's Application Identifier (01, 00, 414, 8004…) |
+| `value` | path | yes | string | The key's value (a GTIN of 8, 12, 13 or 14 digits is stored as GTIN-14); percent-encode / and other reserved characters |
+| `qualifiers` | query | no | string | The record's key qualifiers as a path (/22/V1/10/L1/21/S1); absent: the key's own record |
+
+Request body (required): object.
+
+| Status | Answer |
+|---|---|
+| 200 | Started: `recall.started` — [Message](#schema-message) |
+| 202 | Held for approval: the organisation requires a second person's approval of changes to safety-critical links (ADR 0073 §4); nothing is written until another editor or administrator approves it in the portal. — [Held](#schema-held) |
+| 401 | No key (api.keyMissing), or a key that is unknown, expired, revoked or of a disabled organisation (api.keyInvalid) — [Error](#schema-error) |
+| 403 | The key lacks the scope (api.scope), the call comes from an address the key does not name (api.addressNotAllowed, ADR 0076 §3), or the record is outside its reach (access.prefix) — [Error](#schema-error) |
+| 404 | No record with those qualifiers (record.notFound) — [Error](#schema-error) |
+| 409 | The key's records were being changed by other writers at the same moment, and the data entry API wrote nothing of this change (upstream.conflict; ADR 0027). Read the record again and repeat the change. Also 409 `approval.pendingExists` (`author`, `at`): a change of the record's safety-critical links already waits for a second person's approval (ADR 0073 §4.3). — [Error](#schema-error) |
+| 422 | A rule of GS1 or of the portal refused the request (for example gtin.checkDigit, description.required, links.required, link.typeRequired, default.sharedMismatch, request.jsonRequired, api.limit), or a field of the body holds a value of another kind than the schema gives (request.fieldInvalid, with params.field the path of the field, e.g. links.2.url) — [Error](#schema-error) |
+| 429 | Too many requests in this minute for the key (api.rateLimit); Retry-After gives the seconds to wait — [Error](#schema-error) |
+| 502 | The resolver's data entry API failed or refused the change (upstream.*) — [Error](#schema-error) |
+
+### Operation: endRecall
+
+`DELETE /portal/api/v1/recalls/{key}/{value}` — Ends a recall
+
+Scans open the default link again; the notice stays the record's `gs1:recallStatus` link (ADR 0078 §4.4). 422 `recall.notInEffect`. Scope `records:write`. A recall is a safety-critical change (ADR 0078 §6.2): when the organisation requires a second person's approval (ADR 0073 §4) the answer is 202 `approval.pending` and nothing is written until another editor or administrator approves it in the portal (409 `approval.pendingExists` while another change of the record waits); a reason for change is required where the organisation requires one (422 `change.reasonRequired`); where it requires an electronic signature an API key cannot sign: 403 `signature.required`, unless approval is also required. The organisation's administrators receive the message recall-started or recall-ended.
+
+| Parameter | In | Required | Type | Meaning |
+|---|---|---|---|---|
+| `key` | path | yes | string (pattern `^[0-9]{2,4}$`) | The primary key's Application Identifier (01, 00, 414, 8004…) |
+| `value` | path | yes | string | The key's value (a GTIN of 8, 12, 13 or 14 digits is stored as GTIN-14); percent-encode / and other reserved characters |
+| `qualifiers` | query | no | string | The record's key qualifiers as a path (/22/V1/10/L1/21/S1); absent: the key's own record |
+| `reason` | query | no | string | The reason for change, kept in the audit trail (at most 500 characters) |
+
+| Status | Answer |
+|---|---|
+| 200 | Ended: `recall.ended` — [Message](#schema-message) |
+| 202 | Held for approval: the organisation requires a second person's approval of changes to safety-critical links (ADR 0073 §4); nothing is written until another editor or administrator approves it in the portal. — [Held](#schema-held) |
+| 401 | No key (api.keyMissing), or a key that is unknown, expired, revoked or of a disabled organisation (api.keyInvalid) — [Error](#schema-error) |
+| 403 | The key lacks the scope (api.scope), the call comes from an address the key does not name (api.addressNotAllowed, ADR 0076 §3), or the record is outside its reach (access.prefix) — [Error](#schema-error) |
+| 404 | No record with those qualifiers (record.notFound) — [Error](#schema-error) |
+| 409 | The key's records were being changed by other writers at the same moment, and the data entry API wrote nothing of this change (upstream.conflict; ADR 0027). Read the record again and repeat the change. Also 409 `approval.pendingExists` (`author`, `at`): a change of the record's safety-critical links already waits for a second person's approval (ADR 0073 §4.3). — [Error](#schema-error) |
+| 422 | A rule of GS1 or of the portal refused the request (for example gtin.checkDigit, description.required, links.required, link.typeRequired, default.sharedMismatch, request.jsonRequired, api.limit), or a field of the body holds a value of another kind than the schema gives (request.fieldInvalid, with params.field the path of the field, e.g. links.2.url) — [Error](#schema-error) |
+| 429 | Too many requests in this minute for the key (api.rateLimit); Retry-After gives the seconds to wait — [Error](#schema-error) |
+| 502 | The resolver's data entry API failed or refused the change (upstream.*) — [Error](#schema-error) |
+
 ### Operation: getPending
 
 `GET /portal/api/v1/pending/{pending_id}` — A change held for a second person's approval
@@ -231,6 +284,8 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `url` | yes | string | An http or https address |
 | `title` | no | string |  |
 | `hreflang` | yes | array of string | Languages of the target (pt, en, pt-BR…) |
+| `validFrom` | no | string or null | When the link starts to answer (ADR 0077): an instant with its offset (2027-04-01T00:00:00-03:00), or a date (and time) in the installation's time zone; a date alone is the start of that day. Answered in UTC (2027-04-01T03:00:00Z); absent when none. With a start, a link is a version: links of the same type, languages and context may not overlap (422 link.validityOverlap) |
+| `validUntil` | no | string or null | The first instant the link no longer answers, in the same forms; a date alone is the end of that day. Outside its dates the resolver leaves the link out. The key's own record must always have a link of its default type answering (422 link.defaultGap) |
 
 ### Schema: RecordInput
 
@@ -240,6 +295,7 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `links` | yes | array of [Link](#schema-link) |  |
 | `defaultLinkType` | no | string | The link type of the default link (default: the first link's) |
 | `landingPage` | no | boolean | The item's page as the record's default target: a gs1:defaultLink to the resolver's page of the record's links (Documentation/adr/0011-item-page.md). Each record of a key chooses for itself: the key's other records keep their own default targets (explicit default links, written by the portal) |
+| `switchedOff` | no | boolean | Switches the record off (true) or on (false) with the save; absent, it stays as it was. A record switched off answers only its safety-critical links (recall status, safety information, leaflet, SmPC, instructions for use), its other links set aside, and a scan that reaches nothing says that the product is no longer offered (ADR 0078 §7) |
 | `reason` | no | string | The reason for change (ADR 0075 §2), kept in the audit trail with the version; required (422 `change.reasonRequired`) when the organisation asks for one and the save adds, changes or removes a safety-critical link; at most 500 characters (422 `change.reasonTooLong`) |
 
 ### Schema: Record
@@ -254,6 +310,8 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `defaultLinkType` | yes | string or null | The type of the record's own default target; gs1:defaultLink when it is the item's page |
 | `links` | yes | array of [Link](#schema-link) |  |
 | `landingPage` | no | boolean | Whether the item's page is the default target (its link is not listed in links) |
+| `switchedOff` | no | string or null | When the record was switched off, in UTC, or null when it is on (ADR 0078 §7.4) |
+| `recall` | no | string or null | When the record's recall started, in UTC, or null without one (ADR 0078 §6.5) |
 | `digitalLink` | yes | string | The record's GS1 Digital Link URI |
 
 ### Schema: RecordSummary
@@ -289,16 +347,20 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 
 ### Schema: Change
 
-A safety-critical link added, removed or given another address (ADR 0073 §2.1).
+A safety-critical link added, removed or given another address (ADR 0073 §2.1), or a recall started or ended (ADR 0078 §6.2).
 
 | Field | Required | Type | Meaning |
 |---|---|---|---|
-| `change` | no | string (one of `added`, `removed`, `changed`) |  |
+| `change` | no | string (one of `added`, `removed`, `changed`, `recall-started`, `recall-ended`) |  |
 | `linktype` | no | string |  |
 | `hreflang` | no | array of string |  |
 | `context` | no | array of string |  |
 | `before` | no | string or null |  |
 | `after` | no | string or null |  |
+| `validFrom` | no | string or null | The version's start, when the link has validity dates (ADR 0077) |
+| `untilBefore` | no | string or null |  |
+| `untilAfter` | no | string or null | The link's end before and after the change |
+| `covers` | no | string (one of `product`, `batch`) | For a recall: what it covers (the key's own record, or a batch) |
 | `on` | no | string | The record the line is about when it is not the one written (the key's own record created with it) |
 
 ### Schema: Held

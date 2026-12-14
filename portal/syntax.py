@@ -176,6 +176,19 @@ class Engine:
             raise ValidationError("code.unreadable", detail="")
         return bracketed
 
+    def check_ai(self, ai: str, value: str) -> str | None:
+        """The engine's judgement of one element string (ai)value: None when it accepts it, else its message (the
+        GLN of an organisation's legal entity, AI 417: ADR 0079 §2). Without the engine, None: the caller's own
+        rules stand alone."""
+        if not self.available:
+            return None
+        with self._lock:
+            try:
+                self._encoder.ai_data_str = f"({ai}){_escape(value)}"
+            except self._errors as exc:
+                return str(exc)[:200] or "invalid"
+        return None
+
     def resolve_decimal(self, ai: str, value: str) -> tuple[str, str]:
         """AIs whose last digit is the number of decimal places (310n net weight, 392n price…) as people
         write numbers: "310n" with "123,45" becomes (3102) 012345; a member such as "3922" with "12,5"

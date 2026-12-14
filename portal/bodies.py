@@ -30,9 +30,10 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "accent", "action", "ai", "clientId", "clientSecret", "colour", "content", "currentPassword",
         "defaultLinkType", "description", "domain", "email", "filename", "format", "icon", "issuer", "key", "language",
         "linkType", "login", "logo", "mode", "name", "newPassword", "note", "password", "prefix", "reason", "role",
-        "scope", "stem", "target", "tenant", "text", "title", "token", "url", "username", "value")},
+        "scope", "stem", "target", "tenant", "text", "title", "token", "url", "username", "validFrom", "validUntil",
+        "value")},
     **{name: (FLAG,) for name in (
-        "all", "createKeyRecords", "disabled", "emailVerifiedOptional", "invite", "landingPage",
+        "all", "createKeyRecords", "disabled", "emailVerifiedOptional", "invite", "landingPage", "off", "others", "start", "switchedOff",
         "passwordOff", "ssoForget", "verified")},
     **{name: (TEXTS,) for name in ("defaultFor", "hreflang", "only", "prefixes", "scopes", "urls")},
     "context": (LIST,),

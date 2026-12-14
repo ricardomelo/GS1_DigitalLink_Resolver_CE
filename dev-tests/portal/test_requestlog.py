@@ -101,8 +101,8 @@ OTHER = "7790001000014"            # the operator's too (no organisation holds 7
 ids = {
     "acme_in": event(ACME_IN, lang="pt-br", lt="pip", ns=["language"]),   # a leaflet in another language (ADR 0028)
     "acme_out": event(ACME_OUT, o="unknown", s=404),
-    "oper": event(OPER, o="noLink", s=404),
-    "other": event(OTHER, dev="desktop"),
+    "oper": event(OPER, o="noLink", s=404, dt="ended"),     # a link set aside for its dates (ADR 0077 section 8)
+    "other": event(OTHER, dev="desktop", rc="product"),     # answered with a recall's notice (ADR 0078 section 5.6)
     "probe": event(None, o="invalid", s=400, p="=HYPERLINK(\"http://x\")"),
     "bot": event(OPER, dev="automated"),
     # a GS1 code read wrong, whose value a person (or a probe) chose: /01/=HYPERLINK(...)
@@ -152,6 +152,10 @@ check("an event's row: anchor, outcome, device, language, link type, time", row[
       and row["linkType"] == "pip" and row["ms"] == 10 and row["at"].endswith("Z"), row)
 check("an event's row: the preferences not served (Resolution-Fallback, ADR 0028 section 6)",
       row["notServed"] == ["language"] and rows[str(ids["other"])]["notServed"] == [], (row, rows[str(ids["other"])]))
+check("an event's row: dates, ended when the links asked for had ended (ADR 0077 section 8), else none",
+      rows[str(ids["oper"])]["dates"] == "ended" and row["dates"] is None, (rows[str(ids["oper"])], row))
+check("an event's row: recall, the recall whose notice answered (ADR 0078 section 5.6), else none",
+      rows[str(ids["other"])]["recall"] == "product" and row["recall"] is None, (rows[str(ids["other"])], row))
 
 # a prefix moved to another organisation takes its history along
 users.remove("opa")                                  # limited to 9506: a prefix cannot be given while he holds it
@@ -173,6 +177,8 @@ _, got = seen(root, "?outcome=unknown")
 check("outcome=unknown", got == ids_of("acme_out"), got)
 _, got = seen(root, "?outcome=notServed")
 check("outcome=notServed: answers that did not serve the language or market asked", got == ids_of("acme_in"), got)
+_, got = seen(root, "?outcome=dates")
+check("outcome=dates: requests whose links asked for were outside their validity dates", got == ids_of("oper"), got)
 _, got = seen(oto, "?outcome=notServed")
 check("…within the account's scope (none of the operator's)", got == set(), got)
 _, got = seen(root, "?device=desktop")
@@ -233,6 +239,15 @@ acme_line = next((row for row in table if row and row[table[0].index("value")] =
 check("CSV: a column notServed after level, 'language' for a leaflet in another language",
       table[0][table[0].index("level") + 1] == "notServed" and acme_line[table[0].index("notServed")] == "language",
       (table[0], acme_line))
+oper_line = next((row for row in table if row and row[table[0].index("value")] == "0" + OPER
+                  and row[table[0].index("outcome")] == "noLink"), [])
+check("CSV: a column dates after notServed, 'ended' for a link set aside for its dates",
+      table[0][table[0].index("notServed") + 1] == "dates" and oper_line[table[0].index("dates")] == "ended"
+      and acme_line[table[0].index("dates")] == "", (table[0], oper_line))
+other_line = next((row for row in table if row and row[table[0].index("value")] == "0" + OTHER), [])
+check("CSV: a column recall after dates, 'product' for a request answered with a product's recall notice",
+      table[0][table[0].index("dates") + 1] == "recall" and other_line[table[0].index("recall")] == "product"
+      and acme_line[table[0].index("recall")] == "", (table[0], other_line))
 check("CSV: the export is a journal event", any(e["action"] == "requests-export" and e["user"] == "root"
                                                for e in journal.search(limit=20)), journal.search(limit=3))
 r = ana.get("/portal/api/requests.csv")

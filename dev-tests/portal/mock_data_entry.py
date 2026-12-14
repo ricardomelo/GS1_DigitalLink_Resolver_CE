@@ -1,11 +1,13 @@
 """
 In-memory stand-in for the Resolver CE data-entry API, used by the portal end-to-end test.
-It reproduces the behaviours the portal must cope with: POST /new on an existing entry and PUT both merge by (linktype, hreflang, context), DELETE removes links, one record (removeRecord, ADR 0023) or the whole document;
+It reproduces the behaviours the portal must cope with: POST /new on an existing entry and PUT both merge by (linktype, hreflang, context, validFrom), DELETE removes links, one record (removeRecord, ADR 0023) or the whole document;
 PUT and a DELETE of links with qualifiers no record of the key has answer 404; a PUT's removeLinks are removed in
 the same write (ADR 0059);
 informativeQualifiers are kept like the real API does, and a registration with AI 21 plus AI 22 or
 AI 10 is refused (GS1-Conformant Resolver 1.2.1, section 2.5.9, rule 2); If-Match / If-None-Match on a write
-are checked against the record's revision and a write answers the new one (ADR 0058).
+are checked against the record's revision and a write answers the new one (ADR 0058); a record's switchedOff and
+recall are kept, a POST naming them replacing them and a PUT's null removing them, and a record with qualifiers may
+have no link of the default link type (ADR 0078).
 Bearer token: "tok".
 """
 # Stands in for the Resolver CE data entry API (what matters: upsert and PUT merge links, partial DELETE)
@@ -16,7 +18,7 @@ import re
 from flask import Flask, request, jsonify
 app = Flask(__name__)
 DB = {}
-def key(l): return (l.get("linktype"), tuple(sorted(l.get("hreflang") or [])), tuple(sorted(l.get("context") or [])))
+def key(l): return (l.get("linktype"), tuple(sorted(l.get("hreflang") or [])), tuple(sorted(l.get("context") or [])), l.get("validFrom") or None)   # ADR 0077: a version's start
 def qm(a,b):
     n=lambda q: sorted((k,v) for i in (q or []) for k,v in i.items()); return n(a)==n(b)
 def auth():
@@ -27,11 +29,15 @@ def v3(did):
         it={"anchor":"/"+did.replace("_","/",1),"itemDescription":e["itemDescription"],"defaultLinktype":d["default"],"links":copy.deepcopy(e["links"])}
         if e["qualifiers"]: it["qualifiers"]=e["qualifiers"]
         if e.get("informative"): it["informativeQualifiers"]=copy.deepcopy(e["informative"])
+        for f in STATE:
+            if e.get(f): it[f]=copy.deepcopy(e[f])
         out.append(it)
     return out
+STATE=("switchedOff","recall")      # ADR 0078
 def rev(entry):            # revision.of() of the portal and the data entry API (ADR 0058)
     if entry is None: return None
     content={n:entry.get(n) or e() for n,e in (("qualifiers",list),("itemDescription",str),("links",list),("informativeQualifiers",list))}
+    content.update({n:entry[n] for n in STATE if entry.get(n)})
     return hashlib.sha256(json.dumps(content,sort_keys=True,separators=(",",":"),ensure_ascii=False).encode()).hexdigest()[:20]
 def tags(h):
     if not h or not h.strip(): return None
@@ -57,9 +63,10 @@ def bad_anchor(doc):   # ADR 0049: /AI/value, a primary key, printable ASCII wit
 def upsert(doc):
     did=doc["anchor"].split("/")[-2]+"_"+doc["anchor"].split("/")[-1]
     assert not rule2(doc.get("qualifiers")), "rule 2 of section 2.5.9"
-    assert doc["defaultLinktype"] in [l["linktype"] for l in doc["links"]], "defaultLink KeyError"
+    assert doc.get("qualifiers") or doc["defaultLinktype"] in [l["linktype"] for l in doc["links"]], "defaultLink KeyError"
     ent={"qualifiers":doc.get("qualifiers",[]),"itemDescription":doc["itemDescription"],"links":copy.deepcopy(doc["links"]),
          "informative":copy.deepcopy(doc.get("informativeQualifiers") or [])}
+    ent.update({f:copy.deepcopy(doc[f]) for f in STATE if doc.get(f)})
     if did in DB:
         for e in DB[did]["entries"]:
             if qm(e["qualifiers"],ent["qualifiers"]):
@@ -69,6 +76,7 @@ def upsert(doc):
                     else: e["links"].append(nl)
                 e["itemDescription"]=ent["itemDescription"]
                 if "informativeQualifiers" in doc: e["informative"]=ent["informative"]
+                e.update({f:ent[f] for f in STATE if f in ent})
                 return 200
         DB[did]["entries"].append(ent); return 200
     DB[did]={"default":doc["defaultLinktype"],"entries":[ent]}; return 201
@@ -122,10 +130,17 @@ def doc(c,v):
         if "itemDescription" in d: e["itemDescription"]=d["itemDescription"]
         if "defaultLinktype" in d: DB[did]["default"]=d["defaultLinktype"]
         if "informativeQualifiers" in d: e["informative"]=copy.deepcopy(d["informativeQualifiers"] or [])
+        for f in STATE:            # null removes it (ADR 0078)
+            if f in d:
+                if d[f]: e[f]=copy.deepcopy(d[f])
+                else: e.pop(f,None)
         for nl in d.get("links",[]):
             m=[i for i,l in enumerate(e["links"]) if key(l)==key(nl)]
             if m: e["links"][m[0]].update(nl)
             else: e["links"].append(nl)
+        for l in e["links"]:       # a date sent as null clears it, and is not stored (ADR 0077)
+            for f in ("validFrom","validUntil"):
+                if l.get(f) is None: l.pop(f,None)
         out={"response_status":200}
         if rm is not None:         # removed in the same write (ADR 0059), one not found ignored
             before=len(e["links"]); e["links"]=[l for l in e["links"] if not any(key(l)==key(r) for r in rm)]
@@ -153,6 +168,10 @@ def summary():
             line={"anchor":e["anchor"],"itemDescription":e["itemDescription"],"defaultLinktype":e["defaultLinktype"],"linkCount":len(e["links"])}
             if e.get("qualifiers"): line["qualifiers"]=e["qualifiers"]
             if e.get("informativeQualifiers"): line["informativeQualifiers"]=e["informativeQualifiers"]
+            for f in STATE:
+                if e.get(f): line[f]=e[f]
+            dates=[[l.get("validFrom"),l.get("validUntil")] for l in e["links"] if l.get("validFrom") or l.get("validUntil")]
+            if dates: line["dates"]=dates           # ADR 0077 section 7
             if request.args.get("links")=="true": line["links"]=e["links"]
             lines.append(line)
     if not lines: return jsonify(response_status=404,error="none"),404

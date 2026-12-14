@@ -150,6 +150,8 @@ SEEDS = {
     ("PUT", "/portal/api/approval/required"): {"enabled": False, "tenant": T},
     ("PUT", "/portal/api/reason/required"): {"enabled": False, "tenant": T},
     ("PUT", "/portal/api/signature/required"): {"enabled": False, "tenant": T},
+    ("PUT", "/portal/api/organisation/details"): {"tenant": T, "details": {"legalName": "Acme Foods Ltd",
+                                                                          "country": "BR", "published": False}},
     ("PUT", "/portal/api/appearance"): {"accent": "#e8b100", "action": "#8a1538", "colour": "#1a3d2b", "logo": "",
                                         "icon": "", "title": "Acme Resolver"},
     ("PUT", "/portal/api/keys/<key_id>/addresses"): {"addresses": ["203.0.113.10", "2001:db8::/48"]},

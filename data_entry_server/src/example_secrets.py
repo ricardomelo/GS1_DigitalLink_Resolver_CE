@@ -26,7 +26,7 @@ from urllib.parse import urlsplit
 EXAMPLE_VALUES = {"SESSION_TOKEN": "secret", "PORTAL_DB_PASSWORD": "resolver_portal",  # nosec B105  # refused examples
                   "RESOLVER_DB_PASSWORD": "resolver_web", "DATA_ENTRY_DB_PASSWORD": "resolver_data_entry",  # nosec B105  # same
                   "PORTAL_ADMIN_PASSWORD": "change-me-please"}  # nosec B105  # same
-EXAMPLE_URI_PASSWORDS = {"MONGO_URI": "gs1resolver"}
+EXAMPLE_URI_PASSWORDS = {"MONGO_URI": "gs1resolver", "DATABASE_URL": "gs1resolver"}   # DATABASE_URL: ADR 0083
 DEVELOPMENT_HOSTS = {"", "localhost", "127.0.0.1", "::1", "[::1]"}
 
 

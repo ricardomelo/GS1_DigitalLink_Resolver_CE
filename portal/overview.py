@@ -14,11 +14,13 @@ app.py gathers the scope and calls build(); export_rows() and write_xlsx() turn 
 """
 import csv
 import io
+import logging
 from datetime import date, timedelta
 
 from openpyxl import Workbook
 from openpyxl.styles import Font
 from openpyxl.utils import get_column_letter
+from pymongo.errors import PyMongoError
 
 import apikeys
 import journal
@@ -26,6 +28,8 @@ import requestlog
 import sheet
 import store
 import users
+
+log = logging.getLogger("portal.overview")
 
 PERIODS = (7, 30, 90)
 DEFAULT_DAYS = 30
@@ -55,6 +59,21 @@ def period(days) -> dict:
     first = last - timedelta(days=days - 1)
     return {"days": days, "from": first, "to": last, "previousFrom": first - timedelta(days=days),
             "previousTo": first - timedelta(days=1), "timeZone": str(requestlog.zone())}
+
+
+def dates_requests(scope: dict, per: dict, reasons: tuple = ("ended", "scheduled"), recall: bool = False) -> int | None:
+    """The requests of the period that missed a link because of its validity dates (the event's "dt", ADR 0077 section
+    8), or with reasons ("off",) because its record was switched off (ADR 0078 section 7.3), or with recall those
+    answered by a recall's notice (the event's "rc", section 6.4), people's only, in the scope; None when the log
+    cannot be read."""
+    start, end = requestlog.day_bounds(per["from"])[0], requestlog.day_bounds(per["to"])[1]
+    query = {"rc" if recall else "dt": {"$exists": True} if recall else {"$in": list(reasons)},
+             "t": {"$gte": start, "$lt": end}, "dev": {"$ne": "automated"}}
+    try:
+        return requestlog.events().count_documents({"$and": [scope, query]} if scope else query)
+    except PyMongoError as exc:
+        log.warning("Requests outside the links' dates not counted: %s", exc)
+        return None
 
 
 def _iso_period(per: dict) -> dict:
@@ -169,7 +188,21 @@ def record_quality(records: list[dict] | None, requested: dict, last_check: dict
             "breaksRules": sum(1 for r in managed if r.get("breaksRules")),
             "noDescription": sum(1 for r in managed if not (r.get("description") or "").strip()),
             "notScanned": len(quiet), "notScannedSample": quiet[:top],
-            "linkProblems": check["records"] if check else 0, "lastCheck": check}
+            "linkProblems": check["records"] if check else 0, "lastCheck": check,
+            # validity dates (ADR 0077 section 7.2): links ending within 14 days and ended in the last 14, and in how
+            # many records
+            **_dated(managed),
+            # records switched off (ADR 0078 section 7.3)
+            "recordsOff": sum(1 for r in managed if r.get("switchedOff")),
+            # recalls in effect, of a product and of a batch (ADR 0078 section 6.4)
+            "recallsProduct": sum(1 for r in managed if r.get("recall") and not r.get("qualifiers")),
+            "recallsBatch": sum(1 for r in managed if r.get("recall") and r.get("qualifiers"))}
+
+
+def _dated(records: list[dict]) -> dict:
+    dated = [r["dates"] for r in records if r.get("dates")]
+    return {"linksEnding": sum(d["ending"] for d in dated), "recordsEnding": sum(1 for d in dated if d["ending"]),
+            "linksEnded": sum(d["endedRecent"] for d in dated), "recordsEnded": sum(1 for d in dated if d["endedRecent"])}
 
 
 # ----------------------------------------------------------------------------------------------- governance
@@ -212,7 +245,10 @@ def build(per: dict, scope: dict, whole: bool, records: list[dict] | None, last_
     usage, quality, requested, (total, before) = usage_and_quality(scope, whole, per, top, registered)
     return {"period": _iso_period(per), "whole": whole, "logDays": requestlog.global_days() if log_days is None else log_days,
             "usage": usage, "quality": quality,
-            "records": record_quality(records, requested, last_check, max(top, NOT_SCANNED_SAMPLE)),
+            "records": {**record_quality(records, requested, last_check, max(top, NOT_SCANNED_SAMPLE)),
+                        "datesRequests": dates_requests(scope, per),
+                        "offRequests": dates_requests(scope, per, ("off",)),
+                        "recallRequests": dates_requests(scope, per, recall=True)},
             "operation": operation,
             "governance": governance_of(per, top) if governance_of else None,
             "forwarding": forwarding_of(requested, total, before, top) if forwarding_of else None}
@@ -264,8 +300,12 @@ def summary_rows(data: dict, labels: dict) -> list[list]:
     if q.get("p95Max") is not None:
         add("quality", "overview.p95Max", q["p95Max"])
     if r.get("available"):
-        for name in ("records", "keys", "noKeyRecord", "breaksRules", "noDescription", "notScanned", "linkProblems"):
+        for name in ("records", "keys", "noKeyRecord", "breaksRules", "noDescription", "notScanned", "linkProblems",
+                     "linksEnding", "linksEnded", "recordsOff", "recallsProduct", "recallsBatch"):
             add("records", "overview.r." + name, r[name])
+        for name in ("datesRequests", "offRequests", "recallRequests"):
+            if r.get(name) is not None:
+                add("records", "overview.r." + name, r[name])
         for ai, n in sorted(r["byKey"].items()):
             add("records", "overview.r.byKey", f"({ai}): {n}")
     else:

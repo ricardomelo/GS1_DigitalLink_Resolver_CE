@@ -256,17 +256,23 @@ UP["ok"] = True
 # ---------------------------------------------------------------- brands and appearance: dropped once stale
 brands = landing.BrandMap(portal)
 PORTAL["branding"].insert_one({"_id": "7891234", "website": "https://acme.example.com", "colour": "#123456"})
-check("a brand read", (brands.for_part("78912345") or {}).get("_id") == "7891234")
+PORTAL["tenants"].insert_one({"_id": "t-details", "prefixes": ["7894900"], "details": {"legalName": "Acme Ltd",
+                                                                                        "published": True}})
+check("a brand read, and the organisation's published details (ADR 0079)",
+      (brands.for_part("78912345") or {}).get("_id") == "7891234"
+      and (brands.owner_for("78949001") or {}).get("legalName") == "Acme Ltd")
 UP["ok"] = False
 later(landing.CACHE_SECONDS)
-check("…the database down, within the limit: the brand kept", (brands.for_part("78912345") or {}).get("_id")
-      == "7891234" and brands.get("7891234") is not None)
+check("…the database down, within the limit: the brand and the details kept", (brands.for_part("78912345") or {}).get(
+    "_id") == "7891234" and brands.get("7891234") is not None and brands.owner_for("78949001") is not None)
 later(LIMIT)
-check("…past the limit: no brand (the item's page without it and its verified site)",
-      brands.for_part("78912345") is None and brands.get("7891234") is None)
+check("…past the limit: no brand (the item's page without it and its verified site), no details",
+      brands.for_part("78912345") is None and brands.get("7891234") is None and brands.owner_for("78949001") is None)
 UP["ok"] = True
 later(landing.CACHE_SECONDS)
-check("…back with the database", (brands.for_part("78912345") or {}).get("_id") == "7891234")
+check("…back with the database", (brands.for_part("78912345") or {}).get("_id") == "7891234"
+      and brands.owner_for("78949001") is not None)
+PORTAL["tenants"].delete_one({"_id": "t-details"})
 appearance = web_pages.Appearance(portal)
 PORTAL["settings"].insert_one({"_id": "appearance", "value": {"title": "Acme resolver"}})
 check("the appearance read", appearance.current().get("title") == "Acme resolver")

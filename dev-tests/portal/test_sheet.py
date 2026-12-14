@@ -128,10 +128,11 @@ check("XLSX: key and identifier stored as text with leading zeros", links["A2"].
 back, errors = sheet.parse_rows(sheet.read_table("x.xlsx", data), PT)
 check("XLSX round trip", not errors and len(back) == 1 and back[0]["links"][0]["default"]
       and back[0]["links"][1]["hreflang"] == ["pt", "en"], (back, errors))
-check("export: no forward column (the query string is always passed on)", len(rows[0]) == 9
-      and "Repassar parâmetros" not in [c.value for c in links[1]], [c.value for c in links[1]])
+check("export: no forward column (the query string is always passed on); the validity dates last (ADR 0077)",
+      len(rows[0]) == 11 and "Repassar parâmetros" not in [c.value for c in links[1]]
+      and sheet.EXPORTED[-2:] == ["validFrom", "validUntil"], [c.value for c in links[1]])
 csv_bytes = sheet.write_csv([list(r) for r in rows], labels)
-check("CSV export: BOM, ';' and localised yes", csv_bytes.startswith(b"\xef\xbb\xbf") and b";sim\r\n" in csv_bytes)
+check("CSV export: BOM, ';' and localised yes", csv_bytes.startswith(b"\xef\xbb\xbf") and b";sim;;\r\n" in csv_bytes)
 back, errors = sheet.parse_rows(sheet.read_table("x.csv", csv_bytes), PT, ["sim"], ["não"])
 check("CSV round trip", not errors and back[0]["links"][0]["default"] and len(back[0]["links"]) == 2, (back, errors))
 

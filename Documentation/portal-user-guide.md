@@ -236,7 +236,8 @@ long imports and for **Check every record's links**. Administrators also choose 
 switched off): the resolver not answering, a daily backup that failed, is late or was written unencrypted, the HTTPS
 certificate about to
 expire, spikes of scans of codes nobody registered, safety-critical links that stop answering and recall status
-requests answered by a less specific record (an organisation's administrators receive these for its codes only); an organisation's administrators also receive, under the same choice, the DNS record of one of its domains gone
+requests answered by a less specific record, and links of the records that end within the next 14 days (reminded daily
+while there are any; an organisation's administrators receive these for its codes only); an organisation's administrators also receive, under the same choice, the DNS record of one of its domains gone
 missing and a forwarding rule of the server administrators that starts or stops sending its codes to another resolver
 (the message names the prefix, the destination and the organisation's prefixes covered), or that already sends the
 codes of a prefix the organisation has just been given. Select **Save preferences**.
@@ -354,6 +355,21 @@ Each target is one web page or document. For each target fill in:
   point to (section 14, *Targets*), the address must be on one of them.
 - **Title** (optional) — a short name shown in lists of links and on the item's page. Left empty, the link gets its
   type's name in the link's language (Portuguese or English) — and a new one if you change the language later.
+- **Validity dates…** (optional) — when the target starts and stops answering: a campaign's dates, or the moment a
+  leaflet's new version replaces the current one. Give **Starts** and **Ends** as a date and, if you want, a time, in
+  the installation's time zone, named under the fields (for example *Times in America/Sao_Paulo*). A date without a
+  time means the whole day: a start at 00:00, an end at 24:00 — *Ends 31/03/2027* answers through 31 March. Outside its
+  dates a target does not exist for the resolver: someone who asks for it receives the next version, the product's
+  target of that type, or *not available* — never the ended page. A chip on the target says **Scheduled** (not started),
+  **Ends …** (within 14 days) or **Ended** (greyed; it stays in the record and its history until you remove it, and the
+  link check leaves it out). The next version of a target — the same type, language and context — is a target of its
+  own whose start is the current one's end: the two may not overlap (*Targets N and M … in periods that overlap*). The
+  code's own record (no batch or serial number) must always answer a plain scan: its targets of the default type must
+  cover every moment from now on (*The code's own record must always answer a plain scan…*); a batch's targets may end,
+  and its scans then go to the product's. The editor warns when you save a target that has already ended, and when a
+  safety-critical target (recall status, safety information, leaflet, SmPC, instructions for use) has an end; changing
+  the dates of a safety-critical target counts as changing the target (told to the administrators, approved, asked for
+  a reason and a signature where the organisation requires them).
 
 The first target is the **default target** (badge *Default target*, `gs1:defaultLink`): it opens when
 someone scans the code without asking for anything in particular. **Make default** on another target
@@ -411,7 +427,9 @@ instead — so that nobody takes the product's recall notice or leaflet for the 
 ([ADR 0022](adr/0022-answering-level.md)); register the batch, or at least the targets that differ, to answer for it.
 With the organisation's strict mode on (section 14, *Resolution*), such a batch receives no recall status, safety
 information, leaflet or instructions for use of the product at all: the page says the information is not available
-for it and lists the product's links under the same notice. Above the targets the editor lists how the identifier's other
+for it and lists the product's links under the same notice. For a GTIN the page also describes the product to
+applications, in the GS1 Web Vocabulary — its GTIN, batch or serial number, the record's description, the brand and the
+organisation's published details ([ADR 0080](adr/0080-structured-data-web-vocabulary.md)); people do not see it. Above the targets the editor lists how the identifier's other
 records do it (*Using the item's page: …*, *Going to their own default target: …*), and a new batch starts with the
 product's choice. Behind the scenes each record then carries its own default link (`gs1:defaultLink`); the portal
 writes it and does not show it, and nothing changes for the other records' targets. The page counts its **views** and the **clicks** on its buttons (section 16);
@@ -511,6 +529,46 @@ The deletion is kept in the history and in the audit trail, so the record can be
 With approval of changes to safety-critical links required (section 14, *Security*), deleting a record that holds one
 waits for another editor or administrator to approve it, as a save does (section 5, *Saving*).
 
+### Switching a record off
+
+A product that leaves the market need not be deleted. **Switch off…** (shown for an existing record that is on,
+editors and administrators) asks first and shows what will still answer: the record's **safety-critical targets**
+(recall status, safety information, leaflet, SmPC, instructions for use) go on answering, so that people who still hold
+the product keep its leaflet and its recall status; every other target stops. A scan that then reaches nothing shows
+the page **Product no longer offered**, listing the targets kept. On the code's own record the dialog offers to switch
+off the code's other records too (batches, serial numbers; checked); on a batch's record it says that requests for that
+batch will receive the product's targets. A reason may be given; it is kept in the audit trail.
+
+Nothing is deleted: the record's targets stay in the editor, dimmed and marked **Switched off** when they are set
+aside, and can still be changed. A notice above the form says since when the record is switched off (in the
+installation's time zone); **Switch on again** brings it back as it was, after a confirmation. Each switch is a version
+in the record's history. Switching off does not change a safety-critical target, so it is never held for approval.
+Records switched off have their own filter in the list (section 11), and the overview counts them (section 17).
+
+### Starting a recall
+
+**Start a recall…** (editors and administrators) is offered on the code's own record — the whole product, every batch
+and serial number — and on a batch's record; a serial number cannot be recalled on its own. On the code's own record
+the dialog lets you choose **The whole product** or **One batch** and type its value: a batch without a record gets
+one, holding only the recall's notice. Give the notice's **address** (the page that tells people what to do; it must be
+allowed by your organisation's list of hosts, as any target), its **title** and its **language**; the address starts
+with the record's current recall status link, if it has one. The dialog says what happens: from then on **every scan**
+of what the recall covers — even with a phone's camera, without a link type — opens the notice, and whoever asks for the
+recall status receives it, also with the strict mode on. The notice becomes the record's recall status target and its
+earlier ones end at that moment (they stay in the record as its history).
+
+Starting and ending a recall are changes of safety-critical targets: where your organisation requires them (section
+14, *Security*) a reason and your signature are asked for, and another editor or administrator must approve it; the
+recall then starts when it is approved. The organisation's administrators receive the message **Recall started**
+(and later **Recall ended**), and each is a version in the record's history.
+
+While a recall lasts, a notice above the form says since when (in the installation's time zone), what it covers and
+the notice's address; a batch's record under its product's recall says so too. The notice cannot be given an end or
+removed, and the record cannot be deleted, until **End the recall…** (after a confirmation) brings scans back to the
+default target. The notice stays the record's recall status target: update its page to say the recall is over, or
+replace it. Records under a recall have their own filter in the list (section 11), the overview counts recalls and the
+scans that opened a notice (section 17), and the Requests screen filters them (*Recall notice*).
+
 ## 8. History of a record
 
 ![History of a record](images/guide/history.png)
@@ -525,6 +583,23 @@ deletion) brings that version's description and targets back into the form. Noth
 resolver until you check the form and select **Save links**; a deleted record is recreated the same way.
 
 Changes made directly through the API, outside the portal, are not in this history.
+
+### How the resolver answers this code
+
+**Answer map** (beside *History*, on a record that exists) opens a map of what the resolver answers to each kind of
+scan of the code ([ADR 0082](adr/0082-answer-map.md)), worked out from the records **as saved** — save first to see a
+change. Each line is a kind of request: a scan of the code, the code in each other language of its links, a scan of the
+record open, **another batch** and **a serial number** that have no record of their own, each type of link (*Leaflet
+for batch L1*, *Leaflet for another batch*) and the list of links. A line enters at the level its request names (the
+columns: serial number, batch, variant, the code) and runs towards the code until a level answers: a hollow station is
+a level with nothing to answer, and says why (*no record*, *nothing of this type*, *ended*, *switched off*); the filled
+station is the level that answers; the box at the end is the answer — *307* and the link (*exact*, or *walk-up* when a
+less specific level answers), a choice (*300*), the recall's notice, or *404* (no link, or **withheld** by the strict
+mode) with a red end. Above the map, chips say whether the organisation's strict mode is on, which recall is in effect
+and how many records the code has; under it, **Links no request of this map reaches** lists the links that no line
+ends on and why: past their end date, not started yet, their record switched off, or another link of their type
+answers every request that reaches them. On a phone each line is a list of its stations. Readers see the map too;
+it changes nothing.
 
 ## 9. The QR code label
 
@@ -673,7 +748,7 @@ Every search and filter of the portal, here and on the other screens:
 
 | Screen | Searches and filters |
 |---|---|
-| Registered records (this section) | text (identifier, key name, description, batch, serial); identifier type; qualifier; changed by; status (no record of the key, serial registered with batch or variant); only with link problems; a GS1 Digital Link or element string (exact, more general and more specific records); a scanner's raw data; an RFID reader's EPC of any key (SGTIN, SSCC, SGLN, GRAI, GIAI, GSRN, GDTI, SGCN, CPI, ITIP) or a compressed link `eh…`/`ex…`; kept in the page's address |
+| Registered records (this section) | text (identifier, key name, description, batch, serial); identifier type; qualifier; changed by; status (no record of the key, serial registered with batch or variant, links ending within 14 days, with ended links, with scheduled links); only with link problems; a GS1 Digital Link or element string (exact, more general and more specific records); a scanner's raw data; an RFID reader's EPC of any key (SGTIN, SSCC, SGLN, GRAI, GIAI, GSRN, GDTI, SGCN, CPI, ITIP) or a compressed link `eh…`/`ex…`; kept in the page's address |
 | Requests (section 16) | dates, a code, outcome, device, browser, country; the organisation for a server administrator; the tenant API's calls by key |
 | Audit trail (section 15) | user, dates, text |
 | Alerts (section 14) | organisation (server administrators), kind, dates |
@@ -700,7 +775,10 @@ ignored (*acai* finds *Açaí*).
 - **Changed by** — only the records last changed by one user.
 - **Status** — records that need attention: *No record of the key* (a batch, serial number or extension
   whose identifier has no record of its own, so other codes of it answer 404) and *Serial registered with
-  batch or variant* (made before the GS1 rule was applied). A badge marks each one in the list, and an
+  batch or variant* (made before the GS1 rule was applied); and, for the validity dates of targets (section 5),
+  *Links ending within 14 days* (each such record marked **Ends …** beside its number of links), *With ended links* and
+  *With scheduled links*; *Under recall* (marked **Recall: product since …** or **Recall: batch since …**) and *Switched
+  off*. A badge marks each one in the list, and an
   alert above the list offers **Show only these** while there are records without their key's record.
   Serial numbers registered with their batch or variant have an alert of their own: editors select **Fix** on the
   row, or **Fix them all**, and each is registered again as the serial number alone, with the batch and variant
@@ -760,7 +838,8 @@ the records the list shows —, one row per target, with the column titles in yo
 | Language | `pt`, `en`, `pt-BR`… |
 | Title | the target's title |
 | Default | *yes* on the default target of the record |
-| Forward query string | *yes* or *no* |
+| Valid from | the target's start, in the installation's time zone: a date (the whole day) or a date and time; empty for none |
+| Valid until | the target's end, the same way: the last day it answers, or the date and time it stops |
 
 The Excel file also has reference sheets: **Link types** (code, name, description), **Keys** and
 **Languages**. Cells that could be read as formulas are protected, so the file is safe to open.
@@ -775,7 +854,10 @@ buttons.
 ![Import preview](images/portal-import.png)
 
 Use the exported spreadsheet as a template. Rows with the same key, identifier and qualifiers form one
-record; the **Default** column marks the target that opens first.
+record; the **Default** column marks the target that opens first. **Valid from** and **Valid until** take a date (the
+whole day), a date and time, or an Excel date, in the installation's time zone; a date that cannot be read is pointed
+out in its row. The older *Forward query string* column is still accepted and ignored (the query string is always
+passed on).
 
 1. **Import spreadsheet** (editors and administrators) opens the dialog. Choose the file: Excel (.xlsx),
    CSV or text (.csv, .txt). The dialog shows the limits per file (5,000 data rows and 700 KB for each
@@ -1090,12 +1172,27 @@ without changing them, only through support access.
 ![An organisation's page](images/guide/organisation.png)
 
 **Organisation management** (user menu; the page is titled with the organisation's name) gathers an organisation's
-settings in one place, each in a tab: its **Prefixes**, its
+settings in one place, each in a tab: its **Details**, its **Prefixes**, its
 **Users** with their prefixes, its **Domains**, its **Item page** brands, its **Organisation sign-in**, its **API
 keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets** and its **Security**. Each tab links to the screen that changes it. An organisation's
 administrators see their own; the server administrator opens any organisation from **Organisations** (**Open**),
 changes its prefixes on the **Prefixes** tab, and reaches another organisation's brands and API keys through support
 access; without choosing an organisation, the page shows the operator's own settings.
+
+**Details** is the first tab, changed on the tab itself ([ADR 0079](adr/0079-organisation-details.md)): what the
+organisation is — **legal name**, **GLN** (the party's, AI 417) and **registration number** —, its **address** (street,
+up to three lines, postal code, city, region and **country**, named in the interface's language) and its **contact**
+(**e-mail**, **telephone** and **website**, an `https://` address). Every field is optional. The GLN must have the right
+check digit and lie within one of the organisation's prefixes, which the hint under it names; one issued under another
+prefix (a group company's, for instance) is accepted once the box below it,
+*This GLN was issued under another prefix…*, is ticked. On the operator's
+page the GLN must lie within no organisation's prefixes, unless declared the same way. The box *Show on the item's page of every code of the organisation…*
+(off by default) adds a block *About the brand owner* under the links of the item's page of every code the
+organisation holds — the operator's for the codes no organisation holds — within a minute; the same details go into the
+page's structured data in the GS1 Web Vocabulary, which applications read ([ADR 0080](adr/0080-structured-data-web-vocabulary.md)). **Save details** records the
+change in the audit trail (*Organisation details changed*, with the names of the fields only), and the tab says who
+changed them last and when. The organisation's administrators and the server administrators change them; in support
+access the tab is read only.
 
 **Exports** is changed on the tab itself: the most rows one export may hold for **Readers**, **Editors** and the
 organisation's **API keys** (the tenant API's record listing reaches only that many records). Leave a field empty to
@@ -1244,9 +1341,10 @@ the changes of the codes no organisation holds, never in support access.
 
 **Alerts** (user menu) lists every alert the monitoring raised (section 17): when it started, when it ended (or
 *Ongoing*), its kind (resolver down, backup, certificate, request log space, GCP length table, audit trail integrity,
-spike of unregistered codes, safety-critical links not answering, recall answered by a less specific record) and its
+spike of unregistered codes, safety-critical links not answering, recall answered by a less specific record, links
+ending soon) and its
 detail, filtered by kind and dates and, for the server administrator, by organisation. An organisation's administrators
-see their organisation's spikes, failing safety-critical links and recall walk-ups. Alerts are listed from this version on (kept 400 days); earlier ones were not recorded.
+see their organisation's spikes, failing safety-critical links, recall walk-ups and links ending soon. Alerts are listed from this version on (kept 400 days); earlier ones were not recorded.
 
 ### About
 
@@ -1372,7 +1470,8 @@ operator's prefixes). A brand belongs to whoever holds its prefix: when a prefix
 brand moves with it. **Offer to check the code in Verified by GS1** can be switched off per brand; when the
 installation has not switched the service on, the screen says so. **Edit** fills the form with a brand, **Remove logo**
 keeps the brand without a logo, **Remove brand** goes back to the brand above it. A change shows on the page within a
-minute. During support access the list is read only.
+minute. During support access the list is read only. The organisation's name, address and contact under the links come from the
+**Details** tab of its page, when it chooses to show them.
 
 ### Appearance (server administrators)
 
@@ -1484,11 +1583,12 @@ scanner apps and the browsers inside apps such as Instagram's) and the site the 
 the phone, the **Approximate location** (city, region — a state or province — and country; the city opens Google Maps
 on that city) and the time
 the resolver took, in milliseconds. Filter by date (**From**, **To**), **Code** (a GTIN, a GS1 Company Prefix or a
-Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Language or market not served* lists the scans answered with
+Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Record switched off* lists those that reached a record switched off (section 7), marked *record switched off*; *Recall notice* lists the scans a recall's notice answered, marked *recall notice: product* or *batch*; *Language or market not served* lists the scans answered with
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
-**Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show, up to 50,000
-requests, for Excel. The list holds people's requests with a GS1 code, valid or not: requests from automated clients
+**Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show (its column *recall* says `product` or `batch` for a scan answered with a recall's notice), up to 50,000
+requests, for Excel; its column *dates* says `ended` (or `scheduled`) when the link asked for was outside its validity
+dates and the request was answered by a less specific record or not found. The list holds people's requests with a GS1 code, valid or not: requests from automated clients
 (crawlers, scripts, command-line tools) and requests without a GS1 code (probes such as `/wp-login.php`) are counted —
 in the overview's automated requests and its *Requests without a GS1 code* — but not listed, so they neither hide the
 requests that matter nor fill the space limit.
@@ -1573,7 +1673,11 @@ is registered but not for the batch or serial scanned.
 **Record quality.** How many records and keys, by key type; qualified records whose key has **no key-level record**
 (other codes of that key answer 404, section 5); serial numbers registered **with their batch or variant** (rule 2 of
 GS1-Conformant Resolver 2.5.9); records **without a description**; the **keys nobody scanned** in the period; and the
-records with problems in the **last check of every link** (section 13).
+records with problems in the **last check of every link** (section 13). For the validity dates of targets (section 5):
+the **links ending within 14 days** and the **links ended in the last 14 days**, each with how many records hold them
+(the records list's *Status* filter shows them), and the period's **requests for links outside their dates** — scans
+that asked for a target that had ended (or not started) and were answered by a less specific record or *not available*
+(the Requests screen's filter *Link outside its dates* lists them).
 
 Under it, when every link was last checked, how long requests are kept and the **active alerts** of your scope (an
 organisation's users see its spikes of codes nobody registered, failing safety-critical links and recall status
@@ -1615,6 +1719,9 @@ the tenant API (`GET /portal/api/v1/stats`, API keys with the scope *Read statis
 | *You changed the code. Select Open record to see its targets.* | Select **Open record**; steps 2 and 3 unlock. |
 | *This identifier has other records (…) that open … first.* | Keep the shared default type as the first target (section 5). |
 | *Targets N and M have the same type and language.* | Change the language of one of them, or remove one. |
+| *Targets N and M have the same type, language and context in periods that overlap.* | Give the next version a start equal to the current one's end (section 5, *Validity dates*). |
+| *The code's own record must always answer a plain scan: from … no target of the default type would be current.* | Leave a target of the default type without an end, or add the next version starting when it ends. |
+| *Target N: the start date cannot be read* (or *the end date*) | Give a date as `YYYY-MM-DD`, with an optional time (`YYYY-MM-DD HH:MM`). |
 | *This identifier is outside what your user can reach (its organisation or GS1 Company Prefixes).* | The identifier belongs to another organisation, or to a prefix your user is not given: ask an administrator. |
 | *Your user's organisation is disabled. Contact the server administrator.* | The organisation was disabled by the server administrator. |
 | *Set up two-step verification before going on (user menu → Options).* | Two-step verification is required of your account: turn it on in the dialog the portal opens. |

@@ -82,8 +82,8 @@ def _pairs(body: dict, field: str, path: list) -> None:
 
 def _link(link: Any, path: list, whole: bool = True) -> None:
     """A v3 link: linktype and title texts (whole; href is left to target_rule.py, which answers it naming the link), hreflang a list of texts, type a text or null, context a
-    text or a list of texts, fwqs true or false. A link that only names one (a DELETE's, a PUT's removeLinks) needs
-    its linktype alone."""
+    text or a list of texts, fwqs true or false, validFrom and validUntil texts or null (ADR 0077). A link that only
+    names one (a DELETE's, a PUT's removeLinks) needs its linktype alone."""
     _kind(link, OBJECT, path)
     if whole or "linktype" in link:
         _required(link, "linktype", TEXT, path)
@@ -95,6 +95,9 @@ def _link(link: Any, path: list, whole: bool = True) -> None:
         _kind(link["type"], TEXT, path + ["type"])
     _context(link, path)
     _optional(link, "fwqs", BOOLEAN, path)
+    for field in ("validFrom", "validUntil"):      # ADR 0077: an instant, or null for none (the logic checks the form)
+        if link.get(field) is not None:
+            _kind(link[field], TEXT, path + [field])
 
 
 def _links(body: dict, field: str, path: list, required: bool, whole: bool = True) -> None:
@@ -103,6 +106,16 @@ def _links(body: dict, field: str, path: list, required: bool, whole: bool = Tru
     (_required if required else _optional)(body, field, LIST, path)
     for i, link in enumerate(body[field]):
         _link(link, path + [field, i], whole)
+
+
+def _state(body: dict, path: list) -> None:
+    """A record switched off and its recall (ADR 0078): switchedOff a text or null, recall an object with since (a text)
+    or null; the logic checks the instants and where a recall may be kept."""
+    if body.get("switchedOff") is not None:
+        _kind(body["switchedOff"], TEXT, path + ["switchedOff"])
+    if body.get("recall") is not None:
+        _kind(body["recall"], OBJECT, path + ["recall"])
+        _required(body["recall"], "since", TEXT, path + ["recall"])
 
 
 def _v2_entry(entry: dict, path: list) -> None:
@@ -139,6 +152,7 @@ def _entry(entry: Any, path: list) -> None:
     _optional(entry, "itemDescription", TEXT, path)
     _pairs(entry, "qualifiers", path)
     _pairs(entry, "informativeQualifiers", path)
+    _state(entry, path)
     _links(entry, "links", path, required=True)
 
 
@@ -158,6 +172,7 @@ def _put(body: Any) -> None:
     _pairs(body, "qualifiers", [])
     if body.get("informativeQualifiers") is not None:
         _pairs(body, "informativeQualifiers", [])
+    _state(body, [])
     _links(body, "links", [], required=False)
     _links(body, "removeLinks", [], required=False, whole=False)
 

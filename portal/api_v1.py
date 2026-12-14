@@ -23,6 +23,7 @@ import app as portal
 import approvals
 import gs1
 import overview
+import recalls
 import requestlog
 import revision
 from gs1 import ValidationError
@@ -174,8 +175,10 @@ def v1_list_records():
 
 
 def _link_out(link: dict) -> dict:
-    return {"linkType": link.get("linktype"), "url": link.get("href"), "title": link.get("title") or "",
-            "hreflang": link.get("hreflang") or []}
+    out = {"linkType": link.get("linktype"), "url": link.get("href"), "title": link.get("title") or "",
+           "hreflang": link.get("hreflang") or []}
+    out.update({f: link[f] for f in ("validFrom", "validUntil") if link.get(f)})     # UTC instants (ADR 0077)
+    return out
 
 
 @portal.app.get(PREFIX + "/records/<key>/<path:value>")
@@ -196,6 +199,10 @@ def v1_get_record(key, value):
                     "informative": gs1.qualifier_path(stored, encode=False),
                     "description": target.get("itemDescription") or "", "defaultLinkType": own_default, "links": links,
                     "landingPage": landing,
+                    # when the record was switched off, in UTC, or null (ADR 0078 §7.4)
+                    "switchedOff": target.get("switchedOff"),
+                    # when its recall started, in UTC, or null (ADR 0078 §6.5)
+                    "recall": recalls.in_effect(target),
                     "digitalLink": gs1.digital_link(portal.link_base(anchor), anchor,
                                                     gs1.join_informative(pairs, informative or stored))})
     return portal.with_etag(answer, 200, revision.of(target))   # the record's revision (ADR 0058)
@@ -218,6 +225,13 @@ def v1_put_record(key, value):
     portal.check_access(anchor)
     saved = {}
     created = portal.store_record(anchor, pairs, doc, portal.request_precondition(), saved)
+    if isinstance(body.get("switchedOff"), bool):
+        # switched off (true) or on (false) with the save; absent, as it was (ADR 0078 §7.4)
+        entries, _ = portal.read_entries(anchor)
+        target = portal.find_entry(entries, gs1.qualifier_list(pairs))
+        if target is not None and portal.switch_entries(anchor, [target], body["switchedOff"]):
+            entries, _ = portal.read_entries(anchor)
+            saved["revision"] = revision.of(portal.find_entry(entries, gs1.qualifier_list(pairs)))
     uri = gs1.digital_link(portal.link_base(anchor), anchor,
                            gs1.join_informative(pairs, gs1.pairs_from(doc.get("informativeQualifiers"))))
     response, status = portal.message("save.created" if created else "save.updated", 201 if created else 200,
@@ -240,6 +254,45 @@ def v1_delete_record(key, value):
             return _refuse("record.notFound", 404)
         raise
     return portal.message("delete.done")
+
+
+@portal.app.post(PREFIX + "/recalls/<key>/<path:value>")
+@require_key("records:write")
+def v1_start_recall(key, value):
+    """Starts a recall of the key's own record (a product) or of a batch's (?qualifiers=/10/<batch>; its record is
+    created with the notice when it has none): {"url", "title"?, "hreflang", "reason"?} (ADR 0078 §6.5). 200
+    recall.started, 202 approval.pending when held for a second person."""
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        raise ValidationError("request.jsonRequired")
+    portal.take_reason(body.get("reason"))
+    anchor = _anchor(key, value)
+    pairs, _ = portal.request_record(request.args, anchor)
+    notice = portal.recall_notice(anchor, body)
+    try:
+        revision_now, warnings = portal.change_recall(anchor, pairs, True, notice)
+    except ValidationError as exc:
+        if exc.code == "record.notFound":
+            return _refuse("record.notFound", 404)
+        raise
+    return portal.with_etag(portal.message("recall.started", 200, warnings=warnings)[0], 200, revision_now)
+
+
+@portal.app.delete(PREFIX + "/recalls/<key>/<path:value>")
+@require_key("records:write")
+def v1_end_recall(key, value):
+    """Ends the recall of a record (?qualifiers=, ?reason=): the notice stays its gs1:recallStatus link (ADR 0078
+    §4.4, §6.5). 200 recall.ended, 202 approval.pending when held for a second person."""
+    portal.take_reason(request.args.get("reason"))
+    anchor = _anchor(key, value)
+    pairs, _ = portal.request_record(request.args, anchor)
+    try:
+        revision_now, _ = portal.change_recall(anchor, pairs, False, None)
+    except ValidationError as exc:
+        if exc.code == "record.notFound":
+            return _refuse("record.notFound", 404)
+        raise
+    return portal.with_etag(portal.message("recall.ended", 200)[0], 200, revision_now)
 
 
 @portal.app.get(PREFIX + "/pending/<pending_id>")

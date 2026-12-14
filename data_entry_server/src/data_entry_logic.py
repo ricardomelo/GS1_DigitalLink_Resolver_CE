@@ -5,6 +5,7 @@ import os
 import re
 import shutil
 import subprocess  # nosec B404  # the toolkit's script only: an argument list, no shell
+from datetime import datetime
 from typing import Any
 
 import data_entry_db
@@ -387,6 +388,9 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
             # Batch and variant kept as information on a serial-number record (portal extension)
             if item.get('informativeQualifiers'):
                 output_item['informativeQualifiers'] = item['informativeQualifiers']
+            for field in STATE_FIELDS:                  # ADR 0078
+                if item.get(field):
+                    output_item[field] = item[field]
 
             for linkset in item['linkset']:
                 for key in linkset:
@@ -423,6 +427,9 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
 
                             if link.get('fwqs') is False:
                                 output_link['fwqs'] = False
+                            for field in VALIDITY_FIELDS:        # ADR 0077
+                                if link.get(field):
+                                    output_link[field] = link[field]
 
                             output_item['links'].append(output_link)
 
@@ -442,6 +449,92 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
         return None
 
 
+# A link's validity dates (Documentation/adr/0077-link-validity-dates.md): instants in UTC, in one form, so that the
+# texts compare in the order of time; a link is current when validFrom <= now < validUntil, a side absent left open
+VALIDITY_FIELDS = ('validFrom', 'validUntil')
+_INSTANT = re.compile(r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z')
+
+
+def _instant(value: Any) -> bool:
+    """Whether value is an instant in the stored form, YYYY-MM-DDTHH:MM:SSZ, of a real date and time."""
+    if not isinstance(value, str) or not _INSTANT.fullmatch(value):
+        return False
+    try:
+        datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ')
+    except ValueError:
+        return False
+    return True
+
+
+def _identity(link: dict[str, Any]) -> tuple:
+    """A link's identity among a record's links: link type, languages, context and, with validity dates, its start
+    (ADR 0077 section 4.1: versions of one link replace each other in time). No start is None."""
+    hreflang = link.get('hreflang') or []
+    context = link.get('context') or []
+    return (link.get('linktype', ''), sorted(hreflang if isinstance(hreflang, list) else [hreflang]),
+            sorted(context if isinstance(context, list) else [context]), link.get('validFrom') or None)
+
+
+def validity_problem(links: Any) -> str | None:
+    """Why a record's links cannot be stored with their validity dates, or None (ADR 0077 sections 2.2, 2.3 and 4.2):
+    each date an instant in the form YYYY-MM-DDTHH:MM:SSZ (null: none), the start before the end, and no two links of
+    the same type, languages and context current at the same moment."""
+    if not isinstance(links, list):
+        return None
+    for i, link in enumerate(links):
+        if not isinstance(link, dict):
+            continue
+        for field in VALIDITY_FIELDS:
+            if link.get(field) is not None and not _instant(link[field]):
+                return f"links[{i}].{field} must be an instant in UTC written YYYY-MM-DDTHH:MM:SSZ"
+        if link.get('validFrom') and link.get('validUntil') and link['validFrom'] >= link['validUntil']:
+            return f"links[{i}].validFrom must be before its validUntil"
+    for i, first in enumerate(links):
+        for j in range(i + 1, len(links)):
+            second = links[j]
+            if not isinstance(first, dict) or not isinstance(second, dict) or _identity(first)[:3] != _identity(second)[:3]:
+                continue
+            # [start, end) of each, an open side as far as it goes: they overlap when each starts before the other ends
+            if (not first.get('validFrom') or not second.get('validUntil') or first['validFrom'] < second['validUntil']) \
+                    and (not second.get('validFrom') or not first.get('validUntil')
+                         or second['validFrom'] < first['validUntil']):
+                if not any(link.get(f) for link in (first, second) for f in VALIDITY_FIELDS):
+                    continue        # two undated links of one identity: the merge's business, as before ADR 0077
+                return (f"links[{i}] and links[{j}] have the same linktype, hreflang and context and their validity "
+                        "periods overlap")
+    return None
+
+
+# A record switched off and a recall (Documentation/adr/0078-records-switched-off-and-recalls.md): attributes of a
+# record, kept beside its qualifiers; absent, the record is on and not recalled, as every record was before
+STATE_FIELDS = ('switchedOff', 'recall')
+RECALL_TYPE = 'gs1:recallstatus'            # the notice's link type, compared in lower case
+_UNIT_AIS = {'21', '235'}
+
+
+def state_problem(entry: dict[str, Any]) -> str | None:
+    """Why a record's switchedOff or recall cannot be stored, or None (ADR 0078 sections 2.1, 4.1 and 4.2): switchedOff
+    an instant in the stored form; recall {"since": an instant}, kept on the key's own record (a product) or on a
+    record naming a batch (AI 10) and no serial number, which holds a link of gs1:recallStatus without an end - its
+    notice. null for either means none."""
+    off = entry.get('switchedOff')
+    if off is not None and not _instant(off):
+        return "switchedOff must be an instant in UTC written YYYY-MM-DDTHH:MM:SSZ"
+    recall = entry.get('recall')
+    if recall is None:
+        return None
+    if not isinstance(recall, dict) or set(recall) != {'since'} or not _instant(recall.get('since')):
+        return 'recall must be {"since": an instant in UTC written YYYY-MM-DDTHH:MM:SSZ}'
+    ais = {ai for pair in entry.get('qualifiers') or [] if isinstance(pair, dict) for ai in pair}
+    if ais and ('10' not in ais or ais & _UNIT_AIS):
+        return ("recall is kept on the key's own record (a product) or on a record naming a batch (AI 10) and no "
+                "serial number")
+    if not any(isinstance(link, dict) and str(link.get('linktype', '')).lower() == RECALL_TYPE
+               and not link.get('validUntil') for link in entry.get('links') or []):
+        return "recall needs a link of gs1:recallStatus without validUntil: the recall's notice"
+    return None
+
+
 def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, Any]:
     try:
         # First we must check if this a v2 or v3 document, and convert it to v3 if it's v2
@@ -454,6 +547,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             return {"response_status": 400, "error": "Invalid data format: " + str(data_entry_format)}
 
         default_linktype = data_entry_format['defaultLinktype']
+        problem = validity_problem(data_entry_format.get('links')) or state_problem(data_entry_format)
+        if problem:
+            return {"response_status": 400, "error": problem}
 
         doc_id = convert_path_to_document_id( data_entry_format["anchor"])
 
@@ -472,6 +568,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             data["qualifiers"] = data_entry_format["qualifiers"]
         if data_entry_format.get("informativeQualifiers"):
             data["informativeQualifiers"] = data_entry_format["informativeQualifiers"]
+        for field in STATE_FIELDS:              # ADR 0078: kept only when given (null removes it)
+            if data_entry_format.get(field):
+                data[field] = data_entry_format[field]
 
         # Now we construct the linkset object
         linkset_obj = {}
@@ -493,6 +592,10 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             # It is stored only when switched off; when absent the query string is passed on (section 2.12 default).
             if link.get("fwqs") is False:
                 linkset_entry["fwqs"] = False
+            # the validity dates (ADR 0077), kept only when given: a link without them is current always
+            for field in VALIDITY_FIELDS:
+                if link.get(field):
+                    linkset_entry[field] = link[field]
 
             linkset_obj[linktype].append(linkset_entry)
 
@@ -510,8 +613,11 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
                         "title": link['title']
                     }
 
-        if 'defaultLink' not in linkset_obj:
-            # The official code went on to a KeyError, which create_document() returned without a status
+        if 'defaultLink' not in linkset_obj and (not data_entry_format.get('qualifiers') or not linkset_obj):
+            # The official code went on to a KeyError, which create_document() returned without a status. A record with
+            # qualifiers and other links may go without one (a batch's record made for its recall, ADR 0078 section
+            # 4.6): a plain scan then walks up to a less specific level, as for a record whose default link has ended
+            # (ADR 0077 section 5)
             return {"response_status": 400, "error": f"No link of the default link type {default_linktype}"}
 
         # finally we re-arrange 'defaultLink' to be the first element in the list and
@@ -519,8 +625,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
         rearranged_linkset_obj = {
             "anchor": data_entry_format["anchor"],
             "itemDescription": data_entry_format["itemDescription"],
-            'https://gs1.org/voc/defaultLink': linkset_obj['defaultLink']
         }
+        if 'defaultLink' in linkset_obj:
+            rearranged_linkset_obj['https://gs1.org/voc/defaultLink'] = linkset_obj['defaultLink']
         if 'defaultLinkMulti' in linkset_obj:
             rearranged_linkset_obj['defaultLinkMulti'] = linkset_obj['defaultLinkMulti']
 
@@ -833,7 +940,8 @@ def read_summary(include_links: bool = False) -> dict[str, Any]:
     One line per entry (anchor + qualifier set) of every document: anchor, qualifiers, item
     description, default link type and number of links (and the links themselves when
     include_links is set). Lets a client list, search or export all records with a single request
-    instead of reading every document.
+    instead of reading every document. A record with dated links has "dates": [[validFrom, validUntil], ...], one pair
+    per dated link (null for an open side), so that the portal's list can say which end soon (ADR 0077 section 7).
     """
     try:
         result = data_entry_db.read_all_documents()
@@ -853,6 +961,13 @@ def read_summary(include_links: bool = False) -> dict[str, Any]:
                     line['qualifiers'] = entry['qualifiers']
                 if entry.get('informativeQualifiers'):
                     line['informativeQualifiers'] = entry['informativeQualifiers']
+                for field in STATE_FIELDS:      # ADR 0078: the records list's filters and the overview
+                    if entry.get(field):
+                        line[field] = entry[field]
+                dates = [[link.get('validFrom'), link.get('validUntil')] for link in entry.get('links') or []
+                         if link.get('validFrom') or link.get('validUntil')]
+                if dates:
+                    line['dates'] = dates
                 if include_links:
                     line['links'] = entry.get('links') or []
                 summary.append(line)
@@ -882,17 +997,12 @@ def read_index() -> dict[str, Any]:
 def _find_matching_link(existing_links: list[dict[str, Any]], new_link: dict[str, Any]) -> int | None:
     """
     Find the index of an existing link that matches new_link by the
-    uniqueness key (linktype, hreflang, context).
+    uniqueness key (linktype, hreflang, context) and, since ADR 0077, its validFrom (none matches none).
     Returns the index or None.
     """
-    new_linktype = new_link.get('linktype', '')
-    new_hreflang = sorted(new_link.get('hreflang', []))
-    new_context = sorted(new_link.get('context', []))
-
+    wanted = _identity(new_link)
     for i, existing in enumerate(existing_links):
-        if (existing.get('linktype', '') == new_linktype and
-                sorted(existing.get('hreflang', [])) == new_hreflang and
-                sorted(existing.get('context', [])) == new_context):
+        if _identity(existing) == wanted:
             return i
 
     return None
@@ -901,7 +1011,8 @@ def _find_matching_link(existing_links: list[dict[str, Any]], new_link: dict[str
 def _merged_entry(db_doc: dict[str, Any], existing_entry: dict[str, Any], new_entry: dict[str, Any]) -> dict[str, Any]:
     """
     A stored record (one data entry of db_doc) with the links of new_entry, a data entry of the same qualifiers,
-    merged as update_document merges them: by (linktype, hreflang, context), matching links updated, others added.
+    merged as update_document merges them: by (linktype, hreflang, context, validFrom), matching links updated, others
+    added.
     The item description is new_entry's; the key's default link type stays db_doc's.
     """
     existing_v3 = _convert_mongo_linkset_to_v3({**db_doc, 'data': [existing_entry]})[0]
@@ -913,7 +1024,13 @@ def _merged_entry(db_doc: dict[str, Any], existing_entry: dict[str, Any], new_en
         else:
             existing_v3['links'].append(new_link)
     existing_v3['itemDescription'] = new_v3['itemDescription'] or existing_v3['itemDescription']
-    return _author_db_linkset_document(existing_v3)['data']['data'][0]
+    for field in STATE_FIELDS:          # given, it replaces the stored one; not given, the stored one stays (ADR 0078)
+        if new_v3.get(field):
+            existing_v3[field] = new_v3[field]
+    authored = _author_db_linkset_document(existing_v3)
+    if authored['response_status'] != 200:
+        raise _Refused(authored, authored['response_status'])
+    return authored['data']['data'][0]
 
 
 def _matched_record_index(v3_list: list[dict[str, Any]], qualifiers: list[dict[str, str]]) -> int | None:
@@ -934,7 +1051,8 @@ def _record_not_found(document_id: str, qualifiers: list[dict[str, str]]) -> dic
 
 def remove_links_problem(data: dict[str, Any]) -> str | None:
     """Why a PUT's 'removeLinks' (ADR 0059) cannot be taken, or None: a list of links named by linktype (a string),
-    hreflang and context (lists of strings, optional), none of them also among the 'links' the PUT sends."""
+    hreflang and context (lists of strings, optional) and validFrom (optional, ADR 0077; its kind is the body's check),
+    none of them also among the 'links' the PUT sends."""
     if 'removeLinks' not in data:
         return None
     named = data['removeLinks']
@@ -944,7 +1062,7 @@ def remove_links_problem(data: dict[str, Any]) -> str | None:
                     for field in ('hreflang', 'context'))
             for link in named):
         return ("'removeLinks' is a list of the links to remove, each named by its 'linktype' and, when it has "
-                "them, its 'hreflang' and 'context' lists")
+                "them, its 'hreflang' and 'context' lists and its 'validFrom'")
     sent = data.get('links') if isinstance(data.get('links'), list) else []
     if any(isinstance(link, dict) and _find_matching_link(sent, link) is not None for link in named):
         return "A link cannot be both sent in 'links' and named in 'removeLinks'"
@@ -957,7 +1075,7 @@ def update_document(document_id: str, data: dict[str, Any],
     Idempotent update of an existing document.
     - Returns 404 if the document does not exist, or has no record with the payload's qualifiers.
     - Preserves fields not present in the payload.
-    - Merges links: matches by (linktype, hreflang, context).
+    - Merges links: matches by (linktype, hreflang, context, validFrom; ADR 0077).
       Matching links are updated; unmatched links are added.
     - Removes, in the same write, the links named in 'removeLinks' (ADR 0059; matched the same way, one not found
       ignored), so a save that adds and removes links is never half applied; the answer counts them
@@ -994,7 +1112,7 @@ def update_document(document_id: str, data: dict[str, Any],
             raise _Refused({"response_status": 400, "error": problem}, 400)
 
         # 4. Merge top-level scalar fields (preserve if absent from payload)
-        for field in ['itemDescription', 'defaultLinktype', 'informativeQualifiers']:
+        for field in ['itemDescription', 'defaultLinktype', 'informativeQualifiers', *STATE_FIELDS]:
             if field in data:
                 matched_v3[field] = data[field]
         problem = registration_problem(matched_v3) or value_problem(matched_v3)
@@ -1061,7 +1179,7 @@ def delete_links(document_id: str, data: dict[str, Any],
                  precondition: Precondition | None = None) -> tuple[dict[str, Any], int]:
     """
     Remove specific links from an existing document.
-    Links are matched by the uniqueness key (linktype, hreflang, context).
+    Links are matched by the uniqueness key (linktype, hreflang, context, validFrom; ADR 0077).
     Returns 404 if the document does not exist, or has no record with the payload's qualifiers.
     Returns 404 if none of the requested links were found in the document.
     With preconditions (ADR 0058), 412 when the record is not the one they name; the answer gives its new revision.

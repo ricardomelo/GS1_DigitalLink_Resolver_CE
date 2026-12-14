@@ -36,15 +36,17 @@ advice: the licences themselves decide, and an operator with doubts asks its own
 | GS1 Barcode Syntax Engine (`gs1-syntax-engine`, built in the images) | parsing and checking GS1 element strings and Digital Link URIs; its Syntax Dictionary gives `portal/gs1_dictionary.json` | Apache 2.0, © GS1 AISBL |
 | GS1 Digital Link toolkit (`GS1DigitalLinkToolkit.js`, from the official project) | the resolver's compression and decompression | Apache 2.0, © GS1 AISBL |
 | EPC Tag Data Translation artefacts (`web_server/src/tdt`, from the official project) | decoding and encoding EPCs | Apache 2.0 with the official project; the standard itself is GS1's |
-| GS1 Web Vocabulary (link types, read from `github.com/gs1/WebVoc` into `portal/gs1_link_types.json`) | the link types and their names | Apache 2.0, © GS1 AISBL |
+| GS1 Web Vocabulary (link types, read from `github.com/gs1/WebVoc` into `portal/gs1_link_types.json`; its classes and properties, from `ref.gs1.org/voc` into `dev-tests/resolver/gs1voc-terms.json`) | the link types and their names; the terms of the item's page's structured data and their check (ADR 0080) | Apache 2.0, © GS1 AISBL |
 | Python 3.12 (`python:3.12-slim-bookworm` images, Debian) | the portal, the resolver, the data entry API | PSF; Debian's packages under their own free licences |
 | Node.js 24 (in the resolver's image) | running the Digital Link toolkit | MIT |
 | MongoDB Community Server 7 (`mongo:7-jammy`) | the database | Server Side Public License v1 — see below |
+| PostgreSQL 17 (`postgres:17-bookworm`, optional: `docker-compose.postgres.yml`) | the records, when an operator keeps them there (ADR 0083) | PostgreSQL Licence (BSD-like) |
 | nginx (`nginx:1.30-alpine`, and the host's) | the proxy | BSD-2-Clause |
 | Certbot and Let's Encrypt (on the host, optional) | certificates | Certbot: Apache 2.0; Let's Encrypt: its Subscriber Agreement |
 | Flask, Werkzeug, flask-restx, Flask-Cors, Flask-PyMongo, python-dotenv | web applications | BSD (3- or 2-clause), Flask-Cors MIT |
 | gunicorn | application server | MIT |
 | pymongo, requests, bcrypt, maxminddb, tzdata | database, HTTP, passwords, GeoIP file, time zones | Apache 2.0 |
+| psycopg, psycopg-pool (with `psycopg-binary`, which bundles libpq) | the records in PostgreSQL, in the resolver and the data entry API | LGPL-3.0: used as unmodified libraries, installed from PyPI; libpq under the PostgreSQL Licence |
 | segno | QR codes | BSD-3-Clause |
 | zint-bindings and libzint | Data Matrix and GS1 DataMatrix | Apache 2.0 (bindings), BSD-3-Clause (libzint) |
 | fonttools, openpyxl, PyJWT | fonts in SVG labels, spreadsheets, single sign-on tokens | MIT |

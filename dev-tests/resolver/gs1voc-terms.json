@@ -1,0 +1,5340 @@
+{
+ "classes": {
+  "gs1:AdditionalProductClassificationDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:AdditiveDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:AllergenDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:AuthenticityDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:AwardPrizeDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Beverage": {
+   "subClassOf": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ]
+  },
+  "gs1:Brand": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:CertificationDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Clothing": {
+   "subClassOf": [
+    "gs1:WearableProduct"
+   ]
+  },
+  "gs1:ColourCodeDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:CompulsoryAdditionalInformation": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:ContactPoint": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Country": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:DietTypeCodeDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Discount": {
+   "subClassOf": []
+  },
+  "gs1:FoodAndBeveragePreparationInformation": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:FoodBeverageTobaccoIngredientDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:FoodBeverageTobaccoProduct": {
+   "subClassOf": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:Footwear": {
+   "subClassOf": [
+    "gs1:WearableProduct"
+   ]
+  },
+  "gs1:FruitsVegetables": {
+   "subClassOf": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ]
+  },
+  "gs1:GeoCoordinates": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:GeoShape": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:LocationID_Details": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:LocationStatusHistory": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:MeatPoultry": {
+   "subClassOf": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ]
+  },
+  "gs1:Message": {
+   "subClassOf": []
+  },
+  "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes": {
+   "subClassOf": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ]
+  },
+  "gs1:NutritionMeasurementType": {
+   "subClassOf": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:Offer": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:OrganicClaimDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Organization": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:OrganizationClassificationDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:OrganizationID_Details": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:OrganizationStatusHistory": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:PackagingDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:PackagingMaterialDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Place": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:PostalAddress": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:PriceSpecification": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Product": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:ProductYieldDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:QuantitativeValue": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:ReferencedFileDetails": {
+   "subClassOf": [
+    "owl:Thing",
+    "schema:MediaObject"
+   ]
+  },
+  "gs1:RegulatoryIdentifier": {
+   "subClassOf": []
+  },
+  "gs1:RegulatoryInformation": {
+   "subClassOf": []
+  },
+  "gs1:RegulatoryNotification": {
+   "subClassOf": [
+    "gs1:Message"
+   ]
+  },
+  "gs1:ReturnablePackageDepositDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Seafood": {
+   "subClassOf": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ]
+  },
+  "gs1:SizeCodeDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:SizeDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:TargetMarketDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:TextileMaterialDetails": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:Transaction": {
+   "subClassOf": []
+  },
+  "gs1:TypeCode": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:WarrantyPromise": {
+   "subClassOf": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:WearableProduct": {
+   "subClassOf": [
+    "gs1:Product"
+   ]
+  }
+ },
+ "modified": "2026-11-23",
+ "properties": {
+  "gs1:acceptedPaymentMethod": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PaymentMethod"
+   ]
+  },
+  "gs1:activityIdeas": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:additionalLocationID": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LocationID_Details"
+   ]
+  },
+  "gs1:additionalOrganizationID": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationID_Details"
+   ]
+  },
+  "gs1:additionalOrganizationIdentificationTypeValue": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:additionalProductClassification": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AdditionalProductClassificationDetails"
+   ]
+  },
+  "gs1:additionalProductClassificationCode": {
+   "domain": [
+    "gs1:AdditionalProductClassificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:additionalProductClassificationCodeDescription": {
+   "domain": [
+    "gs1:AdditionalProductClassificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:additionalProductClassificationValue": {
+   "domain": [
+    "gs1:AdditionalProductClassificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:additionalProductDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:additive": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AdditiveDetails"
+   ]
+  },
+  "gs1:additiveLevelOfContainment": {
+   "domain": [
+    "gs1:AdditiveDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LevelOfContainmentCode"
+   ]
+  },
+  "gs1:additiveName": {
+   "domain": [
+    "gs1:AdditiveDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:address": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PostalAddress"
+   ]
+  },
+  "gs1:addressCountry": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:addressLocality": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:addressRegion": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:addressSuburb": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:affiliatedTo": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:afterHoursContact": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ContactPoint"
+   ]
+  },
+  "gs1:alcoholicBeverageSubregion": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:allergenInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:allergenLevelOfContainmentCode": {
+   "domain": [
+    "gs1:AllergenDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LevelOfContainmentCode"
+   ]
+  },
+  "gs1:allergenSpecificationAgency": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:allergenSpecificationName": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:allergenStatement": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:allergenType": {
+   "domain": [
+    "gs1:AllergenDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AllergenTypeCode"
+   ]
+  },
+  "gs1:anatomicalForm": {
+   "domain": [
+    "gs1:MeatPoultry"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AnatomicalFormCode"
+   ]
+  },
+  "gs1:appDownload": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:applicableProducts": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:applicableTo": {
+   "domain": [
+    "gs1:linkType"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:AI"
+   ]
+  },
+  "gs1:applicableTransactions": {
+   "domain": [
+    "gs1:RegulatoryInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Transaction"
+   ]
+  },
+  "gs1:audioFile": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:authenticity": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AuthenticityDetails"
+   ]
+  },
+  "gs1:authenticitySecurityFeatureInstructions": {
+   "domain": [
+    "gs1:AuthenticityDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:authenticitySecurityFeatureInstructionsURL": {
+   "domain": [
+    "gs1:AuthenticityDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:authenticitySecurityFeatureRegularExpression": {
+   "domain": [
+    "gs1:AuthenticityDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:authenticitySecurityFeatureType": {
+   "domain": [
+    "gs1:AuthenticityDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SecurityMarking"
+   ]
+  },
+  "gs1:authenticitySecurityFeatureValue": {
+   "domain": [
+    "gs1:AuthenticityDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:availabilityEnds": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:availabilityStarts": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:availableAtOrFrom": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:availableLanguage": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:awardPrize": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AwardPrizeDetails"
+   ]
+  },
+  "gs1:awardPrizeCode": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:awardPrizeCountryCode": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:awardPrizeDescription": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:awardPrizeJury": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:awardPrizeName": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:awardPrizeYear": {
+   "domain": [
+    "gs1:AwardPrizeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:gYear"
+   ]
+  },
+  "gs1:backgroundInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:baseLocation": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:bestBeforeDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:beverageVintage": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:biotinPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:bonelessClaim": {
+   "domain": [
+    "gs1:MeatPoultry"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:brand": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Brand"
+   ]
+  },
+  "gs1:brandHomepageClinical": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:brandHomepagePatient": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:brandName": {
+   "domain": [
+    "gs1:Brand"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:brandOwner": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:businessEntity": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:BusinessEntityType"
+   ]
+  },
+  "gs1:calciumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:carbohydratesPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:careersInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:catchZone": {
+   "domain": [
+    "gs1:Seafood"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:certification": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place",
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:CertificationDetails"
+   ]
+  },
+  "gs1:certificationAgency": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:certificationAgencyURL": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:certificationAuditDate": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:certificationEndDate": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:certificationIdentification": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:certificationInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:certificationStandard": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:certificationStartDate": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:certificationStatement": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:certificationStatus": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:CertificationStatus"
+   ]
+  },
+  "gs1:certificationSubject": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:certificationType": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:certificationURI": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:certificationValue": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:cheeseFirmness": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:CheeseFirmnessCode"
+   ]
+  },
+  "gs1:cheeseMaturationPeriodDescription": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:chloridePerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:cholesterolPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:chromiumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:circle": {
+   "domain": [
+    "gs1:GeoShape"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:clothingCut": {
+   "domain": [
+    "gs1:Clothing"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:collarType": {
+   "domain": [
+    "gs1:Clothing"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:colourCode": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ColourCodeDetails"
+   ]
+  },
+  "gs1:colourCodeList": {
+   "domain": [
+    "gs1:ColourCodeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ColourCodeListCode"
+   ]
+  },
+  "gs1:colourCodeValue": {
+   "domain": [
+    "gs1:ColourCodeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:colourDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:companyFilingURL": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:compulsoryAdditionalInformation": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:CompulsoryAdditionalInformation"
+   ]
+  },
+  "gs1:compulsoryAdditionalLabelInformation": {
+   "domain": [
+    "gs1:CompulsoryAdditionalInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:compulsoryAdditionalLabelInformationType": {
+   "domain": [
+    "gs1:CompulsoryAdditionalInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:CompulsoryAdditionalLabelInformationTypeCode"
+   ]
+  },
+  "gs1:consumerFirstAvailabilityDateTime": {
+   "domain": [
+    "gs1:TargetMarketDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:consumerHandlingStorage": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:consumerHandlingStorageInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:consumerLifestage": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ConsumerLifestageCode"
+   ]
+  },
+  "gs1:consumerPackageDisclaimer": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:consumerProductVariant": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:consumerRecyclingInstructions": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:consumerSafetyInformation": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:consumerSalesCondition": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ConsumerSalesConditionsCode"
+   ]
+  },
+  "gs1:consumerStorageInstructions": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:consumerUsageInstructions": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:contactPoint": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ContactPoint"
+   ]
+  },
+  "gs1:contactRoleCode": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ContactRoleType"
+   ]
+  },
+  "gs1:contactTitle": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:contactType": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:containedInPlace": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:containsPlace": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:convenienceLevelPercent": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:coordinateReferenceSystem": {
+   "domain": [
+    "gs1:GeoCoordinates"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:copperPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:countryCode": {
+   "domain": [
+    "gs1:Country"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:countryOfAssembly": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:countryOfLastProcessing": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:countryOfOrigin": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:countryOfOriginStatement": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:countrySubdivisionCode": {
+   "domain": [
+    "gs1:Country"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:countyCode": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:crossStreet": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:csrAffiliation": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:customerSupportCentre": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:dailyValueIntakePercent": {
+   "domain": [
+    "gs1:NutritionMeasurementType"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:defaultLink": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:defaultLinkMulti": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:department": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:dependentProprietaryProduct": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:descriptiveSize": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:dietCode": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:DietTypeCodeDetails"
+   ]
+  },
+  "gs1:dietType": {
+   "domain": [
+    "gs1:DietTypeCodeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:DietTypeCode"
+   ]
+  },
+  "gs1:dietTypeDescription": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:dietTypeSubcode": {
+   "domain": [
+    "gs1:DietTypeCodeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:digitalAddress": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:digitalLocationName": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:discountRepeatsPerMultipleMinimum": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:discountType": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:DiscountTypeCode"
+   ]
+  },
+  "gs1:dpp": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:drainedWeight": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:dueDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:durationOfWarranty": {
+   "domain": [
+    "gs1:WarrantyPromise"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:dutyFeeTaxAmount": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:dutyFeeTaxDescription": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:dutyFeeTaxRate": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:eifu": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:elevation": {
+   "domain": [
+    "gs1:GeoCoordinates"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:eligibleQuantity": {
+   "domain": [
+    "gs1:Offer",
+    "gs1:PriceSpecification"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:eligibleQuantityMaximum": {
+   "domain": [
+    "gs1:Offer",
+    "gs1:PriceSpecification"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:eligibleQuantityMinimum": {
+   "domain": [
+    "gs1:Offer",
+    "gs1:PriceSpecification"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:eligibleTradeChannel": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:TradeChannelCode"
+   ]
+  },
+  "gs1:email": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:energyFromFatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:energyPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:epcis": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:epcisRepository": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:epil": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:equivalentProduct": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:eventsInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:exactDiscountAmount": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:exactDiscountPercentage": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:exclusionDescription": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:expirationDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:expirationDateTime": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:faqs": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:fatInMilkContent": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:fatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:fatpercentageInDryMatter": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:faxNumber": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:fibrePerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:fileLanguageCode": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:filePixelHeight": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:filePixelWidth": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:firstFreezeDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:fishType": {
+   "domain": [
+    "gs1:Seafood"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:fluoridePerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:folicAcidPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:foodBeverageRefrigerationClaim": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FoodBeverageRefrigerationClaimCode"
+   ]
+  },
+  "gs1:foodBeverageTargetUse": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FoodBeverageTargetUseCode"
+   ]
+  },
+  "gs1:footwearFasteningType": {
+   "domain": [
+    "gs1:Footwear"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FootwearFasteningTypeCode"
+   ]
+  },
+  "gs1:footwearUpperType": {
+   "domain": [
+    "gs1:Footwear"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:UpperTypeCode"
+   ]
+  },
+  "gs1:franchiseeOf": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:franchisorOf": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:freshOrSeawaterFarmed": {
+   "domain": [
+    "gs1:Seafood"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FreshOrSeawaterFarmedCode"
+   ]
+  },
+  "gs1:functionalName": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:geneticallyModifiedDeclaration": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LevelOfContainmentCode"
+   ]
+  },
+  "gs1:geo": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:GeoCoordinates",
+    "gs1:GeoShape"
+   ]
+  },
+  "gs1:glnType": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:GLN_TypeCode"
+   ]
+  },
+  "gs1:globalLocationNumber": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:gpcCategoryCode": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:gpcCategoryDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:grossArea": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:grossVolume": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:grossWeight": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:growingMethod": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:GrowingMethodCode"
+   ]
+  },
+  "gs1:gtin": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:handledBy": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:harvestDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:harvestDateEnd": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:harvestDateStart": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:hasAllergen": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:AllergenDetails"
+   ]
+  },
+  "gs1:hasBatchLotNumber": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:hasPrimaryLocation": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:hasRetailers": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:hasReturnablePackageDeposit": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReturnablePackageDepositDetails"
+   ]
+  },
+  "gs1:hasSerialNumber": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:hasThirdPartyControlledSerialNumber": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:healthClaimDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:homepage": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:image": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:inPackageDepth": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:inPackageDiameter": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:inPackageHeight": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:inPackageWidth": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:includedAccessories": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:ingredient": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FoodBeverageTobaccoIngredientDetails"
+   ]
+  },
+  "gs1:ingredientContentPercentage": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoIngredientDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:ingredientName": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoIngredientDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:ingredientOfConcern": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:ingredientSequence": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoIngredientDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:ingredientStatement": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:ingredientsInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:initialCertificationDate": {
+   "domain": [
+    "gs1:CertificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:instructions": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:instructionsForUse": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:iodinePerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:ironPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:irradiatedCode": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isCarbonated": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isDecaffeinated": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isFromConcentrate": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isHomogenised": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isInstant": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isMaternity": {
+   "domain": [
+    "gs1:Clothing"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isOnlyAvailableThroughRetailer": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isOnlyWithMailingListSignup": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isOnlyWithPaymentCard": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:PaymentMethod"
+   ]
+  },
+  "gs1:isOnlyWithRetailerLoyaltyCard": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isOnlyWithRetailerPaymentCard": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isPatterned": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isPittedStoned": {
+   "domain": [
+    "gs1:FruitsVegetables"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isProductRecalled": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isPromoterExclusiveOffer": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:isRindEdible": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isSeedless": {
+   "domain": [
+    "gs1:FruitsVegetables"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isShelledPeeled": {
+   "domain": [
+    "gs1:FruitsVegetables"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isSliced": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isThermal": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isVintage": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isWashedReadyToEat": {
+   "domain": [
+    "gs1:FruitsVegetables"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isWaterproof": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:isWearableItemDisposable": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:itemOffered": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:juiceContentPercent": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:jws": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:latitude": {
+   "domain": [
+    "gs1:GeoCoordinates"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:leasedFrom": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:leasedTo": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:leaveReview": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:lesseeOf": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:lessorFor": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:line": {
+   "domain": [
+    "gs1:GeoShape"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:linkType": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:location": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:locationDescription": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:locationFinalClosureDate": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:locationGLN": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:locationHistory": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LocationStatusHistory"
+   ]
+  },
+  "gs1:locationID": {
+   "domain": [
+    "gs1:LocationID_Details"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:locationID_Qualifier": {
+   "domain": [
+    "gs1:LocationID_Details"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:locationID_Type": {
+   "domain": [
+    "gs1:LocationID_Details"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LocationID_Type"
+   ]
+  },
+  "gs1:locationID_URI": {
+   "domain": [
+    "gs1:LocationID_Details"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:locationInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:locationOpeningDate": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:locationRole": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:LocationRoleType"
+   ]
+  },
+  "gs1:locationStatus": {
+   "domain": [
+    "gs1:LocationStatusHistory"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:StatusType"
+   ]
+  },
+  "gs1:logisticsInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:longitude": {
+   "domain": [
+    "gs1:GeoCoordinates"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:loyaltyProgram": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:magnesiumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:makesOffer": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Offer"
+   ]
+  },
+  "gs1:managedBy": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:managedFor": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:manages": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization",
+    "gs1:Place"
+   ]
+  },
+  "gs1:manganesePerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:manufacturer": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:manufacturerPreparationCode": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PreparationTypeCode"
+   ]
+  },
+  "gs1:manufacturersWarranty": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:WarrantyPromise"
+   ]
+  },
+  "gs1:manufacturingPlant": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:massPerUnitArea": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:masterData": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:masterDataAvailableFor": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "owl:Thing"
+   ]
+  },
+  "gs1:maturationMethod": {
+   "domain": [
+    "gs1:FruitsVegetables"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:MaturationMethodCode"
+   ]
+  },
+  "gs1:maxPrice": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:maximumDiscountAmount": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:maximumDiscountPercentage": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:maximumOptimumConsumptionTemperature": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:maximumQualifyingItems": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:maximumQualifyingSpend": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:meatPoultryType": {
+   "domain": [
+    "gs1:MeatPoultry"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:menuInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:messageRecipient": {
+   "domain": [
+    "gs1:Message"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:messageSender": {
+   "domain": [
+    "gs1:Message"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:minPrice": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:minimumDiscountAmount": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:minimumDiscountPercentage": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:minimumFishContent": {
+   "domain": [
+    "gs1:Seafood"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:minimumMeatPoultryContent": {
+   "domain": [
+    "gs1:MeatPoultry"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:minimumOptimumConsumptionTemperature": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:minimumQualifyingItems": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:minimumQualifyingSpend": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:molybdenumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:monounsaturatedFatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:netArea": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:netContent": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:netWeight": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:niacinPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:numberOfServingsPerPackage": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:numberOfServingsPerPackageMeasurementPrecision": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:MeasurementPrecisionCode"
+   ]
+  },
+  "gs1:numberOfServingsRangeDescription": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:nutrientBasisQuantity": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:nutrientBasisQuantityType": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutrientBasisQuantityCode"
+   ]
+  },
+  "gs1:nutrientMeasurementPrecision": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:MeasurementPrecisionCode"
+   ]
+  },
+  "gs1:nutritionalClaim": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionalClaimTypeCode"
+   ]
+  },
+  "gs1:nutritionalClaimStatement": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:nutritionalInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:occupiedBy": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:occupies": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:offerDescription": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:offerDiscount": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Discount"
+   ]
+  },
+  "gs1:offerRedemptionType": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:OfferRedemptionTypeCode"
+   ]
+  },
+  "gs1:offerRedemptionURL": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:offerRestrictionDescription": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:openingHoursInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:organicClaim": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganicClaimDetails"
+   ]
+  },
+  "gs1:organicClaimAgency": {
+   "domain": [
+    "gs1:OrganicClaimDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganicClaimAgencyCode"
+   ]
+  },
+  "gs1:organicPercentClaim": {
+   "domain": [
+    "gs1:OrganicClaimDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:organizationClassification": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationClassificationDetails"
+   ]
+  },
+  "gs1:organizationClassificationID": {
+   "domain": [
+    "gs1:OrganizationClassificationDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:organizationClassificationType": {
+   "domain": [
+    "gs1:OrganizationClassificationDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationClassificationType"
+   ]
+  },
+  "gs1:organizationFormationDate": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:organizationHistory": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationStatusHistory"
+   ]
+  },
+  "gs1:organizationID": {
+   "domain": [
+    "gs1:OrganizationID_Details"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:organizationID_Qualifier": {
+   "domain": [
+    "gs1:OrganizationID_Details"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:organizationID_Type": {
+   "domain": [
+    "gs1:OrganizationID_Details"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationID_Type"
+   ]
+  },
+  "gs1:organizationID_URI": {
+   "domain": [
+    "gs1:OrganizationID_Details"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:organizationLegalName": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:organizationName": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:organizationRole": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:OrganizationRoleType"
+   ]
+  },
+  "gs1:organizationStatus": {
+   "domain": [
+    "gs1:OrganizationStatusHistory"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:StatusType"
+   ]
+  },
+  "gs1:organizationTerminationDate": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:organizationTradingName": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:originalCodeValue": {
+   "domain": [
+    "gs1:TypeCode"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:outOfPackageDepth": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:outOfPackageDiameter": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:outOfPackageHeight": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:outOfPackageWidth": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:ownedBy": {
+   "domain": [
+    "gs1:Organization",
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:owns": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization",
+    "gs1:Place"
+   ]
+  },
+  "gs1:packaging": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingDetails"
+   ]
+  },
+  "gs1:packagingDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:packagingFeature": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingFeatureCode"
+   ]
+  },
+  "gs1:packagingFunction": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingFunctionCode"
+   ]
+  },
+  "gs1:packagingInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:packagingMarkedDietAllergenType": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingMarkedDietAllergenCode"
+   ]
+  },
+  "gs1:packagingMarkedFreeFrom": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingMarkedFreeFromCode"
+   ]
+  },
+  "gs1:packagingMarkedLabelAccreditation": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingMarkedLabelAccreditationCode"
+   ]
+  },
+  "gs1:packagingMaterial": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingMaterialDetails"
+   ]
+  },
+  "gs1:packagingMaterialCompositionQuantity": {
+   "domain": [
+    "gs1:PackagingMaterialDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:packagingMaterialThickness": {
+   "domain": [
+    "gs1:PackagingMaterialDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:packagingMaterialType": {
+   "domain": [
+    "gs1:PackagingMaterialDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingMaterialTypeCode"
+   ]
+  },
+  "gs1:packagingRecyclingProcessType": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingRecyclingProcessTypeCode"
+   ]
+  },
+  "gs1:packagingRecyclingScheme": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingRecyclingSchemeCode"
+   ]
+  },
+  "gs1:packagingShape": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PackagingShapeCode"
+   ]
+  },
+  "gs1:packagingType": {
+   "domain": [
+    "gs1:PackagingDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:pantothenicAcidPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:parentOrganization": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:partyGLN": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:paymentLink": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:paymentTerms": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:percentageOfAlcoholByVolume": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:phosphorusPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:physicalLocationName": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:pip": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:polygon": {
+   "domain": [
+    "gs1:GeoShape"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:polyolsPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:polyunsaturatedFatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:postOfficeBoxNumber": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:postalCode": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:postalName": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:potassiumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:preparationCode": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PreparationTypeCode"
+   ]
+  },
+  "gs1:preparationConsumptionPrecautions": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:preparationInformation": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ]
+  },
+  "gs1:preparationInstructions": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:preservationTechnique": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PreservationTechniqueCode"
+   ]
+  },
+  "gs1:price": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:priceCurrency": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:priceSpecification": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:primaryAlternateProduct": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:primaryLocationOf": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:productDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productFeatureBenefit": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productFormDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productID": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:productMarketingMessage": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productName": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productRange": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productSustainabilityInfo": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:productYield": {
+   "domain": [
+    "gs1:ProductYieldDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:productYieldType": {
+   "domain": [
+    "gs1:ProductYieldDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ProductYieldTypeCode"
+   ]
+  },
+  "gs1:productYieldVariationPercentage": {
+   "domain": [
+    "gs1:ProductYieldDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:productionDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:productionDateTime": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:productionVariantDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:productionVariantEffectiveDateTime": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:promotion": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:proteinPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:provenanceStatement": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:purchaseSuppliesOrAccessories": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:qualifyingBrandName": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:qualifyingGPCs": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:qualifyingProductCategoryDescription": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:qualifyingProductClassificationCode": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "gs1:AdditionalProductClassificationDetails"
+   ]
+  },
+  "gs1:qualifyingProductGTINs": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:qualifyingSubBrandName": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:quickStartGuide": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:recallStatus": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:recipeInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:referencedFile": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileDetails"
+   ]
+  },
+  "gs1:referencedFileEffectiveEndDateTime": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:referencedFileEffectiveStartDateTime": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:referencedFileSize": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:referencedFileType": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ReferencedFileTypeCode"
+   ]
+  },
+  "gs1:referencedFileURL": {
+   "domain": [
+    "gs1:ReferencedFileDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:registerProduct": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:registryEntry": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:regulatedProductName": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:regulationType": {
+   "domain": [
+    "gs1:RegulatoryInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:RegulationTypeCode"
+   ]
+  },
+  "gs1:regulatoryAct": {
+   "domain": [
+    "gs1:RegulatoryInformation"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:regulatoryIdentifier": {
+   "domain": [
+    "gs1:RegulatoryInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:RegulatoryIdentifier"
+   ]
+  },
+  "gs1:regulatoryIdentifierType": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:RegulatoryIdentifierType"
+   ]
+  },
+  "gs1:regulatoryInformation": {
+   "domain": [
+    "gs1:Product",
+    "gs1:RegulatoryNotification"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:RegulatoryInformation"
+   ]
+  },
+  "gs1:regulatoryInformationProvider": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:regulatoryReferenceApplicabilityEndDate": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:regulatoryReferenceApplicabilityStartDate": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:regulatoryReferenceNumber": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:regulatoryVerificationNumber": {
+   "domain": [
+    "gs1:RegulatoryIdentifier"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:reheatingClaim": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NonbinaryLogicCode"
+   ]
+  },
+  "gs1:relatedImage": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:relatedOrganization": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:relatedVideo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:replacedByOrganization": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:replacedByPlace": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:replacedByProduct": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:replacedOrganization": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:replacedPlace": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:replacedProduct": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Product"
+   ]
+  },
+  "gs1:reportFound": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:responsibility": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:responsibleForLocation": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:responsibleOrganization": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:returnablePackageDepositAmount": {
+   "domain": [
+    "gs1:ReturnablePackageDepositDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:PriceSpecification"
+   ]
+  },
+  "gs1:returnablePackageDepositRegion": {
+   "domain": [
+    "gs1:ReturnablePackageDepositDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:review": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:riboflavinPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:safetyInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:saltPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:saturatedFatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:scheduleTime": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:seasonCalendarYear": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:gYear"
+   ]
+  },
+  "gs1:seasonName": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:seasonParameter": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SeasonParameterCode"
+   ]
+  },
+  "gs1:seeker": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:selectedProductsOnly": {
+   "domain": [
+    "gs1:Discount"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:boolean"
+   ]
+  },
+  "gs1:seleniumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:sellByDate": {
+   "domain": [
+    "gs1:Product",
+    "schema:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:seller": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:serviceInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:servingSize": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:servingSizeDescription": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:servingSuggestion": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:sharpnessOfCheese": {
+   "domain": [
+    "gs1:MilkButterCreamYogurtCheeseEggsSubstitutes"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SharpnessOfCheeseCode"
+   ]
+  },
+  "gs1:siteAccessRequirements": {
+   "domain": [
+    "gs1:Place"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:size": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SizeDetails"
+   ]
+  },
+  "gs1:sizeCode": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SizeCodeDetails"
+   ]
+  },
+  "gs1:sizeCodeListCode": {
+   "domain": [
+    "gs1:SizeCodeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:sizeCodeValue": {
+   "domain": [
+    "gs1:SizeCodeDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:sizeDimension": {
+   "domain": [
+    "gs1:SizeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:sizeGroup": {
+   "domain": [
+    "gs1:SizeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SizeGroupCode"
+   ]
+  },
+  "gs1:sizeSystem": {
+   "domain": [
+    "gs1:SizeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SizeSystemCode"
+   ]
+  },
+  "gs1:sizeType": {
+   "domain": [
+    "gs1:SizeDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SizeTypeCode"
+   ]
+  },
+  "gs1:smartLabel": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:smpc": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:socialMedia": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:sodiumPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:sourceAnimal": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SourceAnimalCode"
+   ]
+  },
+  "gs1:sportingActivityType": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SportingActivityTypeCode"
+   ]
+  },
+  "gs1:starchPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:statisticInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:statusTimestamp": {
+   "domain": [
+    "gs1:LocationStatusHistory",
+    "gs1:OrganizationStatusHistory"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:streetAddress": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:streetAddressLine2": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:streetAddressLine3": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:streetAddressLine4": {
+   "domain": [
+    "gs1:PostalAddress"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:styleDescription": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:subBrandName": {
+   "domain": [
+    "gs1:Brand"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:subOrganization": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Organization"
+   ]
+  },
+  "gs1:subscribe": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:sugarsPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:supplierSpecifiedMinimumConsumerStorageDays": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:integer"
+   ]
+  },
+  "gs1:support": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:sustainabilityInfo": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:sweetnessLevelOfAlcoholicBeverage": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:SweetnessLevelOfAlcoholicBeverageCode"
+   ]
+  },
+  "gs1:targetConsumerAge": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:targetConsumerGender": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:TargetConsumerGenderCode"
+   ]
+  },
+  "gs1:targetMarket": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:TargetMarketDetails"
+   ]
+  },
+  "gs1:targetMarketCountries": {
+   "domain": [
+    "gs1:TargetMarketDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Country"
+   ]
+  },
+  "gs1:telephone": {
+   "domain": [
+    "gs1:ContactPoint"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:textileMaterial": {
+   "domain": [
+    "gs1:Clothing"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:TextileMaterialDetails"
+   ]
+  },
+  "gs1:textileMaterialContent": {
+   "domain": [
+    "gs1:WearableProduct"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:textileMaterialDescription": {
+   "domain": [
+    "gs1:TextileMaterialDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:textileMaterialPercentage": {
+   "domain": [
+    "gs1:TextileMaterialDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:textileMaterialThreadCount": {
+   "domain": [
+    "gs1:TextileMaterialDetails"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:textileMaterialWeight": {
+   "domain": [
+    "gs1:TextileMaterialDetails"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:QuantitativeValue"
+   ]
+  },
+  "gs1:thiaminPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:traceability": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:transFatPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:transactionDate": {
+   "domain": [
+    "gs1:Transaction"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:date"
+   ]
+  },
+  "gs1:transactionID": {
+   "domain": [
+    "gs1:Transaction"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:transactionType": {
+   "domain": [
+    "gs1:Transaction"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:TransactionType"
+   ]
+  },
+  "gs1:tutorial": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:unitCode": {
+   "domain": [
+    "gs1:QuantitativeValue"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:string"
+   ]
+  },
+  "gs1:upperMaterialType": {
+   "domain": [
+    "gs1:Footwear"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:TextileMaterialDetails"
+   ]
+  },
+  "gs1:userAgreement": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:usesManagedLocation": {
+   "domain": [
+    "gs1:Organization"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:Place"
+   ]
+  },
+  "gs1:validFrom": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:validThrough": {
+   "domain": [
+    "gs1:PriceSpecification"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:dateTime"
+   ]
+  },
+  "gs1:value": {
+   "domain": [
+    "gs1:QuantitativeValue"
+   ],
+   "kind": "datatype",
+   "range": [
+    "xsd:float"
+   ]
+  },
+  "gs1:variantDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:verificationService": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:vintner": {
+   "domain": [
+    "gs1:Beverage"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:vitaminAPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminB12PerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminB6PerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminCPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminDPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminEPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:vitaminKPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  },
+  "gs1:warningCopyDescription": {
+   "domain": [
+    "gs1:Product"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:warranty": {
+   "domain": [
+    "gs1:Offer"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:WarrantyPromise"
+   ]
+  },
+  "gs1:warrantyScopeDescription": {
+   "domain": [
+    "gs1:WarrantyPromise"
+   ],
+   "kind": "datatype",
+   "range": [
+    "rdf:langString"
+   ]
+  },
+  "gs1:whatsInTheBox": {
+   "domain": [
+    "owl:Thing"
+   ],
+   "kind": "object",
+   "range": [
+    "xsd:anyURI"
+   ]
+  },
+  "gs1:yield": {
+   "domain": [
+    "gs1:FoodAndBeveragePreparationInformation"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:ProductYieldDetails"
+   ]
+  },
+  "gs1:zincPerNutrientBasis": {
+   "domain": [
+    "gs1:FoodBeverageTobaccoProduct"
+   ],
+   "kind": "object",
+   "range": [
+    "gs1:NutritionMeasurementType"
+   ]
+  }
+ },
+ "sha256": "0c9123badf140f83e4d9537d83e54f86496b353df7408bdcfe0df3125561d040",
+ "source": "https://ref.gs1.org/voc/data/gs1Voc.jsonld",
+ "version": "1.19"
+}

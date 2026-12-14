@@ -1,0 +1,42 @@
+# The records in PostgreSQL instead of MongoDB (Documentation/adr/0083-official-postgresql-backend.md): an override of
+# docker-compose.yml, which keeps MongoDB for the portal, its settings and the request log.
+#   docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build
+# The settings (POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB, DATABASE_URL) are read from .env (the examples of
+# .env.example are commented out; DATABASE_URL with its example password is refused outside development). The official
+# project's file of the same name was a whole stack without the portal; in the Suite it adds PostgreSQL to it.
+services:
+  postgres-service:
+    image: postgres:17-bookworm
+    restart: always
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-gs1resolver}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-gs1resolver}
+      POSTGRES_DB: ${POSTGRES_DB:-resolver_ce}
+    volumes:
+      - resolver-postgres-volume:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - resolver-internal-network
+
+  data-entry-service:
+    environment:
+      DB_BACKEND: postgres
+      DATABASE_URL: ${DATABASE_URL:-postgresql://gs1resolver:gs1resolver@postgres-service:5432/resolver_ce}
+    depends_on:
+      postgres-service:
+        condition: service_healthy
+
+  web-service:
+    environment:
+      DB_BACKEND: postgres
+      DATABASE_URL: ${DATABASE_URL:-postgresql://gs1resolver:gs1resolver@postgres-service:5432/resolver_ce}
+    depends_on:
+      postgres-service:
+        condition: service_healthy
+
+volumes:
+  resolver-postgres-volume: {}

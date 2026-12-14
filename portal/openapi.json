@@ -123,6 +123,47 @@
     }
    }
   },
+  "/recalls/{key}/{value}": {
+   "parameters": [{"$ref": "#/components/parameters/Key"}, {"$ref": "#/components/parameters/Value"}, {"$ref": "#/components/parameters/Qualifiers"}],
+   "post": {
+    "operationId": "startRecall",
+    "summary": "Starts a recall of a product or of one batch",
+    "description": "The key's own record (no qualifiers: the product, every record of the key) or a batch's (`qualifiers=/10/<batch>`; its record is created with the notice only when it has none, the key's own record answering its plain scans when the recall ends). The notice becomes the record's `gs1:recallStatus` link from now on, its earlier ones ending now, and while the recall lasts every scan of what it covers opens the notice (ADR 0078 §4, §5). The notice obeys the rules of a target (the organisation's list of hosts). 422 `recall.already`, `recall.notAllowed` (a serial number, a variant), `default.required` (a batch of a key without a record of its own). Scope `records:write`. A recall is a safety-critical change (ADR 0078 §6.2): when the organisation requires a second person's approval (ADR 0073 §4) the answer is 202 `approval.pending` and nothing is written until another editor or administrator approves it in the portal (409 `approval.pendingExists` while another change of the record waits); a reason for change is required where the organisation requires one (422 `change.reasonRequired`); where it requires an electronic signature an API key cannot sign: 403 `signature.required`, unless approval is also required. The organisation's administrators receive the message recall-started or recall-ended.",
+    "requestBody": {"required": true, "content": {"application/json": {"schema": {"type": "object", "required": ["url", "hreflang"], "properties": {
+     "url": {"type": "string", "description": "The notice's address (https)"},
+     "title": {"type": "string", "maxLength": 120, "description": "The notice's title; the link type's name when absent"},
+     "hreflang": {"type": "array", "items": {"type": "string"}, "description": "The notice's languages (BCP 47)"},
+     "reason": {"type": "string", "maxLength": 500, "description": "The reason for change, kept in the audit trail"}}}}}},
+    "responses": {
+     "200": {"description": "Started: `recall.started`", "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}},
+     "202": {"$ref": "#/components/responses/Held"},
+     "401": {"$ref": "#/components/responses/Unauthorised"},
+     "403": {"$ref": "#/components/responses/Forbidden"},
+     "404": {"$ref": "#/components/responses/NotFound"},
+     "409": {"$ref": "#/components/responses/Conflict"},
+     "422": {"$ref": "#/components/responses/Invalid"},
+     "429": {"$ref": "#/components/responses/RateLimit"},
+     "502": {"$ref": "#/components/responses/Upstream"}
+    }
+   },
+   "delete": {
+    "operationId": "endRecall",
+    "summary": "Ends a recall",
+    "description": "Scans open the default link again; the notice stays the record's `gs1:recallStatus` link (ADR 0078 §4.4). 422 `recall.notInEffect`. Scope `records:write`. A recall is a safety-critical change (ADR 0078 §6.2): when the organisation requires a second person's approval (ADR 0073 §4) the answer is 202 `approval.pending` and nothing is written until another editor or administrator approves it in the portal (409 `approval.pendingExists` while another change of the record waits); a reason for change is required where the organisation requires one (422 `change.reasonRequired`); where it requires an electronic signature an API key cannot sign: 403 `signature.required`, unless approval is also required. The organisation's administrators receive the message recall-started or recall-ended.",
+    "parameters": [{"name": "reason", "in": "query", "required": false, "description": "The reason for change, kept in the audit trail (at most 500 characters)", "schema": {"type": "string", "maxLength": 500}}],
+    "responses": {
+     "200": {"description": "Ended: `recall.ended`", "headers": {"ETag": {"$ref": "#/components/headers/ETag"}}, "content": {"application/json": {"schema": {"$ref": "#/components/schemas/Message"}}}},
+     "202": {"$ref": "#/components/responses/Held"},
+     "401": {"$ref": "#/components/responses/Unauthorised"},
+     "403": {"$ref": "#/components/responses/Forbidden"},
+     "404": {"$ref": "#/components/responses/NotFound"},
+     "409": {"$ref": "#/components/responses/Conflict"},
+     "422": {"$ref": "#/components/responses/Invalid"},
+     "429": {"$ref": "#/components/responses/RateLimit"},
+     "502": {"$ref": "#/components/responses/Upstream"}
+    }
+   }
+  },
   "/pending/{pending_id}": {
    "get": {
     "operationId": "getPending",
@@ -213,7 +254,9 @@
      "linkType": {"type": "string", "description": "A GS1 link type, e.g. gs1:pip", "pattern": "^gs1:[A-Za-z]+$"},
      "url": {"type": "string", "description": "An http or https address"},
      "title": {"type": "string", "maxLength": 120},
-     "hreflang": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Languages of the target (pt, en, pt-BR…)"}
+     "hreflang": {"type": "array", "minItems": 1, "items": {"type": "string"}, "description": "Languages of the target (pt, en, pt-BR…)"},
+     "validFrom": {"type": ["string", "null"], "description": "When the link starts to answer (ADR 0077): an instant with its offset (2027-04-01T00:00:00-03:00), or a date (and time) in the installation's time zone; a date alone is the start of that day. Answered in UTC (2027-04-01T03:00:00Z); absent when none. With a start, a link is a version: links of the same type, languages and context may not overlap (422 link.validityOverlap)"},
+     "validUntil": {"type": ["string", "null"], "description": "The first instant the link no longer answers, in the same forms; a date alone is the end of that day. Outside its dates the resolver leaves the link out. The key's own record must always have a link of its default type answering (422 link.defaultGap)"}
     }
    },
    "RecordInput": {
@@ -223,6 +266,7 @@
      "links": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "#/components/schemas/Link"}},
      "defaultLinkType": {"type": "string", "description": "The link type of the default link (default: the first link's)"},
      "landingPage": {"type": "boolean", "description": "The item's page as the record's default target: a gs1:defaultLink to the resolver's page of the record's links (Documentation/adr/0011-item-page.md). Each record of a key chooses for itself: the key's other records keep their own default targets (explicit default links, written by the portal)"},
+     "switchedOff": {"type": "boolean", "description": "Switches the record off (true) or on (false) with the save; absent, it stays as it was. A record switched off answers only its safety-critical links (recall status, safety information, leaflet, SmPC, instructions for use), its other links set aside, and a scan that reaches nothing says that the product is no longer offered (ADR 0078 §7)"},
      "reason": {"type": "string", "maxLength": 500, "description": "The reason for change (ADR 0075 §2), kept in the audit trail with the version; required (422 `change.reasonRequired`) when the organisation asks for one and the save adds, changes or removes a safety-critical link; at most 500 characters (422 `change.reasonTooLong`)"}
     }
    },
@@ -236,6 +280,8 @@
      "defaultLinkType": {"type": ["string", "null"], "description": "The type of the record's own default target; gs1:defaultLink when it is the item's page"},
      "links": {"type": "array", "items": {"$ref": "#/components/schemas/Link"}},
      "landingPage": {"type": "boolean", "description": "Whether the item's page is the default target (its link is not listed in links)"},
+     "switchedOff": {"type": ["string", "null"], "description": "When the record was switched off, in UTC, or null when it is on (ADR 0078 §7.4)"},
+     "recall": {"type": ["string", "null"], "description": "When the record's recall started, in UTC, or null without one (ADR 0078 §6.5)"},
      "digitalLink": {"type": "string", "description": "The record's GS1 Digital Link URI"}
     }
    },
@@ -263,10 +309,13 @@
      "warnings": {"type": "array", "items": {"$ref": "#/components/schemas/Warning"}, "description": "What a request for the saved record would receive from another record of its key, and batch or serial values close to another of the key's. Never a refusal: the record is saved."}}
    },
    "Change": {
-    "type": "object", "description": "A safety-critical link added, removed or given another address (ADR 0073 §2.1).",
-    "properties": {"change": {"type": "string", "enum": ["added", "removed", "changed"]}, "linktype": {"type": "string"},
+    "type": "object", "description": "A safety-critical link added, removed or given another address (ADR 0073 §2.1), or a recall started or ended (ADR 0078 §6.2).",
+    "properties": {"change": {"type": "string", "enum": ["added", "removed", "changed", "recall-started", "recall-ended"]}, "linktype": {"type": "string"},
      "hreflang": {"type": "array", "items": {"type": "string"}}, "context": {"type": "array", "items": {"type": "string"}},
      "before": {"type": ["string", "null"]}, "after": {"type": ["string", "null"]},
+     "validFrom": {"type": ["string", "null"], "description": "The version's start, when the link has validity dates (ADR 0077)"},
+     "untilBefore": {"type": ["string", "null"]}, "untilAfter": {"type": ["string", "null"], "description": "The link's end before and after the change"},
+     "covers": {"type": "string", "enum": ["product", "batch"], "description": "For a recall: what it covers (the key's own record, or a batch)"},
      "on": {"type": "string", "description": "The record the line is about when it is not the one written (the key's own record created with it)"}}
    },
    "Held": {

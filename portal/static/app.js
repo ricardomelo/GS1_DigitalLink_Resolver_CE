@@ -1456,9 +1456,15 @@ async function openRecord() {
     }
     state.snapshot = editorSnapshot();         // unsaved changes are measured from here
     showPendingNotice(record.pendingApproval);
+    state.otherEntries = record.otherEntries || [];
+    showSwitched(record.exists, record.switchedOff);
+    showRecall(record);
     $("#delete").hidden = !record.exists;
     $("#history-toggle").hidden = false;
     $("#history-panel").hidden = true;
+    $("#answer-map-toggle").hidden = !record.exists;
+    $("#answer-map").hidden = true;
+    $("#answer-map-toggle").setAttribute("aria-expanded", "false");
     $("#history-toggle").setAttribute("aria-expanded", "false");
     lockForReader();
     setPublished(record.exists);
@@ -2050,7 +2056,7 @@ async function loadOrganisations() {
 }
 
 /* ------------------------------------------------------------------ an organisation's page (ADR 0013) */
-const orgState = { data: null, tab: "prefixes", rows: null };
+const orgState = { data: null, tab: "details", rows: null };
 
 function orgId() {
   return new URLSearchParams(location.hash.split("?")[1] || "").get("id") || "";
@@ -2178,6 +2184,7 @@ function orgPanel(d, tab) {
       d.apikeys.map(k => [k.name, k.scopes.join(", "), formatWhen(k.expiresAt), t("apikeys.state." + k.state)]))
       : empty("org.noKeys"), orgManage("#apikeys", false)];
   }
+  if (tab === "details") return orgDetails(d);
   if (tab === "exports") return orgExports(d);
   if (tab === "resolution") return orgResolution(d);
   if (tab === "targets") return orgTargets(d);
@@ -2187,6 +2194,121 @@ function orgPanel(d, tab) {
   a.href = "#alerts" + (CONFIG.serverAdmin && !CONFIG.support ? "?tenant=" + encodeURIComponent(d.operator ? "-" : d.id) : "");
   link.append(a);
   return [d.alerts.length ? alertsTable(d.alerts, false) : empty("alerts.none"), link];
+}
+
+/* An organisation's details (ADR 0079): its legal identity, address and contact, and whether the item's page shows
+   them. Edited by the organisation's administrators and the server administrators (the operator's too); read only in
+   support access. The countries come from the server (ISO 3166-1 alpha-2), named and sorted in the screen's language. */
+const DETAILS_GROUPS = [
+  ["details.group.identity", [["legalName", "wide"], ["gln", ""], ["registration", ""]]],
+  ["details.group.address", [["street", "wide area"], ["postalCode", ""], ["locality", ""], ["region", ""], ["country", "select"]]],
+  ["details.group.contact", [["email", ""], ["telephone", ""], ["website", ""]]],
+];
+
+function countryName(code) {
+  try { return new Intl.DisplayNames([I18N.locale], { type: "region" }).of(code) || code; } catch { return code; }
+}
+
+function orgDetails(d) {
+  const x = d.details;
+  if (!x) return [];
+  const kept = x.details || {};
+  const out = [el("p", "field-msg", t("details.intro"))];
+  if (!x.editable) out.unshift(Object.assign(el("div", "status is-warn details-readonly", t("details.readOnly")), { id: "org-details-readonly" }));
+  for (const [legend, fields] of DETAILS_GROUPS) {
+    const set = el("fieldset", "details-set");
+    set.append(el("legend", "", t(legend)));
+    const grid = el("div", "details-grid");
+    for (const [field, kind] of fields) {
+      const cell = el("div", kind.includes("wide") ? "wide" : "");
+      const id = "org-details-" + field;
+      const label = el("label", "", t("details.field." + field));
+      label.htmlFor = id;
+      let input;
+      if (kind === "select") {
+        input = el("select");
+        const names = x.countries.map(code => [code, countryName(code)])
+          .sort((a, b) => a[1].localeCompare(b[1], I18N.locale));
+        input.append(new Option(t("details.countryNone"), ""), ...names.map(([code, name]) => new Option(name, code)));
+        input.value = kept.country || "";
+      } else if (kind.includes("area")) {
+        input = el("textarea", "details-area");
+        input.rows = 3;
+        input.value = kept[field] || "";
+      } else {
+        input = el("input");
+        input.value = kept[field] || "";
+        if (field === "gln") input.inputMode = "numeric";
+        if (field === "email") input.type = "email";
+        if (field === "telephone") input.type = "tel";
+        if (field === "website") { input.type = "url"; input.placeholder = "https://"; }
+      }
+      input.id = id;
+      input.disabled = !x.editable;
+      cell.append(label, input);
+      if (field === "gln") {
+        const note = el("p", "details-note");
+        note.id = "org-details-gln-note";
+        if (kept.gln && kept.glnDeclared) {
+          note.append(t("details.glnDeclaredNote"), " ", el("span", "details-chip", t("details.declared")));
+        } else if (kept.gln && !x.glnWithin) {
+          note.classList.add("is-error");
+          note.textContent = t(d.operator ? "details.glnOtherNow" : "details.glnOutsideNow", { prefixes: x.prefixes.join(", ") || "—" });
+        } else {
+          note.textContent = t(d.operator ? "details.glnHintOperator" : "details.glnHint", { prefixes: x.prefixes.join(", ") || "—" });
+        }
+        cell.append(note);
+      }
+      if (field === "registration") cell.append(el("p", "details-note", t("details.registrationHint")));
+      grid.append(cell);
+    }
+    if (legend === "details.group.identity") {
+      const box = el("label", "choice details-declare wide");
+      const check = el("input");
+      Object.assign(check, { type: "checkbox", id: "org-details-glnDeclared", checked: !!kept.glnDeclared, disabled: !x.editable });
+      box.append(check, el("span", "", t(d.operator ? "details.declareOperator" : "details.declare", { prefixes: x.prefixes.join(", ") || "—" })));
+      grid.append(box);
+    }
+    if (legend === "details.group.contact") grid.append(el("p", "details-note wide", t("details.contactHint")));
+    set.append(grid);
+    out.push(set);
+  }
+  const pub = el("fieldset", "details-set");
+  pub.append(el("legend", "", t("details.group.publication")));
+  const label = el("label", "choice");
+  const check = el("input");
+  Object.assign(check, { type: "checkbox", id: "org-details-published", checked: !!kept.published, disabled: !x.editable });
+  label.append(check, el("span", "", t("details.publishLabel")));
+  pub.append(label);
+  out.push(pub);
+  const state = el("p", "field-msg", x.updated ? t("details.updated", { when: formatWhen(x.updated), user: x.updatedBy || "—" }) : "");
+  state.id = "org-details-state";
+  if (x.editable) {
+    const save = el("button", "btn btn-primary", t("details.save"));
+    save.type = "button";
+    save.id = "org-save-details";
+    save.addEventListener("click", saveOrgDetails);
+    out.push(save);
+  }
+  out.push(state, el("p", "field-msg", t("details.journalNote")));
+  return out;
+}
+
+async function saveOrgDetails() {
+  const d = orgState.data;
+  const value = id => $("#org-details-" + id).value;
+  const body = { published: $("#org-details-published").checked, glnDeclared: $("#org-details-glnDeclared").checked };
+  for (const [, fields] of DETAILS_GROUPS) for (const [field] of fields) body[field] = value(field);
+  try {
+    const result = await api("PUT", "organisation/details", { tenant: d.id, details: body });
+    d.details = { ...d.details, ...result.details };
+    renderOrganisation();
+    orgStatus("ok", result.code, result.params);
+  } catch (e) {
+    const params = { ...(e.params || {}) };
+    if (params.field) params.field = t("details.field." + params.field);       // the field's name on the screen
+    orgStatus("error", e.code, params);
+  }
 }
 
 /* The most rows one export of each role may hold (backlog item 9.8): set by the organisation's administrators (and by
@@ -2579,7 +2701,8 @@ function alertText(a) {
     : a.kind === "gcptable" && d.days !== undefined ? t("overview.alert.gcptable", { days: d.days })
     : a.kind === "journal" && d.count !== undefined ? t("overview.alert.journal", { count: d.count })
     : a.kind === "secrets" && d.names?.length ? t("overview.alert.secrets", { names: d.names.join(", ") })
-    : a.kind === "safety" || a.kind === "recallwalk" ? t("overview.alert." + a.kind, { count: d.count ?? "" })
+    : a.kind === "safety" || a.kind === "recallwalk" || a.kind === "linkdates"
+      ? t("overview.alert." + a.kind, { count: d.count ?? "" })
     : t("overview.check." + a.kind);
   const extra = d.error || d.reason || (d.host ? d.host : "") || "";
   return extra ? `${what} · ${extra}` : what;
@@ -2597,7 +2720,7 @@ async function loadAlerts(event) {
   const kinds = $("#alerts-kind");
   if (!kinds.options.length) {
     kinds.replaceChildren(i18nOption("alerts.anyKind", ""),
-                          ...["resolver", "settings", "backup", "certificate", "logspace", "gcptable", "journal", "secrets", "hostname", "404", "safety", "recallwalk"].map(k => i18nOption("alerts.kind." + k, k)));
+                          ...["resolver", "settings", "backup", "certificate", "logspace", "gcptable", "journal", "secrets", "hostname", "404", "safety", "recallwalk", "linkdates"].map(k => i18nOption("alerts.kind." + k, k)));
   }
   const fromHash = new URLSearchParams(location.hash.split("?")[1] || "").get("tenant");
   if (fromHash !== null && !event) $("#alerts-tenant").value = fromHash;
@@ -2640,6 +2763,198 @@ function lockForReader() {
 /* ------------------------------------------------------------------ history of a record */
 function formatWhen(iso) {
   return iso ? new Intl.DateTimeFormat(I18N.locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "—";
+}
+
+/* ------------------------------------------------------------------ the answer map (ADR 0082)
+   How the resolver answers the key's records as saved: one line per kind of request, the levels as stations, the
+   answer at the end (GET record/answers, worked out by the portal with the resolver's rules); on narrow screens each
+   line is a list of stations. */
+const MAP_COLOURS = ["#1F6FB2", "#13877A", "#6B4FBB", "#D9822B", "#2E8B57", "#8A5A00", "#3E6E8E", "#9C3D6B"];
+const MAP_TONES = {
+  redirect: ["#E8F1FB", "#0B3A66"], choice: ["#EFE9FB", "#3E2A78"], linkset: ["#E9F6EE", "#155B32"],
+  recall: ["#FDECEC", "#8C1D18"], noLink: ["#FDECEC", "#8C1D18"], withheld: ["#FDECEC", "#8C1D18"],
+  unknown: ["#FDECEC", "#8C1D18"],
+};
+const MAP_ENDS = new Set(["noLink", "withheld", "unknown"]);
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+async function toggleAnswerMap() {
+  const panel = $("#answer-map");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  $("#answer-map-toggle").setAttribute("aria-expanded", String(open));
+  if (open) await loadAnswerMap();
+}
+
+async function loadAnswerMap() {
+  const g = readKey(), q = readQualifiers();
+  const note = $("#answer-map-note");
+  I18N.set(note, "map.loading");
+  try {
+    const map = await api("GET", "record/answers?" + query(g, q));
+    drawAnswerMap(map, g);
+  } catch (e) {
+    for (const id of ["#answer-map-draw", "#answer-map-rows", "#answer-map-chips", "#answer-map-legend"]) $(id).replaceChildren();
+    $("#answer-map-unreached").hidden = true;
+    I18N.set(note, e.code, e.params);
+  }
+}
+
+function mapRecord(pairs) {
+  return pairs && pairs.length ? qualText(pairs) : t("map.tier.key");
+}
+
+function mapLine(request) {
+  const type = request.linkType ? I18N.linkType(request.linkType)[0] : "";
+  const term = request.linkType ? request.linkType.replace(/^gs1:/, "") : "";
+  const record = mapRecord(request.qualifiers);
+  switch (request.kind) {
+    case "key": return [t("map.line.key"), t("map.sub.plain")];
+    case "language": return [t("map.line.language", { language: I18N.languageName(request.language) || request.language }),
+      "Accept-Language: " + request.language];
+    case "record": return [t("map.line.record", { record }), t("map.sub.plain")];
+    case "otherBatch": return [t("map.line.otherBatch"), record];
+    case "serial": return [t("map.line.serial"), record];
+    case "type": return [t("map.line.type", { type, record }), "linkType=" + term];
+    case "typeOtherBatch": return [t("map.line.typeOtherBatch", { type }), "linkType=" + term];
+    default: return [t("map.line.linkset"), "linkType=linkset"];
+  }
+}
+
+function mapAnswer(answer) {
+  const link = answer.link;
+  const host = link?.href ? (() => { try { return new URL(link.href).host; } catch { return link.href; } })() : "";
+  const match = answer.match === "walk-up" ? t("map.detail.walkUp") : answer.match === "exact" ? t("map.detail.exact") : "";
+  const parts = [];
+  let title;
+  switch (answer.kind) {
+    case "redirect":
+    case "recall":
+      title = "307 → " + (link.title || I18N.linkType(link.linkType || "")[0]);
+      parts.push(answer.kind === "recall" ? t("map.detail.recall") : host);
+      if (link.hreflang?.length) parts.push(link.hreflang.join(", "));
+      break;
+    case "choice": title = t("map.kind.choice", { count: answer.count }); break;
+    case "linkset": title = t("map.kind.linkset"); break;
+    default:
+      title = t("map.kind." + answer.kind);
+      parts.push(answer.kind === "withheld" ? t("map.detail.withheld")
+        : answer.dates ? t("map.reason." + answer.dates) : t("map.detail.none"));
+  }
+  if (match && answer.kind !== "withheld" && !MAP_ENDS.has(answer.kind)) parts.push(match);
+  if (answer.fallback?.length) parts.push(t("map.detail.fallback"));
+  return [title, parts.filter(Boolean).join(" · ")];
+}
+
+function svgNode(tag, attrs, text) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function drawAnswerMap(map, g) {
+  const tiers = map.tiers.map(x => x.tier);
+  const lead = $("#answer-map-lead");
+  I18N.set(lead, "map.lead", { code: `(${g.ai}) ${g.value}` });
+  // chips: the strict mode, recalls in effect, the number of records
+  const chips = [el("span", map.strict ? "is-on" : "", t(map.strict ? "map.strict.on" : "map.strict.off"))];
+  for (const r of map.recalls) chips.push(el("span", "is-recall", t("map.recall", { record: mapRecord(r.level), date: formatDay(r.since) })));
+  chips.push(el("span", "", t("map.records", { count: map.records })));
+  $("#answer-map-chips").replaceChildren(...chips);
+
+  // the drawing
+  const W = 1000, left = 230, right = 290, top = 62, gap = 52;
+  const span = (W - left - right - 30) / Math.max(tiers.length - 1, 1);
+  const x = tier => left + tiers.indexOf(tier) * span;
+  const H = top + gap * map.lines.length;
+  const svg = svgNode("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("map.aria") });
+  for (const column of map.tiers) {
+    const cx = x(column.tier);
+    svg.append(svgNode("line", { x1: cx, y1: top - 22, x2: cx, y2: H - 6, stroke: "#E3E8EE", "stroke-width": 2, "stroke-dasharray": "4 5" }));
+    svg.append(svgNode("text", { x: cx, y: 18, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#1F2D3D" },
+      t("map.tier." + column.tier)));
+    const note = column.open ? t("map.note.open", { record: qualText(column.open) })
+      : column.records ? t("map.note.records", { count: column.records }) : t("map.note.none");
+    svg.append(svgNode("text", { x: cx, y: 35, "text-anchor": "middle", "font-size": 11.5, fill: "#5B6B7C" }, note));
+  }
+  svg.append(svgNode("text", { x: W - right + 14, y: 18, "font-size": 13, "font-weight": 700, fill: "#1F2D3D" }, t("map.answer")));
+  const rows = [];
+  map.lines.forEach((line, i) => {
+    const y = top + i * gap, colour = line.answer.kind === "recall" ? "#B3261E" : MAP_COLOURS[i % MAP_COLOURS.length];
+    const [label, sub] = mapLine(line.request);
+    const [title, detail] = mapAnswer(line.answer);
+    const stations = line.stations;
+    const first = x(stations[0].tier), last = x(stations[stations.length - 1].tier), end = W - right + 4;
+    const ends = MAP_ENDS.has(line.answer.kind);
+    const g2 = svgNode("g", { "data-kind": line.request.kind, "data-answer": line.answer.kind });
+    g2.append(svgNode("text", { x: 8, y: y - 3, "font-size": 13, "font-weight": 600, fill: "#1F2D3D" }, label));
+    g2.append(svgNode("text", { x: 8, y: y + 13, "font-size": 11.5, fill: "#5B6B7C" }, sub));
+    g2.append(svgNode("line", { x1: first, y1: y, x2: last, y2: y, stroke: colour, "stroke-width": 7, "stroke-linecap": "round" }));
+    if (!ends) g2.append(svgNode("line", { x1: last, y1: y, x2: end, y2: y, stroke: colour, "stroke-width": 7, "stroke-linecap": "round", opacity: ".35" }));
+    for (const s of stations) {
+      const sx = x(s.tier);
+      if (s.state === "pass") g2.append(svgNode("circle", { cx: sx, cy: y, r: 8, fill: "#fff", stroke: "#33475B", "stroke-width": 3 }));
+      else g2.append(svgNode("circle", { cx: sx, cy: y, r: 11, fill: "#33475B", stroke: "#fff", "stroke-width": 3, "data-state": s.state }));
+      if (s.reason) g2.append(svgNode("text", { x: sx, y: y - 15, "text-anchor": "middle", "font-size": 10.5, fill: "#5B6B7C" },
+        t("map.reason." + s.reason)));
+    }
+    if (ends) {
+      const mark = svgNode("g", { transform: `translate(${last + 24} ${y})` });
+      mark.append(svgNode("circle", { r: 10, fill: "#B3261E" }), svgNode("path", { d: "M-4.5 -4.5 4.5 4.5M4.5 -4.5-4.5 4.5", stroke: "#fff", "stroke-width": 2.4, "stroke-linecap": "round" }));
+      g2.append(mark);
+    }
+    const [bg, ink] = MAP_TONES[line.answer.kind] || MAP_TONES.noLink;
+    const bx = W - right + 14;
+    g2.append(svgNode("rect", { x: bx, y: y - 17, width: right - 18, height: 34, rx: 8, fill: bg }));
+    g2.append(svgNode("text", { x: bx + 10, y: y - 2, "font-size": 12.5, "font-weight": 700, fill: ink }, title));
+    g2.append(svgNode("text", { x: bx + 10, y: y + 12, "font-size": 11, fill: ink }, detail));
+    svg.append(g2);
+    // the same line as a list, for narrow screens
+    const li = el("li");
+    const head = el("span", "map-line");
+    const swatch = el("i", "map-swatch"); swatch.setAttribute("aria-hidden", "true");
+    swatch.dataset.colour = colour;
+    head.append(swatch, el("span", "", label));
+    const list = el("ol");
+    for (const s of stations) {
+      list.append(el("li", s.state === "pass" ? "is-pass" : "is-answer",
+        t("map.tier." + s.tier) + (s.reason ? ": " + t("map.reason." + s.reason) : "")));
+    }
+    list.append(el("li", ends ? "is-end" : "is-answer", title));
+    li.append(head, list);
+    rows.push(li);
+  });
+  $("#answer-map-draw").replaceChildren(svg);
+  $("#answer-map-rows").replaceChildren(...rows);
+  // a swatch's colour as an SVG attribute would need a style: drawn as a tiny SVG instead (no style attributes, ADR 0038)
+  for (const swatch of $("#answer-map-rows").querySelectorAll(".map-swatch")) {
+    const small = svgNode("svg", { viewBox: "0 0 14 6", width: 14, height: 6, "aria-hidden": "true" });
+    small.append(svgNode("rect", { width: 14, height: 6, rx: 3, fill: swatch.dataset.colour }));
+    swatch.replaceWith(small);
+  }
+  const legend = [["", "map.legend.pass"], ["is-answer", "map.legend.answer"], ["is-end", "map.legend.end"]].map(([cls, key]) => {
+    const item = el("span"); const dot = el("i", cls); dot.setAttribute("aria-hidden", "true");
+    item.append(dot, document.createTextNode(t(key)));
+    return item;
+  });
+  legend.push(el("span", "", t("map.legend.walkUp")));
+  $("#answer-map-legend").replaceChildren(...legend);
+  // the links no line reaches
+  const box = $("#answer-map-unreached");
+  box.hidden = !map.unreached.length;
+  if (map.unreached.length) {
+    const list = el("ul");
+    for (const u of map.unreached) {
+      const why = t("map.unreached." + u.reason, { date: formatDay(u.since) });
+      const lang = u.link.hreflang?.length ? ", " + u.link.hreflang.join(", ") : "";
+      list.append(el("li", "", t("map.unreached.item", {
+        title: u.link.title || I18N.linkType(u.link.linkType)[0], type: u.link.linkType + lang,
+        record: mapRecord(u.level), why })));
+    }
+    box.replaceChildren(el("strong", "", t("map.unreached.title")), list);
+  }
+  I18N.set($("#answer-map-note"), "map.note", { date: formatWhen(map.now) });
 }
 
 async function toggleHistory() {
@@ -2694,7 +3009,7 @@ function restoreVersion(version) {
   $("#links").replaceChildren();
   const links = [...(doc.links || [])].sort((a, b) => (a.linktype !== doc.defaultLinktype) - (b.linktype !== doc.defaultLinktype));
   links.forEach(l => addRow({ linkType: l.linktype, url: l.href, title: l.title || "", hreflang: l.hreflang || ["pt"],
-                              context: l.context || [] }));
+                              context: l.context || [], validFrom: l.validFrom, validUntil: l.validUntil }));
   refreshDefault();
   showStatus("ok", "history.restored", { when: formatWhen(version.at), user: version.user });
   $("#description").focus();
@@ -2728,11 +3043,20 @@ function formatDay(iso) {
 
 /* "+ gs1:recallStatus, ~ gs1:epil": the kinds of change, for a notice or an import's line. */
 function changeSummary(changes) {
-  return (changes || []).map(c => `${CHANGE_MARKS[c.change] || "~"} ${c.linktype}`).join(", ");
+  return (changes || []).map(c => recallChange(c) || `${CHANGE_MARKS[c.change] || "~"} ${c.linktype}`).join(", ");
+}
+
+/* A recall started or ended, among a change's lines (ADR 0078, section 6.2): "Recall started — https://…"; null for
+   a change of a link. */
+function recallChange(c) {
+  if (!String(c.change || "").startsWith("recall-")) return null;
+  return t(c.change === "recall-started" ? "recall.change.started" : "recall.change.ended") + (c.after ? ` — ${c.after}` : "");
 }
 
 /* One change in full: "~ gs1:epil [pt] https://…/v3.pdf → https://…/v4.pdf". */
 function changeLine(c) {
+  const recall = recallChange(c);
+  if (recall) return recall;
   const where = `[${(c.hreflang || []).join(",") || "-"}]` + ((c.context || []).length ? ` {${c.context.join(",")}}` : "");
   const target = c.change === "added" ? c.after : c.change === "removed" ? c.before : `${c.before} → ${c.after}`;
   return `${CHANGE_MARKS[c.change] || "~"} ${c.linktype} ${where} ${target}`;
@@ -2745,6 +3069,216 @@ function showPendingNotice(pending) {
   if (!pending) return;
   I18N.set($("#approval-notice-text"), pending.own ? "approval.noticeOwn" : "approval.notice",
            { author: pending.author, when: formatWhen(pending.created), changes: changeSummary(pending.changes) });
+}
+
+/* ------------------------------------------------------------------ a record switched off (ADR 0078, section 7)
+   A record switched off answers only its safety-critical targets; the editor says so above the form, dims the targets
+   set aside and offers to switch it on again. */
+function isSafetyType(type) {
+  return (CONFIG.safetyTypes || []).some(s => s.toLowerCase() === String(type || "").toLowerCase());
+}
+
+function showSwitched(exists, switchedOff) {
+  state.switchedOff = exists ? switchedOff || null : null;
+  $("#switch-notice").hidden = !state.switchedOff;
+  if (state.switchedOff) I18N.set($("#switch-notice-text"), "switch.notice", { when: zoneWhen(state.switchedOff) });
+  $("#switch-off").hidden = !exists || !!state.switchedOff;
+  markSwitchedRows();
+}
+
+function markSwitchedRows() {
+  document.querySelectorAll("#links > li").forEach(li => {
+    const aside = !!state.switchedOff && !isSafetyType(li.querySelector(".link-type")?.value);
+    li.classList.toggle("is-switched-off", aside);
+    // the mark exists only on a target set aside (the row's own state chip, .row-state, stays the only one)
+    const chip = li.querySelector(".switch-chip");
+    if (aside && !chip) li.prepend(el("span", "switch-chip", t("switch.chip")));
+    if (!aside && chip) chip.replaceWith();
+  });
+}
+
+async function switchOff() {
+  const g = readKey(), l = readQualifiers();
+  const own = l.pairs || [];
+  const kept = [...document.querySelectorAll("#links > li")]
+    .filter(li => isSafetyType(li.querySelector(".link-type").value))
+    .map(li => `${li.querySelector(".link-type").value} — ${li.querySelector(".url").value}`);
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  $("#switch-text").textContent = t("switch.text", { code });
+  $("#switch-kept-title").hidden = !kept.length;
+  $("#switch-kept").replaceChildren(...kept.map(text => el("li", "", text)));
+  const notes = [t(kept.length ? "switch.keptNote" : "switch.noneKept")];
+  if (own.length && state.hasKeyRecord) notes.push(t("switch.batchNote"));
+  $("#switch-note").textContent = notes.join(" ");
+  const others = own.length ? [] : state.otherEntries || [];
+  $("#switch-others-box").hidden = !others.length;
+  $("#switch-others").checked = true;
+  if (others.length) $("#switch-others-text").textContent = t("switch.others", { count: others.length });
+  $("#switch-reason").value = "";
+  const dialog = $("#switch-dialog");
+  dialog.returnValue = "";
+  const confirmed = await new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true });
+    dialog.showModal();
+    $("#switch-cancel").focus();
+  });
+  if (!confirmed) return;
+  await sendSwitch(true, others.length > 0 && $("#switch-others").checked, $("#switch-reason").value.trim());
+}
+
+async function switchOn() {
+  const g = readKey();
+  if (!await ask(t("switch.onConfirm", { code: keyText(g.ai, g.value) }))) return;
+  await sendSwitch(false, false, "");
+}
+
+async function sendSwitch(off, others, reason) {
+  const g = readKey(), l = readQualifiers();
+  try {
+    const body = { key: g.ai, value: g.value, off, others: !!others, ...(reason ? { reason } : {}) };
+    if (l.pairs?.length) body.qualifiers = l.pairs.map(([q, v]) => `/${q}/${v}`).join("");
+    const result = await api("POST", "record/switch", body);
+    state.revision = result.revision || state.revision;
+    showSwitched(true, result.switchedOff);
+    showStatus("ok", result.code, { count: result.count });
+  } catch (e) {
+    showStatus("error", e.code, e.params);
+  }
+}
+
+/* ------------------------------------------------------------------ a recall (ADR 0078, section 6)
+   The key's own record (a product) or a batch's record can be recalled: every scan of what it covers then opens the
+   recall's notice. Starting and ending one are safety-critical changes: a reason, a signature and a second person's
+   approval where the organisation requires them (the server answers as for a save). */
+function lotOf(pairs) {
+  const pair = (pairs || []).find(([q]) => q === "10");
+  return pair ? pair[1] : "";
+}
+
+function noticeOf(links) {
+  const open = (links || []).filter(l => String(l.linkType || "").toLowerCase() === "gs1:recallstatus" && !l.validUntil)
+    .sort((a, b) => String(a.validFrom || "").localeCompare(String(b.validFrom || "")));
+  return open.length ? open[open.length - 1] : null;
+}
+
+function showRecall(record) {
+  const exists = !!record.exists;
+  state.recall = exists ? record.recall || null : null;
+  state.recallCovers = record.recallCovers || null;
+  state.recallCount = record.recallCount || 0;
+  state.recallPairs = record.qualifiers || [];
+  state.recallNotice = noticeOf(record.links);
+  const product = (record.recalls || []).find(r => !(r.qualifiers || []).length);
+  const box = $("#recall-notice"), text = $("#recall-notice-text");
+  box.hidden = !state.recall && !(product && state.recallPairs.length);
+  $("#recall-end").hidden = !state.recall;
+  if (state.recall) {
+    const what = state.recallPairs.length ? t("recall.bannerBatch", { lot: lotOf(state.recallPairs) }) : t("recall.bannerProduct");
+    I18N.set(text, "recall.banner", { when: zoneWhen(state.recall), what, url: state.recallNotice?.url || "—" });
+  } else if (!box.hidden) {
+    I18N.set(text, "recall.bannerUnder", { when: zoneWhen(product.since) });
+  }
+  // the key's own record recalls the product or one of its batches; a batch's record, itself
+  $("#recall-start").hidden = !exists || !state.recallCovers || (!!state.recall && state.recallCovers === "batch");
+}
+
+function recallChoice() {
+  return $("#recall-product").checked ? "product" : "batch";
+}
+
+function refreshRecallDialog() {
+  const lot = $("#recall-lot").value.trim(), batch = recallChoice() === "batch";
+  $("#recall-msg").hidden = true;
+  $("#recall-lot").disabled = !batch || state.recallCovers === "batch";
+  const note = $("#recall-batch-note");
+  note.hidden = !batch || !lot;
+  if (!note.hidden) {
+    const own = state.recallCovers === "batch";
+    const naming = (state.otherEntries || []).filter(e => (e.qualifiers || []).some(([q, v]) => q === "10" && v === lot));
+    const exact = own || naming.some(e => e.qualifiers.length === 1);
+    note.textContent = exact ? t("recall.batchOwn", { lot, count: naming.length + (own ? 1 : 0) }) : t("recall.batchNew");
+  }
+  $("#recall-effect").textContent = batch ? t("recall.effectBatch", { lot: lot || "…" }) : t("recall.effectProduct");
+}
+
+async function recallStart() {
+  if (hasUnsavedChanges() && !await ask(t("others.confirmDiscard"), { danger: true })) return;
+  const g = readKey(), own = state.recallPairs, product = state.recallCovers === "product";
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  $("#recall-record").textContent = [$("#description").value.trim(), code].filter(Boolean).join(" · ");
+  $("#recall-product-box").hidden = !product;
+  $("#recall-product").disabled = !!state.recall;
+  $("#recall-product-text").textContent = t("recall.product", { count: state.recallCount });
+  $(product && !state.recall ? "#recall-product" : "#recall-batch").checked = true;
+  $("#recall-lot").value = product ? "" : lotOf(own);
+  $("#recall-url").value = state.recallNotice?.url || "";
+  $("#recall-notice-title").value = "";
+  const first = $("#links .link-row");
+  $("#recall-language").value = state.recallNotice?.hreflang?.[0] || (first ? JSON.parse(first.dataset.hreflang)[0] : "") || "pt";
+  $("#recall-reason").value = "";
+  $("#recall-msg").hidden = true;
+  refreshRecallDialog();
+  const dialog = $("#recall-dialog");
+  dialog.showModal();
+  $("#recall-url").focus();
+  return new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(), { once: true });
+    $("#recall-cancel").onclick = () => dialog.close();
+    $("#recall-confirm").onclick = async () => {
+      const batch = recallChoice() === "batch", lot = $("#recall-lot").value.trim();
+      if (batch && !lot) {
+        I18N.set($("#recall-msg"), "recall.batchRequired");
+        $("#recall-msg").hidden = false;
+        $("#recall-lot").focus();
+        return;
+      }
+      const body = { key: g.ai, value: g.value, qualifiers: batch ? `/10/${lot}` : "", start: true,
+                     url: $("#recall-url").value.trim(), title: $("#recall-notice-title").value.trim(),
+                     hreflang: [$("#recall-language").value.trim()] };
+      const button = $("#recall-confirm");
+      button.disabled = true;
+      try {
+        const result = await sendWithReason((reason, signature) => api("POST", "record/recall",
+          { ...body, ...(reason ? { reason } : {}), ...(signature ? { signature } : {}) }), "save",
+          $("#recall-reason").value.trim() || undefined);
+        if (!result) return;                         // the reason or signature asked for was not given
+        dialog.close();
+        await recallDone(result, batch && !own.length);
+      } catch (e) {
+        I18N.set($("#recall-msg"), e.code, pendingParams(e));
+        $("#recall-msg").hidden = false;
+      } finally {
+        button.disabled = false;
+      }
+    };
+  });
+}
+
+async function recallEnd() {
+  const g = readKey(), own = state.recallPairs;
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  if (!await ask(t("recall.endConfirm", { code }), { danger: true })) return;
+  try {
+    const body = { key: g.ai, value: g.value, qualifiers: own.map(([q, v]) => `/${q}/${v}`).join(""), start: false };
+    const result = await sendWithReason((reason, signature) => api("POST", "record/recall",
+      { ...body, ...(reason ? { reason } : {}), ...(signature ? { signature } : {}) }), "save");
+    if (result) await recallDone(result, false);
+  } catch (e) {
+    showStatus("error", e.code, pendingParams(e));
+  }
+}
+
+/* After a recall started or ended: the record opened again (its notice is now one of its targets), then the outcome;
+   held for a second person, nothing changed yet (another record's: only the outcome). */
+async function recallDone(result, other) {
+  if (result.code === "approval.pending") {
+    if (other) showStatus("warn", "approval.sent", { changes: changeSummary(result.changes), date: formatDay(result.expiresAt) });
+    else showHeld(result);
+    return;
+  }
+  state.snapshot = editorSnapshot();
+  await openRecord();
+  showStatus("ok", result.code);
 }
 
 function approvalsStatus(kind, key, params) {
@@ -3816,9 +4350,10 @@ async function verifyAudit(event) {
    last 30 days as bars, the latest requests with filters and pages, a CSV export, and for administrators the calls
    of the tenant API, and how long requests are kept (section 8). Nothing here identifies the people who scan: the
    server never stores it; the browser family and the approximate location (city) are derived when a scan arrives. */
-// notFound and notServed are filters, not outcomes: the three kinds of 404; a redirect or choice that did not serve the
-// language or market asked (ADR 0028, section 6)
-const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "linkset", "invalid", "error", "compressed",
+// notFound, notServed and dates are filters, not outcomes: the three kinds of 404; a redirect or choice that did not
+// serve the language or market asked (ADR 0028, section 6); links set aside for their validity dates (ADR 0077, 8) or
+// because their record was switched off (ADR 0078, 7.3)
+const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "off", "recall", "linkset", "invalid", "error", "compressed",
                           "page", "click", "forwarded", "fallback"];
 const REQUEST_DEVICES = ["mobile", "tablet", "desktop", "automated", "unknown"];
 const REQUEST_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", "opera", "app", "other"];
@@ -3962,6 +4497,17 @@ function requestRow(e) {
     unserved.className = "badge badge-warn requests-unserved";
     unserved.textContent = t("requests.notServed", { what: e.notServed.map(w => t("requests.notServed." + w)).join(", ") });
     outcomeCell.append(" ", unserved);
+  }
+  if (e.recall) {
+    // answered by a recall's notice, of the product or of a batch (the event's "rc", ADR 0078 section 5.6)
+    outcomeCell.append(" ", el("span", "badge badge-warn requests-recall", t("requests.recall." + e.recall)));
+  }
+  if (e.dates) {
+    // the links asked for were outside their validity dates (the event's "dt", ADR 0077 section 8)
+    const dates = document.createElement("span");
+    dates.className = "badge badge-warn requests-dates";
+    dates.textContent = t("requests.dates." + e.dates);
+    outcomeCell.append(" ", dates);
   }
   const answer = [];
   if (e.linkType) answer.push(t("requests.asked", { type: e.linkType }));
@@ -4871,6 +5417,21 @@ function renderOverview() {
     tile("overview.r.breaksRules", r.breaksRules, { warn: r.breaksRules > 0 }),
     tile("overview.r.noDescription", r.noDescription),
     tile("overview.r.notScanned", r.notScanned, { note: t("overview.r.notScannedNote", { days }) }),
+    // validity dates (ADR 0077 section 7.2)
+    tile("overview.r.linksEnding", r.linksEnding, { warn: r.linksEnding > 0,
+         note: t("overview.r.inRecords", { n: nf(r.recordsEnding || 0) }) }),
+    tile("overview.r.linksEnded", r.linksEnded, { note: t("overview.r.inRecords", { n: nf(r.recordsEnded || 0) }) }),
+    tile("overview.r.datesRequests", r.datesRequests ?? null, { warn: r.datesRequests > 0,
+         note: t("overview.r.datesRequestsNote", { days }) }),
+    // recalls in effect, and the scans that opened a notice (ADR 0078 section 6.4)
+    tile("overview.r.recalls", (r.recallsProduct || 0) + (r.recallsBatch || 0), {
+         warn: (r.recallsProduct || 0) + (r.recallsBatch || 0) > 0,
+         note: t("overview.r.recallsNote", { product: nf(r.recallsProduct || 0), batch: nf(r.recallsBatch || 0) }) }),
+    tile("overview.r.recallRequests", r.recallRequests ?? null, { warn: r.recallRequests > 0,
+         note: t("overview.r.datesRequestsNote", { days }) }),
+    // records switched off, and the requests that reached one (ADR 0078 section 7.3)
+    tile("overview.r.recordsOff", r.recordsOff ?? 0),
+    tile("overview.r.offRequests", r.offRequests ?? null, { note: t("overview.r.datesRequestsNote", { days }) }),
     tile("overview.r.linkProblems", check ? r.linkProblems : null, { warn: r.linkProblems > 0,
          note: check ? t("overview.checkedAt", { when: formatWhen(check.at) }) : t("overview.neverChecked") }),
   ] : []));
@@ -5053,9 +5614,19 @@ function fillStateFilter() {
   const previous = select.value;
   const nokey = records.all.filter(r => r.noKeyRecord).length;
   const rules = records.all.filter(r => r.breaksRules).length;
+  // links ending within 14 days, ended or not started (ADR 0077 section 7.1)
+  const dated = Object.fromEntries(["ending", "ended", "scheduled"].map(k => [k, records.all.filter(r => r.dates?.[k]).length]));
+  // records switched off (ADR 0078 section 7.3)
+  const off = records.all.filter(r => r.switchedOff).length;
+  // records under a recall (ADR 0078 section 6.4)
+  const recall = records.all.filter(r => r.recall).length;
   select.replaceChildren(new Option(t("records.state.any"), ""),
+    ...(recall ? [filterOption("recall", t("records.state.recall"), recall)] : []),
+    ...(off ? [filterOption("off", t("records.state.off"), off)] : []),
     ...(nokey ? [filterOption("nokey", t("records.state.nokey"), nokey)] : []),
-    ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []));
+    ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []),
+    ...["ending", "ended", "scheduled"].filter(k => dated[k])
+      .map(k => filterOption(k, t("records.state." + k, { days: CONFIG.linkWarningDays || 14 }), dated[k])));
   keepChoice(select, previous);
   $("#records-alert").hidden = !nokey;
   if (nokey) I18N.set($("#records-alert-text"), nokey === 1 ? "records.alert.one" : "records.alert.many", { count: nokey });
@@ -5323,7 +5894,8 @@ function renderRecords() {
     .filter(r => qualifierMatches(r, qualifier))
     .filter(r => !user || r.updatedBy === user)
     .filter(r => !problemsOnly || problemsOf(r).length > 0)
-    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : r.breaksRules))
+    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : status === "rules" ? r.breaksRules
+                             : status === "off" ? !!r.switchedOff : status === "recall" ? !!r.recall : r.dates?.[status]))
     .filter(r => !code || rank.get(r) >= 0)
     .filter(r => {
       if (!words.length) return true;
@@ -5394,6 +5966,24 @@ function renderRecords() {
       scope.append(" ", fix);
     }
     const linksCell = cell("records.col.links", String(r.links), "num");
+    if (r.dates?.ending) {
+      // a link of the record ends within the days of the warning (ADR 0077 section 7.1)
+      const chip = document.createElement("span");
+      chip.className = "row-state state-ending records-ending";
+      chip.textContent = t("link.state.ending", { when: zoneWhen(r.dates.nextEnd) });
+      linksCell.append(" ", chip);
+    }
+    if (r.recall) {
+      // under a recall: every scan of what it covers opens its notice (ADR 0078 section 6.4)
+      const chip = el("span", "row-state records-recall", t((r.qualifiers || []).length ? "records.recallBatch"
+                                                            : "records.recallProduct", { when: zoneWhen(r.recall) }));
+      linksCell.append(" ", chip);
+    }
+    if (r.switchedOff) {
+      // switched off: only its safety-critical targets answer (ADR 0078 section 7.3)
+      const chip = el("span", "row-state state-ended records-off", t("records.off", { when: zoneWhen(r.switchedOff) }));
+      linksCell.append(" ", chip);
+    }
     const problems = problemsOf(r);
     if (problems.length) {
       const warn = document.createElement("span");
@@ -5458,7 +6048,8 @@ function problemsOf(r) {
 
 /* Editor: checks the targets currently in the form and writes the result under each one. */
 async function checkLinks() {
-  const rows = [...document.querySelectorAll("#links .link-row")];
+  // a target that has ended is not checked: it may be gone by design (ADR 0077 section 6.4)
+  const rows = [...document.querySelectorAll("#links .link-row")].filter(li => rowState(li) !== "ended");
   const urls = rows.map(li => $(".url", li).value.trim()).filter(Boolean);
   const msg = $("#links-check-msg");
   if (!urls.length) return;
@@ -5565,7 +6156,8 @@ async function checkAllLinks() {
 }
 
 /* ------------------------------------------------------------------ spreadsheets: export and import */
-const SHEET_COLUMNS = ["key", "value", "qualifiers", "description", "linkType", "url", "language", "title", "default", "forward"];
+const SHEET_COLUMNS = ["key", "value", "qualifiers", "description", "linkType", "url", "language", "title", "default",
+                       "validFrom", "validUntil", "forward"];
 const importState = { token: null, polling: null, imported: false };
 
 /* Texts the server writes into the file (it is language-neutral): headers in the current language,
@@ -5631,7 +6223,7 @@ function importErrorText(error) {
   const params = { ...error.params };
   if (Array.isArray(params.columns)) params.columns = params.columns.map(c => t("sheet.col." + c)).join(", ");
   const key = I18N.has("import.err." + error.code) ? "import.err." + error.code : error.code;
-  return `${t("import.row", { row: error.row })} ${t(key, params)}`;
+  return `${t("import.row", { row: error.row })} ${t(key, withZoneWhen(params))}`;
 }
 
 async function checkImportLinks(links) {
@@ -6033,6 +6625,114 @@ function defaultLanguage() {
   return CONFIG.languages.includes(code) ? code : CONFIG.languages[0];
 }
 
+/* ------------------------------------------------------------------ validity dates (ADR 0077) */
+/* A link's validFrom and validUntil are instants in UTC; the editor shows and takes them in the installation's time
+   zone (CONFIG.timeZone, PORTAL_TIME_ZONE) as a date and an optional time, and sends them as written: "YYYY-MM-DD" or
+   "YYYY-MM-DDTHH:MM", which the server reads in that zone (portal/linkdates.py). A date alone means the whole day: a
+   start at 00:00, an end at 24:00; an end at midnight is shown as the day before, whose end it is. */
+function zoneParts(ms) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+    timeZone: CONFIG.timeZone || "UTC", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit",
+    minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(new Date(ms)).map(p => [p.type, p.value]));
+  return { date: `${parts.year}-${parts.month}-${parts.day}`, time: `${parts.hour}:${parts.minute}` };
+}
+
+function dayBefore(date) {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d - 1)).toISOString().slice(0, 10);
+}
+
+/* The fields of a stored instant: {date, time}; time "" for a midnight. */
+function localFields(iso, end) {
+  if (!iso) return { date: "", time: "" };
+  const { date, time } = zoneParts(Date.parse(iso));
+  if (time !== "00:00") return { date, time };
+  return { date: end ? dayBefore(date) : date, time: "" };
+}
+
+/* The instant (milliseconds) of a date and time on the zone's clock, for the row's state only (the server converts
+   what is saved): the offset at that moment found by looking at the clock twice. */
+function zoneMs(date, time, end) {
+  if (!date) return null;
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, mi] = time ? time.split(":").map(Number) : [0, 0];
+  const wall = Date.UTC(y, m - 1, d + (end && !time ? 1 : 0), h, mi);
+  let guess = wall;
+  for (let i = 0; i < 2; i++) {
+    const p = zoneParts(guess);
+    const [py, pm, pd] = p.date.split("-").map(Number), [ph, pmi] = p.time.split(":").map(Number);
+    guess += wall - Date.UTC(py, pm - 1, pd, ph, pmi);
+  }
+  return guess;
+}
+
+function zoneWhen(iso) {
+  if (!iso) return "";
+  return new Intl.DateTimeFormat(I18N.locale, { dateStyle: "short", timeStyle: "short", timeZone: CONFIG.timeZone || "UTC" })
+    .format(new Date(iso));
+}
+
+/* A message's "at" (an instant in UTC from the server) in the installation's time zone. */
+function withZoneWhen(params) {
+  return params && typeof params.at === "string" && /^\d{4}-\d{2}-\d{2}T.*Z$/.test(params.at)
+    ? { ...params, at: zoneWhen(params.at) } : params;
+}
+
+function rowDates(li) {
+  const value = (side) => {
+    const date = $(`.valid-${side}-date`, li).value, time = $(`.valid-${side}-time`, li).value;
+    return date ? (time ? `${date}T${time}` : date) : null;
+  };
+  return { validFrom: value("from"), validUntil: value("until") };
+}
+
+/* "ended", "scheduled", "ending" (within CONFIG.linkWarningDays) or "" for a row, by the browser's clock. */
+function rowState(li) {
+  const start = zoneMs($(".valid-from-date", li).value, $(".valid-from-time", li).value, false);
+  const end = zoneMs($(".valid-until-date", li).value, $(".valid-until-time", li).value, true);
+  const now = Date.now();
+  if (end !== null && now >= end) return "ended";
+  if (start !== null && now < start) return "scheduled";
+  if (end !== null && end - now <= (CONFIG.linkWarningDays || 14) * 86400000) return "ending";
+  return "";
+}
+
+function refreshRowDates(li) {
+  const state = rowState(li), chip = $(".row-state", li);
+  const start = zoneMs($(".valid-from-date", li).value, $(".valid-from-time", li).value, false);
+  const end = zoneMs($(".valid-until-date", li).value, $(".valid-until-time", li).value, true);
+  chip.hidden = !state;
+  chip.className = "row-state" + (state ? " state-" + state : "");
+  if (state) I18N.set(chip, "link.state." + state, { when: end !== null ? zoneWhen(new Date(end).toISOString()) : "" });
+  li.classList.toggle("is-ended", state === "ended");
+  const from = start !== null ? zoneWhen(new Date(start).toISOString()) : null;
+  const until = end !== null ? zoneWhen(new Date(end).toISOString()) : null;
+  I18N.set($(".dates-summary", li), from && until ? "link.datesBetween" : from ? "link.datesFrom" : until ? "link.datesUntil"
+           : "link.datesNone", { from, until });
+}
+
+function setupRowDates(li, data) {
+  const toggle = $(".dates-toggle", li), box = $(".dates-box", li);
+  for (const [side, field, end] of [["from", "validFrom", false], ["until", "validUntil", true]]) {
+    const { date, time } = localFields(data[field], end);
+    $(`.valid-${side}-date`, li).value = date;
+    $(`.valid-${side}-time`, li).value = time;
+    for (const input of [$(`.valid-${side}-date`, li), $(`.valid-${side}-time`, li)]) {
+      input.addEventListener("change", () => { refreshRowDates(li); scheduleWarnings(); });
+    }
+  }
+  I18N.set($(".dates-zone", li), "link.datesZone", { zone: CONFIG.timeZone || "UTC" });
+  const open = !!(data.validFrom || data.validUntil);
+  box.hidden = !open;
+  toggle.setAttribute("aria-expanded", String(open));
+  toggle.addEventListener("click", () => {
+    box.hidden = !box.hidden;
+    toggle.setAttribute("aria-expanded", String(!box.hidden));
+    if (!box.hidden) $(".valid-from-date", li).focus();
+  });
+  refreshRowDates(li);
+}
+
 function addRow(data = {}) {
   const li = $("#link-row").content.firstElementChild.cloneNode(true);
   const uid = `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
@@ -6053,8 +6753,9 @@ function addRow(data = {}) {
 
   $(".url", li).value = data.url || "";
   $(".title", li).value = data.title || "";
+  setupRowDates(li, data);
 
-  typeSelect.addEventListener("change", () => { refreshRowHelp(li); refreshDefault(); });
+  typeSelect.addEventListener("change", () => { refreshRowHelp(li); refreshDefault(); markSwitchedRows(); });
   languageField.addEventListener("change", () => {
     const tags = readLanguages(languageField.value);
     languageField.setAttribute("aria-invalid", String(!tags));
@@ -6113,8 +6814,12 @@ function refreshDefault() {
     return;
   }
   const mismatch = current !== shared;
-  I18N.set(msg, mismatch ? "default.sharedLocal" : "default.shared", { linkType: shared });
-  msg.className = "field-msg" + (mismatch ? " is-error" : "");
+  // a record with qualifiers may have no target of the key's default type: a plain scan then reaches the key's own
+  // record (ADR 0078 section 4.6; a batch's record created with a recall's notice)
+  const none = mismatch && state.hasKeyRecord && (readQualifiers().pairs || []).length > 0
+    && ![...document.querySelectorAll("#links .link-row .link-type")].some(sel => sel.value === shared);
+  I18N.set(msg, none ? "default.none" : mismatch ? "default.sharedLocal" : "default.shared", { linkType: shared });
+  msg.className = "field-msg" + (mismatch && !none ? " is-error" : "");
 }
 
 /* How the key's other records use the item's page, above the targets: the choice for this record is made knowing
@@ -6147,6 +6852,7 @@ function collect() {
       title: $(".title", li).value.trim(),
       hreflang: JSON.parse(li.dataset.hreflang),
       context: JSON.parse(li.dataset.context),
+      ...rowDates(li),
     })),
   };
 }
@@ -6221,6 +6927,11 @@ function renderWarnings(warnings, open) {
                               t(p.strict ? "warning.strictOn" : "warning.strictOff")));
     } else if (w.code === "warning.noLanguage" && open) {
       safety.push(warningItem(t("warning.noLanguage.title"), t("warning.noLanguage.text"), typeList(p.types)));
+    } else if (w.code === "warning.linkEnded") {            // validity dates (ADR 0077 section 6.1)
+      dup.push(warningItem(t("warning.linkEnded.title"), t("warning.linkEnded.text", withZoneWhen(p))));
+    } else if (w.code === "warning.safetyEnds") {
+      safety.push(warningItem(t("warning.safetyEnds.title"),
+                              t("warning.safetyEnds.text", { ...withZoneWhen(p), type: I18N.linkType(p.type)[0] })));
     } else if (w.code === "warning.languageGap" && open) {
       const ul = document.createElement("ul");
       p.gaps.forEach(g => {
@@ -6244,6 +6955,10 @@ function warningShort(w) {
     return t("warning.walkUp.short", { types: p.types.map(c => I18N.linkType(c)[0]).join(", "), level: levelText(p.level) });
   }
   if (w.code === "warning.productLevel") return t("warning.productLevel.short", { count: p.count });
+  if (w.code === "warning.linkEnded") return t("warning.linkEnded.text", withZoneWhen(p));
+  if (w.code === "warning.safetyEnds") {
+    return t("warning.safetyEnds.text", { ...withZoneWhen(p), type: I18N.linkType(p.type)[0] });
+  }
   if (w.code === "warning.noLanguage") {
     return t("warning.noLanguage.short", { types: p.types.map(c => I18N.linkType(c)[0]).join(", ") });
   }
@@ -6291,9 +7006,13 @@ async function save(event) {
     state.snapshot = editorSnapshot();
     state.exists = true;
     $("#delete").hidden = false;
+    showSwitched(true, state.switchedOff);
+    $("#recall-start").hidden = !state.recallCovers || (!!state.recall && state.recallCovers === "batch");
     setPublished(true);
     showStatus("ok", result.code);
     renderWarnings(result.warnings || [], true);
+    $("#answer-map-toggle").hidden = false;
+    if (!$("#answer-map").hidden) loadAnswerMap();      // the map is of the records as saved
     checkLinks();                       // warns about targets that do not answer; never blocks the save
   } catch (e) {
     showStatus("error", e.code, pendingParams(e));
@@ -6480,6 +7199,8 @@ async function remove() {
     state.exists = false;
     state.revision = null;
     $("#delete").hidden = true;
+    showSwitched(false, null);
+    showRecall({ exists: false });
     setPublished(false);
   } catch (e) {
     showStatus("error", e.code, pendingParams(e));
@@ -6575,6 +7296,7 @@ function pendingParams(e) {
 }
 
 function showStatus(kind, code, params) {
+  params = withZoneWhen(params);
   const el = $("#status");
   el.className = "status is-" + kind;
   I18N.set(el, code, params);
@@ -7082,6 +7804,14 @@ async function init() {
   });
   $("#form").addEventListener("submit", save);
   $("#delete").addEventListener("click", remove);
+  $("#switch-off").addEventListener("click", switchOff);
+  $("#recall-start").addEventListener("click", recallStart);
+  $("#recall-end").addEventListener("click", recallEnd);
+  ["#recall-product", "#recall-batch"].forEach(id => $(id).addEventListener("change", refreshRecallDialog));
+  $("#recall-lot").addEventListener("input", refreshRecallDialog);
+  $("#switch-on").addEventListener("click", switchOn);
+  $("#switch-cancel").addEventListener("click", () => $("#switch-dialog").close("cancel"));
+  $("#switch-confirm").addEventListener("click", () => $("#switch-dialog").close("ok"));
   $("#reopen").addEventListener("click", openRecord);
   $("#copy").addEventListener("click", async e => {
     const button = e.currentTarget;
@@ -7092,6 +7822,7 @@ async function init() {
 
   $("#records-search").addEventListener("input", renderRecords);
   $("#history-toggle").addEventListener("click", toggleHistory);
+  $("#answer-map-toggle").addEventListener("click", toggleAnswerMap);
   $("#users-create").addEventListener("submit", createUser);
   $("#apikeys-create").addEventListener("submit", createApiKey);
   $("#apikey-copy").addEventListener("click", () => navigator.clipboard?.writeText($("#apikey-value").textContent));

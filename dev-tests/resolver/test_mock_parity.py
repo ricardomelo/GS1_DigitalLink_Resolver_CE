@@ -7,7 +7,8 @@ record that exists, a list of a key's records),
 PUT (links merged by type, language and context; the shared default link type;
 informative qualifiers; 404 for a record the key does not have), DELETE of some links (404 likewise), DELETE of one
 record (removeRecord, ADR 0023), If-Match and If-None-Match against the portal's revision (ADR 0058), a PUT's
-removeLinks (ADR 0059), GET and GET
+removeLinks (ADR 0059), validFrom in a link's identity (ADR 0077), a record's switchedOff and recall and a batch's
+record without a default link (ADR 0078), GET and GET
 /summary with links — with and without links of type
 gs1:defaultLink (Documentation/adr/0011-item-page.md, amendment of 17 October 2026).
 
@@ -79,7 +80,7 @@ def check(name, condition, detail=""):
 
 def normal_link(link: dict) -> tuple:
     return (link.get("linktype"), link.get("href"), link.get("title"), tuple(link.get("hreflang") or []),
-            tuple(link.get("context") or []))
+            tuple(link.get("context") or []), link.get("validFrom"), link.get("validUntil"))
 
 
 def normal(body) -> list:
@@ -90,6 +91,7 @@ def normal(body) -> list:
         out.append({"anchor": entry.get("anchor"), "qualifiers": entry.get("qualifiers") or [],
                     "informative": entry.get("informativeQualifiers") or [],
                     "description": entry.get("itemDescription"), "default": entry.get("defaultLinktype"),
+                    "state": {f: entry[f] for f in ("switchedOff", "recall") if entry.get(f)},
                     "links": sorted(normal_link(l) for l in entry.get("links") or [])})
     return sorted(out, key=lambda e: json.dumps(e["qualifiers"]))
 
@@ -332,6 +334,74 @@ for name, extra in [("a link both sent and named", {"links": [link("gs1:pip", "h
     check(f"removeLinks: {name}: both answer 400", [a.status_code for a in answers] == [400, 400],
           [a.status_code for a in answers])
 same("removeLinks: nothing written by the refused PUTs", REV)
+
+# ---------------------------------------------------------------- validity dates (ADR 0077)
+# The portal relies on validFrom being part of a link's identity: two versions of one link kept, a PUT updating the
+# version it names, removeLinks removing the version it names.
+DATED = "/01/09506000134420"
+V1 = link("gs1:epil", "https://a.example/v1", validUntil="2027-04-01T00:00:00Z")
+V2 = link("gs1:epil", "https://a.example/v2", validFrom="2027-04-01T00:00:00Z")
+answers = each("post", "/new", {**record([link("gs1:pip", "https://a.example/p"), V1, V2], "gs1:pip"),
+                                "anchor": DATED}, {})
+check("dates: POST /new with two versions of a leaflet: both 201", [a.status_code for a in answers] == [201, 201],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: both versions kept with their dates", DATED)
+answers = each("put", DATED, {"qualifiers": [], "links": [{**V2, "href": "https://a.example/v2b",
+                                                          "validUntil": "2028-01-01T00:00:00Z"}]}, {})
+check("dates: a PUT naming the second version's start: both 200", [a.status_code for a in answers] == [200, 200],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: that version updated (target and end), the first kept", DATED)
+real, mock = both("get", "/summary")
+pick = lambda r: sorted((tuple(p) for p in next((l.get("dates") for l in (r.get_json() or {}).get("data") or []
+                                               if l.get("anchor") == DATED), None) or []), key=lambda p: p[0] or "")
+check("dates: GET /summary gives each record's dated links as [validFrom, validUntil] pairs, the same in both",
+      pick(real) == pick(mock) == [(None, "2027-04-01T00:00:00Z"), ("2027-04-01T00:00:00Z", "2028-01-01T00:00:00Z")]
+      and all("dates" not in l for l in real.get_json()["data"] if l.get("anchor") != DATED), (pick(real), pick(mock)))
+answers = each("put", DATED, {"qualifiers": [], "links": [link("gs1:epil", "https://a.example/v3",
+                                                               validFrom="2028-01-01T00:00:00Z")],
+                              "removeLinks": [{"linktype": "gs1:epil", "hreflang": ["en"]}]}, {})
+check("dates: a PUT adding a third version and naming the undated-start one in removeLinks: both 200, removedLinks 1",
+      [a.status_code for a in answers] == [200, 200] and [a.get_json().get("removedLinks") for a in answers] == [1, 1],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("dates: the first version removed, the second and third kept", DATED)
+answers = each("delete", DATED, {"qualifiers": [], "links": [{"linktype": "gs1:epil", "hreflang": ["en"],
+                                                              "validFrom": "2028-01-01T00:00:00Z"}]}, {})
+check("dates: a DELETE naming the third version's start: both 200", [a.status_code for a in answers] == [200, 200],
+      [a.status_code for a in answers])
+same("dates: the third version removed, the second kept", DATED)
+
+# ---------------------------------------------------------------- records switched off and recalls (ADR 0078)
+# The portal relies on the two attributes kept by a POST, left by a PUT that does not name them, removed by a PUT's
+# null, given by GET and the summary and counted in the revision; and on a batch's record holding a notice only.
+STATE_KEY = "/01/09506000134437"
+OFF_AT, SINCE = "2026-11-30T12:00:00Z", "2026-12-01T09:00:00Z"
+answers = each("post", "/new", {**record([link("gs1:pip", "https://a.example/p"),
+                                          link("gs1:recallStatus", "https://a.example/notice")], "gs1:pip"),
+                                "anchor": STATE_KEY, "switchedOff": OFF_AT}, {})
+check("state: POST /new of a record switched off: both 201", [a.status_code for a in answers] == [201, 201],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("state: switchedOff kept", STATE_KEY)
+answers = each("put", STATE_KEY, {"qualifiers": [], "recall": {"since": SINCE}}, {})
+check("state: a PUT starting a recall: both 200, the same revision",
+      [a.status_code for a in answers] == [200, 200] and len({a.get_json().get("revision") for a in answers}) == 1,
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("state: the recall kept, switchedOff left as it was", STATE_KEY)
+answers = each("put", STATE_KEY, {"qualifiers": [], "itemDescription": "Renamed"}, {})
+same("state: a PUT that names neither leaves both", STATE_KEY)
+answers = each("post", "/new", {**record([link("gs1:recallStatus", "https://a.example/lot-notice")], "gs1:pip",
+                                         [{"10": "LOT9"}]), "anchor": STATE_KEY, "recall": {"since": SINCE}}, {})
+check("state: POST /new of a batch's record holding the notice only, recalled: both 201 or 200",
+      all(a.status_code in (200, 201) for a in answers), [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("state: the batch's record kept without a link of the default type", STATE_KEY)
+real, mock = both("get", "/summary")
+pick = lambda r: sorted((json.dumps(l.get("qualifiers") or []), l.get("switchedOff"), json.dumps(l.get("recall")))
+                        for l in (r.get_json() or {}).get("data") or [] if l.get("anchor") == STATE_KEY)
+check("state: GET /summary gives each record's switchedOff and recall, the same in both", pick(real) == pick(mock)
+      and len(pick(real)) == 2 and pick(real)[0][1] == OFF_AT, (pick(real), pick(mock)))
+answers = each("put", STATE_KEY, {"qualifiers": [], "switchedOff": None, "recall": None}, {})
+check("state: a PUT with null for both: both 200", [a.status_code for a in answers] == [200, 200],
+      [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
+same("state: both removed", STATE_KEY)
 
 # Anchors (ADR 0049, finding U-004): /AI/value only, and no AI part with "_" in a path
 for anchor in ("/01/09506000134352/10/L1", "/99/X", "01/09506000134352"):

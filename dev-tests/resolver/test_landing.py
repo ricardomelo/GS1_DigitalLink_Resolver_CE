@@ -19,6 +19,7 @@ import base64
 import copy
 import importlib
 import io
+import json
 import os
 import re
 import sys
@@ -386,6 +387,89 @@ r, _ = ask(ACME2 + PAGE)
 check("a branding read that fails: the page still answers, with the last branding", r.status_code == 200
       and "Renamed" in r.get_data(as_text=True))
 landing.BRANDS.database = lambda: PORTAL
+
+# ---------------------------------------------------------------- the brand owner's details (ADR 0079 section 4)
+r, _ = ask(ACME2 + PAGE)
+check("the brand owner: no block while the organisation has published nothing",
+      'class="item-owner"' not in r.get_data(as_text=True))
+ACME_DETAILS = {"legalName": "Acme <Foods> Ltda.", "gln": "7891234000006", "registration": "12.345.678/0001-90",
+                "street": "Rua A, 1\nBloco 2", "postalCode": "01000-000", "locality": "São Paulo", "region": "SP",
+                "country": "BR", "email": "sac@acme.example", "telephone": "+55 (11) 4000-1234",
+                "website": "https://www.acme.example/", "published": False}
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$set": {"details": ACME_DETAILS}})
+landing.BRANDS.forget()
+r, _ = ask(ACME2 + PAGE)
+check("…nor while its details are not published", 'class="item-owner"' not in r.get_data(as_text=True))
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$set": {"details.published": True}})
+landing.BRANDS.forget()
+r, _ = ask(ACME2 + PAGE)
+html = r.get_data(as_text=True)
+owner = html[html.find('class="item-owner"'):]
+check("published: the block About the brand owner, after the links", 'class="item-owner"' in html
+      and "About the brand owner" in owner and html.find('class="item-owner"') > html.rfind("_click?"), html[-1500:])
+check("…the legal name, escaped", "Acme &lt;Foods&gt; Ltda." in owner and "<Foods>" not in owner)
+check("…the address in lines, the country in the reader's language",
+      "Rua A, 1<br>Bloco 2<br>01000-000 São Paulo<br>SP<br>Brazil</address>" in owner, owner[:600])
+check("…the website, e-mail and telephone as links", '<a href="https://www.acme.example/" rel="noopener">www.acme.example</a>'
+      in owner and 'href="mailto:sac@acme.example"' in owner and 'href="tel:+55114000-1234"' not in owner
+      and 'href="tel:+551140001234"' in owner, owner)
+check("…the GLN and the registration number with their labels", "<dt>GLN</dt><dd>7891234000006</dd>" in owner
+      and "<dt>Registration</dt><dd>12.345.678/0001-90</dd>" in owner)
+r, _ = ask(ACME2 + PAGE, language="pt-BR")
+html = r.get_data(as_text=True)
+check("…in Portuguese: its labels and the country", "Sobre o titular da marca" in html and "<br>Brasil</address>" in html
+      and "<dt>Telefone</dt>" in html)
+r, _ = ask(ACME2 + PAGE, language="ar")
+check("…in Arabic: the country's name in Arabic", "البرازيل" in r.get_data(as_text=True))
+check("…a key of the organisation's longer prefix shows it too", 'class="item-owner"' in ask(ACME + PAGE)[0].get_data(
+    as_text=True))
+r, _ = ask(OPER + PAGE)
+check("…a key no organisation holds: not the organisation's", 'class="item-owner"' not in r.get_data(as_text=True))
+PORTAL["settings"].insert_one({"_id": "organisation.details", "value": {"details": {
+    "legalName": "The Operator S.A.", "website": "javascript:alert(1)", "published": True}}})
+landing.BRANDS.forget()
+r, _ = ask(OPER + PAGE)
+html = r.get_data(as_text=True)
+check("the operator's published details on the keys no organisation holds", "The Operator S.A." in html
+      and "javascript:" not in html, html[-800:])
+PORTAL["settings"].update_one({"_id": "organisation.details"}, {"$set": {"value.details.published": False}})
+landing.BRANDS.forget()
+check("…not once the operator stops publishing them", "The Operator S.A." not in ask(OPER + PAGE)[0].get_data(
+    as_text=True))
+PORTAL["settings"].update_one({"_id": "organisation.details"}, {"$set": {"value.details.published": True}})
+landing.BRANDS.forget()
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$set": {"details.published": False}})
+landing.BRANDS.forget()
+r, _ = ask(ACME2 + PAGE)
+check("…never on an organisation's key, also when the organisation's are not published",
+      "The Operator S.A." not in r.get_data(as_text=True) and 'class="item-owner"' not in r.get_data(as_text=True))
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$set": {"details": {"published": True}}})
+landing.BRANDS.forget()
+check("published without a field: no block", 'class="item-owner"' not in ask(ACME2 + PAGE)[0].get_data(as_text=True))
+with client.application.app_context():
+    check("owner_html(): only the fields given (a city alone; a website that is not https left out)",
+          landing.owner_html("en-GB", {"locality": "Lyon", "website": "http://x.example"}).count("<dt>") == 0
+          and "<address>Lyon</address>" in landing.owner_html("en-GB", {"locality": "Lyon"})
+          and landing.owner_html("en-GB", None) == "")
+names = landing.COUNTRY_NAMES
+with open(os.path.join(REPO, "portal", "static", "iso3166.json"), encoding="utf-8") as fh:
+    codes = set(json.load(fh))
+check("the country names: every code of the portal's list, named in each of the twelve languages",
+      set(names) == set(web_pages.PAGE_TEXTS) and all(set(n) == codes and all(v and v != c for c, v in n.items())
+                                                      for n in names.values()), sorted(names))
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$set": {"details": {**ACME_DETAILS, "published": True}}})
+landing.BRANDS.forget()
+ask(ACME2 + PAGE)
+landing.BRANDS.database = broken
+landing.BRANDS.forget()
+r, _ = ask(ACME2 + PAGE)
+check("a read that fails keeps the last details read", r.status_code == 200
+      and 'class="item-owner"' in r.get_data(as_text=True))
+landing.BRANDS.database = lambda: PORTAL
+landing.BRANDS.forget()
+PORTAL["tenants"].update_one({"_id": "t-acme"}, {"$unset": {"details": ""}})
+PORTAL["settings"].delete_one({"_id": "organisation.details"})
+landing.BRANDS.forget()
 
 # ---------------------------------------------------------------- the installation's appearance (ADR 0019)
 r, _ = ask(ACME2 + PAGE)

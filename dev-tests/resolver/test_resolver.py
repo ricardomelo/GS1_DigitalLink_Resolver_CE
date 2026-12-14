@@ -51,15 +51,16 @@ def author(doc):
 sys.path.pop(0)
 sys.modules.pop("data_entry_logic")
 sys.path.insert(0, os.path.join(REPO, "web_server", "src"))
-# the real mapping of an anchor to a document id (web_db._reformat_id), on a dictionary instead of MongoDB
-_spec = importlib.util.spec_from_file_location("real_web_db", os.path.join(REPO, "web_server", "src", "web_db.py"))
+# the real mapping of an anchor to a document id (web_db_ids.reformat_id_for_db), on a dictionary instead of MongoDB;
+# the real MongoDB back end (web_db_mongo.py; web_db.py chooses it by DB_BACKEND, ADR 0083)
+_spec = importlib.util.spec_from_file_location("real_web_db", os.path.join(REPO, "web_server", "src", "web_db_mongo.py"))
 real_web_db = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(real_web_db)
 web_db = types.ModuleType("web_db")
 
 
 def read_document(anchor):
-    key = real_web_db._reformat_id(anchor)
+    key = real_web_db.reformat_id_for_db(anchor)
     return {"response_status": 200, "data": copy.deepcopy(DB[key])} if key in DB else {"response_status": 404, "error": "nf"}
 
 
@@ -694,7 +695,7 @@ check("a key's value ending in %2F is checked whole by the syntax engine: a GTIN
       and "401_9506000ABC-1/" in answers[4].get_data(as_text=True),
       [(r.status_code, r.get_data(as_text=True)[:80]) for r in answers])
 check("web_db: an anchor's id keeps the value's '_' and turns only the slash after the AI",
-      [real_web_db._reformat_id(a) for a in ("/01/09506000134352", "01/09506000134352", "8004_A_B", "/8004/A_B",
+      [real_web_db.reformat_id_for_db(a) for a in ("/01/09506000134352", "01/09506000134352", "8004_A_B", "/8004/A_B",
                                              "8004_A/B", "/8004/A/B")]
       == ["01_09506000134352", "01_09506000134352", "8004_A_B", "8004_A_B", "8004_A/B", "8004_A/B"])
 

@@ -1,14 +1,18 @@
 """
 A record's revision (ADR 0058): the first 20 hexadecimal digits of the SHA-256 of what the record holds, as GET
 /api/{AI}/{value} gives it (one v3 entry per record) - its qualifiers, item description, links and informative
-qualifiers, in canonical JSON; the key's default link type and the anchor left out. The portal has the same function
-(portal/revision.py); dev-tests/portal/test_record_revision.py holds the two equal. Nothing is stored.
+qualifiers, and whether it is switched off or recalled (ADR 0078), in canonical JSON; the key's default link type and
+the anchor left out. The portal has the same function (portal/revision.py); dev-tests/portal/test_record_revision.py
+holds the two equal. Nothing is stored.
 """
 import hashlib
 import json
 from typing import Any
 
 FIELDS = (('qualifiers', list), ('itemDescription', str), ('links', list), ('informativeQualifiers', list))
+# A record switched off and its recall (ADR 0078): part of what the record holds only when it has them, so that the
+# revision of every other record stays what it was
+STATE = ('switchedOff', 'recall')
 
 
 def of(entry: dict[str, Any] | None) -> str | None:
@@ -16,6 +20,7 @@ def of(entry: dict[str, Any] | None) -> str | None:
     if entry is None:
         return None
     content = {name: entry.get(name) or empty() for name, empty in FIELDS}
+    content.update({name: entry[name] for name in STATE if entry.get(name)})
     text = json.dumps(content, sort_keys=True, separators=(',', ':'), ensure_ascii=False)
     return hashlib.sha256(text.encode('utf-8')).hexdigest()[:20]
 

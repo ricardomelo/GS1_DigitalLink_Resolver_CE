@@ -2,6 +2,22 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.7.0 — 14 December 2026
+
+What a link says over time, and the product described for people and applications (sessions 90 to 95): validity
+dates on links and warnings before one ends (backlog item 12.1, [ADR 0077](../adr/0077-link-validity-dates.md)),
+records switched off and recalls in the resolver and the portal (12.2, [ADR 0078](../adr/0078-records-switched-off-and-recalls.md)),
+more about each organisation (11.3, [ADR 0079](../adr/0079-organisation-details.md)), structured data in the GS1 Web
+Vocabulary on the item's page (12.3, [ADR 0080](../adr/0080-structured-data-web-vocabulary.md)), a map of the
+resolution flow (12.4, [ADR 0081](../adr/0081-resolution-flow-map.md)), the answer map in the editor (12.5,
+[ADR 0082](../adr/0082-answer-map.md)), and the official project's changes up to 10 December 2026, with its
+PostgreSQL back end for the records (8.2, [ADR 0083](../adr/0083-official-postgresql-backend.md)). A minor release:
+nothing to migrate, nothing required in `.env` (`PORTAL_TIME_ZONE` is optional); MongoDB stays the default and the
+only store the installer sets up. **Operators:** a backup first (`sudo scripts/resolver-backup.sh`), then `git pull`
+and `docker compose up -d --build`. **Integrators:** the resolver may now answer 404 for a link outside its dates or a
+record switched off, and a recall's notice where a recall is in effect; a record's read carries its links' dates,
+and a save without them clears them. **Translators:** the new texts are drafts in the ten languages other than Portuguese and English.
+
 ### The official project's PostgreSQL back end (session 95)
 - **Added: the records may be kept in PostgreSQL** (backlog item 8.2;
   [ADR 0083](../adr/0083-official-postgresql-backend.md); code `60a0f26`): the official project's pull request #133

@@ -2665,3 +2665,12 @@ here on a PostgreSQL installed for the session; its eight mutations were all cau
 workflow came too, pinned like every workflow here; two of their assertions described the behaviour this fork changed
 on purpose and now follow it, with the finding named.
 
+## Session 95 — release 3.7.0
+
+The owner asked for the release. The changelog's unreleased section, sessions 90 to 95, became **3.7.0** (14 December):
+validity dates and warnings (12.1), records switched off and recalls (12.2), more about each organisation (11.3), the
+item's page's structured data (12.3), the map of the resolution flow (12.4), the answer map (12.5) and the official
+project's changes with its PostgreSQL back end (8.2). A minor release: nothing to migrate and nothing required in
+`.env`. After the tag, the official `master` and the tag are merged into `upstream`, which brings the pull request #134
+up to date.
+

@@ -584,6 +584,23 @@ resolver until you check the form and select **Save links**; a deleted record is
 
 Changes made directly through the API, outside the portal, are not in this history.
 
+### How the resolver answers this code
+
+**Answer map** (beside *History*, on a record that exists) opens a map of what the resolver answers to each kind of
+scan of the code ([ADR 0082](adr/0082-answer-map.md)), worked out from the records **as saved** — save first to see a
+change. Each line is a kind of request: a scan of the code, the code in each other language of its links, a scan of the
+record open, **another batch** and **a serial number** that have no record of their own, each type of link (*Leaflet
+for batch L1*, *Leaflet for another batch*) and the list of links. A line enters at the level its request names (the
+columns: serial number, batch, variant, the code) and runs towards the code until a level answers: a hollow station is
+a level with nothing to answer, and says why (*no record*, *nothing of this type*, *ended*, *switched off*); the filled
+station is the level that answers; the box at the end is the answer — *307* and the link (*exact*, or *walk-up* when a
+less specific level answers), a choice (*300*), the recall's notice, or *404* (no link, or **withheld** by the strict
+mode) with a red end. Above the map, chips say whether the organisation's strict mode is on, which recall is in effect
+and how many records the code has; under it, **Links no request of this map reaches** lists the links that no line
+ends on and why: past their end date, not started yet, their record switched off, or another link of their type
+answers every request that reaches them. On a phone each line is a list of its stations. Readers see the map too;
+it changes nothing.
+
 ## 9. The QR code label
 
 ![The label block](images/guide/label-panel.png)

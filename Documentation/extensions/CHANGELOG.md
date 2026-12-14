@@ -2,6 +2,21 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### The answer map (session 95)
+- **Added: Answer map in the editor** (backlog item 12.5; [ADR 0082](../adr/0082-answer-map.md); code `ea9cbfb`): on a
+  record that exists, beside *History*, a map of how the resolver answers the code's records as saved. Each line is a
+  kind of request — a scan of the code, the code in its other languages, the record open, another batch and a serial
+  number that have no record, each type of link of the record (and a safety-critical one for another batch), the list
+  of links — running from the level its request names towards the code until a level answers; its end says the answer:
+  307 and the link (exact or walk-up), a choice, the recall's notice, or 404 (no link, or withheld by the strict mode).
+  Chips show the organisation's strict mode, a recall in effect and the number of records; below, the links no line
+  reaches and why (past their end, not started, switched off, another link answers). On a phone each line is a list of
+  stations. Readers see it too; it changes nothing.
+- **Changed:** new route `GET /portal/api/record/answers`. The portal works the answers out with the resolver's rules
+  (`portal/answers.py`), and a development test compares them with the resolver's own code on 222 requests.
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** 54 new
+  texts, drafts in the ten languages other than Portuguese and English.
+
 ### A map of the resolution flow (session 95)
 - **Added: [the resolution flow](../resolution-flow.md)** (backlog item 12.4;
   [ADR 0081](../adr/0081-resolution-flow-map.md); `9b7d7d7`): one document that follows every kind of request through

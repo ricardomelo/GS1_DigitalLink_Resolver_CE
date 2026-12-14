@@ -2625,3 +2625,21 @@ floor, so the test now asks for a diagram in each of the nine stages that branch
 Mermaid in Chromium before the commit; three labels with a slash or a semicolon had to be quoted, which the test
 cannot see — a residual the ADR records.
 
+## Session 95 — the answer map in the editor; item 12.5 done
+
+Item 12.5 was *to be evaluated*: mock-ups first. Three were made on the real portal — the map of a product and its
+batch, the same key with the strict mode on and a batch recalled, and a phone — saved to the Drive and taken as approved
+under the owner's standing decision; [ADR 0082](adr/0082-answer-map.md) then took the item. The editor gained **Answer
+map**: a metro-style drawing, one line per kind of request, the levels as stations, each line stopping where a level
+answers and ending in the answer (`ea9cbfb`).
+
+The hard question was where the answers come from. Asking the resolver over HTTP would have logged the portal's own
+map as scans; computing in the browser would have put the rules in JavaScript, out of reach of the resolver's tests.
+The portal mirrors the rules in `portal/answers.py`, and a new program in the resolver's group authors records with the
+real data entry code and asks the real `read_document()` every line of every record's map, with the strict mode on and
+off — the two sides share module names, so the comparison could not live in the portal's tests. Its first run found
+two differences, the template batches and a recall's choice between two languages; both were the mirror's, and were
+fixed. Of the mutations of the mirror, five escaped until the scenarios gained what they lacked — a link in no language,
+a request without `Accept-Language`, a serial number's record outranking a batch's — one exposed a dead branch, and two
+are equivalent; the screen's seven were all caught, one after a check of the hollow stations was added.
+

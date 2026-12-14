@@ -1684,7 +1684,7 @@
  "details.declareOperator": "此 GLN 在另一组织的厂商识别代码下分配。它将被保存并显示为已声明。",
  "details.registrationHint": "与所在国家登记机构中的记录一致（统一社会信用代码、CNPJ、Handelsregister…）。",
  "details.contactHint": "请使用组织自己的地址（客服），而非个人的：商品页面会公开它们。",
- "details.publishLabel": "在组织每个代码的商品页面上，以“关于品牌所有者”区块显示：法定名称、地址、网站、电子邮件、电话、GLN 和注册号。",
+ "details.publishLabel": "在组织每个代码的商品页面上，以“关于品牌所有者”区块显示：法定名称、地址、网站、电子邮件、电话、GLN 和注册号。同样的数据也会写入页面的结构化数据（GS1 Web Vocabulary），供应用程序读取。",
  "details.updated": "最后更改：{when}，由 {user}。",
  "details.save": "保存资料",
  "details.journalNote": "每次更改都会连同被更改字段的名称记录在审计记录中。",

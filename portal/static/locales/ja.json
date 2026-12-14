@@ -1684,7 +1684,7 @@
  "details.declareOperator": "この GLN は別の組織の事業者コードで発行されました。保存され、申告済みとして表示されます。",
  "details.registrationHint": "国の登記簿の記載どおり（法人番号、CNPJ、Handelsregister など）。",
  "details.contactHint": "個人ではなく組織のアドレス（お客様窓口）を使用してください：アイテムページで公開されます。",
- "details.publishLabel": "組織のすべてのコードのアイテムページに「ブランド所有者について」として表示：正式名称、住所、ウェブサイト、メール、電話番号、GLN、登録番号。",
+ "details.publishLabel": "組織のすべてのコードのアイテムページに「ブランド所有者について」として表示：正式名称、住所、ウェブサイト、メール、電話番号、GLN、登録番号。同じデータはページの構造化データ（GS1 Web Vocabulary）にも含まれ、アプリケーションが読み取ります。",
  "details.updated": "最終変更：{when}、{user}。",
  "details.save": "詳細を保存",
  "details.journalNote": "変更はすべて、変更された項目名とともに監査ログに記録されます。",

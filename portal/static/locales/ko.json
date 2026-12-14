@@ -1684,7 +1684,7 @@
  "details.declareOperator": "이 GLN은 다른 조직의 업체코드로 발급되었습니다. 저장되며 신고됨으로 표시됩니다.",
  "details.registrationHint": "국가 등기부에 기재된 그대로(사업자등록번호, CNPJ, Handelsregister 등).",
  "details.contactHint": "개인이 아닌 조직의 주소(고객 센터)를 사용하세요. 품목 페이지에 공개됩니다.",
- "details.publishLabel": "조직의 모든 코드의 품목 페이지에 ‘브랜드 소유자 정보’ 블록으로 표시: 법인명, 주소, 웹사이트, 이메일, 전화, GLN, 등록 번호.",
+ "details.publishLabel": "조직의 모든 코드의 품목 페이지에 ‘브랜드 소유자 정보’ 블록으로 표시: 법인명, 주소, 웹사이트, 이메일, 전화, GLN, 등록 번호. 같은 데이터가 페이지의 구조화된 데이터(GS1 Web Vocabulary)에도 들어가 애플리케이션이 읽습니다.",
  "details.updated": "마지막 변경: {when}, {user}.",
  "details.save": "상세 정보 저장",
  "details.journalNote": "모든 변경은 변경된 항목의 이름과 함께 감사 기록에 남습니다.",

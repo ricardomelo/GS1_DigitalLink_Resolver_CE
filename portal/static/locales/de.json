@@ -1684,7 +1684,7 @@
  "details.declareOperator": "Diese GLN wurde unter der Basisnummer einer anderen Organisation vergeben. Sie wird gespeichert und als erklärt angezeigt.",
  "details.registrationHint": "Wie im Register des Landes eingetragen (Handelsregister, CNPJ, Companies House…).",
  "details.contactHint": "Verwenden Sie Adressen der Organisation (einen Kundendienst), nicht die einer Person: die Artikelseite veröffentlicht sie.",
- "details.publishLabel": "Auf der Artikelseite jedes Codes der Organisation zeigen, in einem Block „Über den Markeninhaber“: rechtlicher Name, Anschrift, Website, E-Mail, Telefon, GLN und Registernummer.",
+ "details.publishLabel": "Auf der Artikelseite jedes Codes der Organisation zeigen, in einem Block „Über den Markeninhaber“: rechtlicher Name, Anschrift, Website, E-Mail, Telefon, GLN und Registernummer. Dieselben Daten stehen auch in den strukturierten Daten der Seite (GS1 Web Vocabulary), die Anwendungen lesen.",
  "details.updated": "Letzte Änderung: {when}, von {user}.",
  "details.save": "Angaben speichern",
  "details.journalNote": "Jede Änderung steht im Audit-Protokoll, mit den Namen der geänderten Felder.",

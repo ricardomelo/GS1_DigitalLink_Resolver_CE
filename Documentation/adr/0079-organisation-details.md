@@ -94,7 +94,8 @@ language. A translated description of the organisation, if ever wanted, belongs 
 
 ## 7. What it prepares
 
-- **12.3**: `gs1:Organization` with `gs1:organizationName` (the legal name), `gs1:globalLocationNumber` (the GLN),
+- **12.3** ([ADR 0080](0080-structured-data-web-vocabulary.md), which takes `gs1:partyGLN`, the vocabulary's term for
+  the GLN of a legal entity, and `gs1:homepage` for the website): `gs1:Organization` with `gs1:organizationName` (the legal name), `gs1:globalLocationNumber` (the GLN),
   `gs1:address` (a `gs1:PostalAddress`), `gs1:contactPoint` (a `gs1:ContactPoint` with the e-mail address and the
   telephone), from the published details only; the website's property is chosen by 12.3's ADR.
 - **11.1**: the details are part of an organisation's export.

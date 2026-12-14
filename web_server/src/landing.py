@@ -17,13 +17,17 @@ most every CACHE_SECONDS; the longest prefix of the record's company part wins, 
 the organisations' published details (Documentation/adr/0079-organisation-details.md): the field "details" of the
 collection "tenants" with their prefixes, and the setting "organisation.details" for the keys no organisation holds;
 the page ends with them in a block "About the brand owner".
+
+  structured_data()  the item's page of a GTIN carries, besides the linkset in JSON-LD, the product in the GS1 Web
+                 Vocabulary: gs1:Product, its GTIN, batch and serial, name, brand and brand owner (the published
+                 details only) — Documentation/adr/0080-structured-data-web-vocabulary.md.
 """
 import hashlib
 import logging
 import os
 import threading
 import time
-from urllib.parse import quote, urlencode, urlparse
+from urllib.parse import quote, unquote, urlencode, urlparse
 
 from flask import Response, make_response, render_template_string, request
 
@@ -31,6 +35,7 @@ import domains
 import json
 import request_log
 import settings_age
+import web_logic
 import web_pages
 
 logger = logging.getLogger(__name__)
@@ -354,6 +359,56 @@ def owner_html(locale: str, details: dict | None) -> str:
     return render_template_string(_OWNER, title=TEXT[locale]['owner'], name=name, address=address, rows=rows)
 
 
+def structured_data(identifiers: str, qualifier_path: str | None, name: str | None, brand: dict | None,
+                    details: dict | None) -> dict | None:
+    """The product in the GS1 Web Vocabulary (ADR 0080 section 3), or None for a key that is not a GTIN: its address
+    (the request's GS1 Digital Link URI, as the linkset's anchors), the GTIN in 14 digits, the batch and serial the
+    request names, the name the page takes as its title, the brand of its prefix (never the installation's) and the
+    brand owner from the published details (as the block About the brand owner). Texts without a language tag
+    (section 4); empty fields and objects left out."""
+    parts = [unquote(p) for p in (identifiers + (qualifier_path or '')).strip('/').split('/')]
+    if len(parts) < 2 or parts[0] != '01' or not parts[1].isdigit():
+        return None
+    product = {'@context': {'gs1': web_logic.GS1_VOC, 'xsd': 'http://www.w3.org/2001/XMLSchema#'},
+               '@id': web_logic.public_root() + identifiers + (qualifier_path or ''),
+               '@type': 'gs1:Product', 'gs1:gtin': parts[1].zfill(14)}
+    qualifiers = dict(zip(parts[2::2], parts[3::2]))
+    for ai, term in (('10', 'gs1:hasBatchLotNumber'), ('21', 'gs1:hasSerialNumber')):
+        if qualifiers.get(ai):
+            product[term] = qualifiers[ai]
+    if name:
+        product['gs1:productName'] = name
+    if brand and brand.get('_id') != '*' and brand.get('name'):
+        product['gs1:brand'] = {'@type': 'gs1:Brand', 'gs1:brandName': brand['name']}
+    owner = _organization(details or {})
+    if owner:
+        product['gs1:brandOwner'] = owner
+    return product
+
+
+def _organization(details: dict) -> dict | None:
+    """The published details (ADR 0079) as a gs1:Organization (ADR 0080 section 3), or None without a field."""
+    def given(**fields):
+        return {k: v for k, v in fields.items() if v}
+
+    street = ', '.join(line.strip() for line in str(details.get('street') or '').split('\n') if line.strip())
+    address = given(**{'gs1:streetAddress': street, 'gs1:postalCode': details.get('postalCode'),
+                       'gs1:addressLocality': details.get('locality'), 'gs1:addressRegion': details.get('region'),
+                       'gs1:addressCountry': {'@type': 'gs1:Country', 'gs1:countryCode': details['country']}
+                       if details.get('country') else None})
+    contact = given(**{'gs1:email': details.get('email'), 'gs1:telephone': details.get('telephone')})
+    website = str(details.get('website') or '')
+    found = given(**{
+        'gs1:organizationName': details.get('legalName'), 'gs1:partyGLN': details.get('gln'),
+        'gs1:additionalOrganizationID': {'@type': 'gs1:OrganizationID_Details',
+                                         'gs1:organizationID': details['registration']}
+        if details.get('registration') else None,
+        'gs1:address': {'@type': 'gs1:PostalAddress', **address} if address else None,
+        'gs1:contactPoint': {'@type': 'gs1:ContactPoint', **contact} if contact else None,
+        'gs1:homepage': {'@id': website} if website.lower().startswith('https://') else None})
+    return {'@type': 'gs1:Organization', **found} if found else None
+
+
 def _recall_html(locale: str, recall: dict | None, levels: list[dict], button) -> str:
     """The recall's banner (ADR 0078 section 5.4): whether the product or the batch is recalled, and the button of its
     notice (the recalled level's gs1:recallStatus link, in the reader's language when there is one)."""
@@ -405,8 +460,8 @@ def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict
         levels.append({'label': web_pages._level_label(locale, level['anchor']), 'description': level['description'],
                        'mine': [button(index, p, l, marked) for p, l, marked in shown],
                        'others': [button(index, p, l) for p, l in others]})
-    title = next((lv['description'] for lv in page_levels(linkset) if lv['description']), None) \
-        or web_pages._t(locale, 'linkset.title')
+    title_given = next((lv['description'] for lv in found if lv['description']), None)
+    title = title_given or web_pages._t(locale, 'linkset.title')
     logo = f"{stem}/_brand/{quote(brand['_id'], safe='')}?v={brand.get('logo', {}).get('etag', '')}" \
         if brand and brand.get('logo') else None
     body = render_template_string(
@@ -416,10 +471,13 @@ def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict
         verified_label=TEXT[locale]['verified'], verified_note=TEXT[locale]['verifiedNote'], check_icon=_I['check'],
         notice=banner + web_pages.notice_html(locale, walked))
     part = request_log.company_part(parts[0], parts[1]) if len(parts) > 1 else None
-    body += owner_html(locale, BRANDS.owner_for(part))
-    if json_ld is not None:
-        data = web_pages.json.dumps(json_ld, ensure_ascii=False).replace('<', '\\u003c')
-        body += f'<script type="application/ld+json">{data}</script>'
+    details = BRANDS.owner_for(part)
+    body += owner_html(locale, details)
+    product = structured_data(identifiers, qualifier_path, title_given, brand, details)
+    for block in (json_ld, product):              # the linkset's (section 2.10), then the product's (ADR 0080)
+        if block is not None:
+            data = web_pages.json.dumps(block, ensure_ascii=False).replace('<', '\\u003c')
+            body += f'<script type="application/ld+json">{data}</script>'
     return web_pages._page(locale, title, body, fonts=False, icon=logo)
 
 

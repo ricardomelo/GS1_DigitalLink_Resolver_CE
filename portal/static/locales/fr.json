@@ -1684,7 +1684,7 @@
  "details.declareOperator": "Ce GLN a été émis sous le préfixe d'une autre organisation. Il est conservé et affiché comme déclaré.",
  "details.registrationHint": "Tel qu'inscrit au registre du pays (SIREN, CNPJ, Handelsregister…).",
  "details.contactHint": "Utilisez les adresses de l'organisation (un service client), pas celles d'une personne : la page de l'article les publie.",
- "details.publishLabel": "Afficher sur la page de l'article de chaque code de l'organisation, dans un bloc « À propos du titulaire de la marque » : raison sociale, adresse, site web, e-mail, téléphone, GLN et immatriculation.",
+ "details.publishLabel": "Afficher sur la page de l'article de chaque code de l'organisation, dans un bloc « À propos du titulaire de la marque » : raison sociale, adresse, site web, e-mail, téléphone, GLN et immatriculation. Les mêmes données figurent aussi dans les données structurées de la page (GS1 Web Vocabulary), lues par les applications.",
  "details.updated": "Dernière modification : {when}, par {user}.",
  "details.save": "Enregistrer les coordonnées",
  "details.journalNote": "Chaque modification est conservée dans le journal d’audit avec les noms des champs modifiés.",

@@ -36,7 +36,7 @@ advice: the licences themselves decide, and an operator with doubts asks its own
 | GS1 Barcode Syntax Engine (`gs1-syntax-engine`, built in the images) | parsing and checking GS1 element strings and Digital Link URIs; its Syntax Dictionary gives `portal/gs1_dictionary.json` | Apache 2.0, © GS1 AISBL |
 | GS1 Digital Link toolkit (`GS1DigitalLinkToolkit.js`, from the official project) | the resolver's compression and decompression | Apache 2.0, © GS1 AISBL |
 | EPC Tag Data Translation artefacts (`web_server/src/tdt`, from the official project) | decoding and encoding EPCs | Apache 2.0 with the official project; the standard itself is GS1's |
-| GS1 Web Vocabulary (link types, read from `github.com/gs1/WebVoc` into `portal/gs1_link_types.json`) | the link types and their names | Apache 2.0, © GS1 AISBL |
+| GS1 Web Vocabulary (link types, read from `github.com/gs1/WebVoc` into `portal/gs1_link_types.json`; its classes and properties, from `ref.gs1.org/voc` into `dev-tests/resolver/gs1voc-terms.json`) | the link types and their names; the terms of the item's page's structured data and their check (ADR 0080) | Apache 2.0, © GS1 AISBL |
 | Python 3.12 (`python:3.12-slim-bookworm` images, Debian) | the portal, the resolver, the data entry API | PSF; Debian's packages under their own free licences |
 | Node.js 24 (in the resolver's image) | running the Digital Link toolkit | MIT |
 | MongoDB Community Server 7 (`mongo:7-jammy`) | the database | Server Side Public License v1 — see below |

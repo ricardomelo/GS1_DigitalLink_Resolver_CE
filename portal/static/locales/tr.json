@@ -1684,7 +1684,7 @@
  "details.declareOperator": "Bu GLN başka bir kuruluşun öneki altında verildi. Saklanır ve beyan edilmiş olarak gösterilir.",
  "details.registrationHint": "Ülkenin sicilinde kayıtlı olduğu gibi (vergi numarası, CNPJ, Handelsregister…).",
  "details.contactHint": "Bir kişinin değil, kuruluşun kendi adreslerini (bir müşteri hizmetleri) kullanın: ürün sayfası bunları yayımlar.",
- "details.publishLabel": "Kuruluşun her kodunun ürün sayfasında, “Marka sahibi hakkında” bloğunda göster: ticari unvan, adres, web sitesi, e-posta, telefon, GLN ve sicil numarası.",
+ "details.publishLabel": "Kuruluşun her kodunun ürün sayfasında, “Marka sahibi hakkında” bloğunda göster: ticari unvan, adres, web sitesi, e-posta, telefon, GLN ve sicil numarası. Aynı veriler sayfanın yapılandırılmış verilerine de (GS1 Web Vocabulary) girer ve uygulamalar tarafından okunur.",
  "details.updated": "Son değişiklik: {when}, {user} tarafından.",
  "details.save": "Bilgileri kaydet",
  "details.journalNote": "Her değişiklik, değiştirilen alanların adlarıyla denetim kaydında tutulur.",

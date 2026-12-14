@@ -585,14 +585,15 @@ class JournalUnavailable(Exception):
 
 
 @contextmanager
-def journal_first(anchor: str, pairs: list, doc: dict | None, action: str):
+def journal_first(anchor: str, pairs: list, doc: dict | None, action: str, detail: str | None = None):
     """Wraps the data entry API calls of one record change (ADR 0026, section 2.1): the event (create, update or
     delete, with the record's content) is written first, and JournalUnavailable (503) raised, with nothing changed,
     when it cannot be; a failure inside adds change-failed naming the attempt; a success updates the record's "last
-    change" metadata, which never makes a save fail."""
+    change" metadata, which never makes a save fail. detail: what the change was, when the record's content does not say
+    it alone (a record switched off or on, ADR 0078 §7.1)."""
     qpath = gs1.qualifier_path(pairs, encode=False)
     # a change written by its approval (ADR 0073 §4.5): the pending change's id and author in the event's detail
-    extra = {"detail": g.approval_detail} if g.get("approval_detail") else {}
+    extra = {"detail": g.approval_detail} if g.get("approval_detail") else {"detail": detail} if detail else {}
     if g.get("change_reason"):                         # the reason for change given with the write (ADR 0075 §2.4)
         extra["reason"] = g.change_reason
     if g.get("signatures"):                            # its electronic signatures (ADR 0075 §3.2)
@@ -1825,6 +1826,8 @@ def config():
         languages=gs1.LANGUAGES,
         # the time zone of the links' validity dates as the editor shows and takes them (ADR 0077 section 2.4)
         timeZone=str(requestlog.zone()), linkWarningDays=linkdates.WARNING_DAYS,
+        # the five safety-critical link types, which a record switched off keeps (ADR 0078 §2.2)
+        safetyTypes=list(safety.SAFETY_TYPES),
         importLimits=sheet.limits(),
         dataAttributes=syntax.ENGINE.describe(),
         session=session_info(),
@@ -1971,6 +1974,8 @@ def get_record():
         "revision": revision.of(target),
         # a change of its safety-critical links waiting for a second person (ADR 0073 §4.8)
         "pendingApproval": pending_view(anchor, pairs),
+        # when the record was switched off (UTC), or None (ADR 0078 §7.1)
+        "switchedOff": (target or {}).get("switchedOff"),
     }
     if target:
         shown, landing, own_default = gs1.record_view(target.get("links") or [], default)
@@ -2379,6 +2384,56 @@ def delete_record():
     return message("delete.done")
 
 
+@app.post("/portal/api/record/switch")
+@require_login
+@role_required("editor")
+def switch_record():
+    """Switches a record off or on (ADR 0078 §7): {key, value, qualifiers, off: true|false, others?, reason?}. The data
+    entry API keeps the instant in the record's switchedOff (a record switched off answers only its safety-critical
+    links); others: the key's own record takes the key's other records with it. Each record changed is a version in
+    the journal (an update whose detail says switch-off or switch-on, with the reason). Not a change of safety-critical
+    links: nothing is held for approval or told. 404 record.notFound for a record that does not exist."""
+    data = request.get_json(silent=True) or {}
+    take_reason(data.get("reason"))
+    anchor = request_key(data)
+    check_access(anchor)
+    pairs, _ = request_record(data, anchor)
+    off = data.get("off")
+    if not isinstance(off, bool):
+        raise ValidationError("request.fieldInvalid", field="off")
+    entries, _ = read_entries(anchor)
+    target = find_entry(entries, gs1.qualifier_list(pairs))
+    if target is None:
+        raise ValidationError("record.notFound")
+    chosen = [target] + ([e for e in entries if e is not target] if data.get("others") is True and not pairs else [])
+    count = switch_entries(anchor, chosen, off)
+    entries, _ = read_entries(anchor)
+    stored = find_entry(entries, gs1.qualifier_list(pairs))
+    return message("record.switchedOff" if off else "record.switchedOn", 200, count=count,
+                   switchedOff=(stored or {}).get("switchedOff"), revision=revision.of(stored))
+
+
+def switch_entries(anchor: str, chosen: list[dict], off: bool) -> int:
+    """Writes switchedOff (now, in UTC) or null on each record of chosen not already so, one PUT each (ADR 0078 §7.1);
+    the number written."""
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    action = "switch-off" if off else "switch-on"
+    count = 0
+    for entry in chosen:
+        if bool(entry.get("switchedOff")) == off:
+            continue
+        qualifiers = entry.get("qualifiers") or []
+        pairs = gs1.pairs_from(qualifiers)
+        doc = {**{k: v for k, v in entry.items() if k != "switchedOff"}, **({"switchedOff": now} if off else {})}
+        with journal_first(anchor, pairs, doc, "update", detail=action):
+            status, body = resolver("PUT", anchor, {"qualifiers": qualifiers, "switchedOff": now if off else None})
+            if not is_success(status, body):
+                raise refused_upstream("upstream.updateRejected", status, body)
+        audit.info("user=%s action=%s anchor=%s%s", g.user, action, anchor, gs1.qualifier_path(pairs))
+        count += 1
+    return count
+
+
 def remove_record(anchor: str, pairs: list, precondition=None) -> None:
     """Deletes one record of a key, keeping the others (the editor and the tenant API), with the data entry API's
     record-level delete: one atomic write of the key's document, so the key's other records answer throughout (ADR
@@ -2579,6 +2634,9 @@ def visible_records() -> list[dict]:
                 key[0], [tuple(p) for p in entry.get("qualifiers", [])])[1]),
             # links ending soon, ended or not started (ADR 0077 section 7); None without dated links
             "dates": linkdates.summary(line.get("dates")),
+            # switched off since (UTC), and a recall in effect since (ADR 0078 §6.4, §7.3); None otherwise
+            "switchedOff": line.get("switchedOff"),
+            "recall": (line.get("recall") or {}).get("since") if isinstance(line.get("recall"), dict) else None,
         })
     return records
 
@@ -3198,7 +3256,9 @@ def start_link_job():
             for link in line.get("links") or []:
                 # not the item's page and copies of targets (ADR 0011), nor a link that has ended (its target may be
                 # gone by design; a scheduled one is checked: ADR 0077 section 6.4)
-                if link.get("linktype") != gs1.LANDING_TYPE and linkdates.state(link) != linkdates.ENDED:
+                if link.get("linktype") != gs1.LANDING_TYPE and linkdates.state(link) != linkdates.ENDED \
+                        and (not line.get("switchedOff") or safetylinks.is_critical(link.get("linktype"))):
+                    # nor, in a record switched off, a link it sets aside (ADR 0078 §7.5)
                     urls.setdefault(link.get("href"), []).append(key)
         scope = "all"
     else:

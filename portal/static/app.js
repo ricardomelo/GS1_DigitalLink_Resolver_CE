@@ -1456,6 +1456,8 @@ async function openRecord() {
     }
     state.snapshot = editorSnapshot();         // unsaved changes are measured from here
     showPendingNotice(record.pendingApproval);
+    state.otherEntries = record.otherEntries || [];
+    showSwitched(record.exists, record.switchedOff);
     $("#delete").hidden = !record.exists;
     $("#history-toggle").hidden = false;
     $("#history-panel").hidden = true;
@@ -2748,6 +2750,81 @@ function showPendingNotice(pending) {
            { author: pending.author, when: formatWhen(pending.created), changes: changeSummary(pending.changes) });
 }
 
+/* ------------------------------------------------------------------ a record switched off (ADR 0078, section 7)
+   A record switched off answers only its safety-critical targets; the editor says so above the form, dims the targets
+   set aside and offers to switch it on again. */
+function isSafetyType(type) {
+  return (CONFIG.safetyTypes || []).some(s => s.toLowerCase() === String(type || "").toLowerCase());
+}
+
+function showSwitched(exists, switchedOff) {
+  state.switchedOff = exists ? switchedOff || null : null;
+  $("#switch-notice").hidden = !state.switchedOff;
+  if (state.switchedOff) I18N.set($("#switch-notice-text"), "switch.notice", { when: zoneWhen(state.switchedOff) });
+  $("#switch-off").hidden = !exists || !!state.switchedOff;
+  markSwitchedRows();
+}
+
+function markSwitchedRows() {
+  document.querySelectorAll("#links > li").forEach(li => {
+    const aside = !!state.switchedOff && !isSafetyType(li.querySelector(".link-type")?.value);
+    li.classList.toggle("is-switched-off", aside);
+    // the mark exists only on a target set aside (the row's own state chip, .row-state, stays the only one)
+    const chip = li.querySelector(".switch-chip");
+    if (aside && !chip) li.prepend(el("span", "switch-chip", t("switch.chip")));
+    if (!aside && chip) chip.replaceWith();
+  });
+}
+
+async function switchOff() {
+  const g = readKey(), l = readQualifiers();
+  const own = l.pairs || [];
+  const kept = [...document.querySelectorAll("#links > li")]
+    .filter(li => isSafetyType(li.querySelector(".link-type").value))
+    .map(li => `${li.querySelector(".link-type").value} — ${li.querySelector(".url").value}`);
+  const code = own.length ? `${keyText(g.ai, g.value)} ${qualText(own)}` : keyText(g.ai, g.value);
+  $("#switch-text").textContent = t("switch.text", { code });
+  $("#switch-kept-title").hidden = !kept.length;
+  $("#switch-kept").replaceChildren(...kept.map(text => el("li", "", text)));
+  const notes = [t(kept.length ? "switch.keptNote" : "switch.noneKept")];
+  if (own.length && state.hasKeyRecord) notes.push(t("switch.batchNote"));
+  $("#switch-note").textContent = notes.join(" ");
+  const others = own.length ? [] : state.otherEntries || [];
+  $("#switch-others-box").hidden = !others.length;
+  $("#switch-others").checked = true;
+  if (others.length) $("#switch-others-text").textContent = t("switch.others", { count: others.length });
+  $("#switch-reason").value = "";
+  const dialog = $("#switch-dialog");
+  dialog.returnValue = "";
+  const confirmed = await new Promise(resolve => {
+    dialog.addEventListener("close", () => resolve(dialog.returnValue === "ok"), { once: true });
+    dialog.showModal();
+    $("#switch-cancel").focus();
+  });
+  if (!confirmed) return;
+  await sendSwitch(true, others.length > 0 && $("#switch-others").checked, $("#switch-reason").value.trim());
+}
+
+async function switchOn() {
+  const g = readKey();
+  if (!await ask(t("switch.onConfirm", { code: keyText(g.ai, g.value) }))) return;
+  await sendSwitch(false, false, "");
+}
+
+async function sendSwitch(off, others, reason) {
+  const g = readKey(), l = readQualifiers();
+  try {
+    const body = { key: g.ai, value: g.value, off, others: !!others, ...(reason ? { reason } : {}) };
+    if (l.pairs?.length) body.qualifiers = l.pairs.map(([q, v]) => `/${q}/${v}`).join("");
+    const result = await api("POST", "record/switch", body);
+    state.revision = result.revision || state.revision;
+    showSwitched(true, result.switchedOff);
+    showStatus("ok", result.code, { count: result.count });
+  } catch (e) {
+    showStatus("error", e.code, e.params);
+  }
+}
+
 function approvalsStatus(kind, key, params) {
   const box = $("#approvals-status");
   box.hidden = !key;
@@ -3818,8 +3895,9 @@ async function verifyAudit(event) {
    of the tenant API, and how long requests are kept (section 8). Nothing here identifies the people who scan: the
    server never stores it; the browser family and the approximate location (city) are derived when a scan arrives. */
 // notFound, notServed and dates are filters, not outcomes: the three kinds of 404; a redirect or choice that did not
-// serve the language or market asked (ADR 0028, section 6); links set aside for their validity dates (ADR 0077, 8)
-const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "linkset", "invalid", "error", "compressed",
+// serve the language or market asked (ADR 0028, section 6); links set aside for their validity dates (ADR 0077, 8) or
+// because their record was switched off (ADR 0078, 7.3)
+const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "off", "linkset", "invalid", "error", "compressed",
                           "page", "click", "forwarded", "fallback"];
 const REQUEST_DEVICES = ["mobile", "tablet", "desktop", "automated", "unknown"];
 const REQUEST_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", "opera", "app", "other"];
@@ -4885,6 +4963,9 @@ function renderOverview() {
     tile("overview.r.linksEnded", r.linksEnded, { note: t("overview.r.inRecords", { n: nf(r.recordsEnded || 0) }) }),
     tile("overview.r.datesRequests", r.datesRequests ?? null, { warn: r.datesRequests > 0,
          note: t("overview.r.datesRequestsNote", { days }) }),
+    // records switched off, and the requests that reached one (ADR 0078 section 7.3)
+    tile("overview.r.recordsOff", r.recordsOff ?? 0),
+    tile("overview.r.offRequests", r.offRequests ?? null, { note: t("overview.r.datesRequestsNote", { days }) }),
     tile("overview.r.linkProblems", check ? r.linkProblems : null, { warn: r.linkProblems > 0,
          note: check ? t("overview.checkedAt", { when: formatWhen(check.at) }) : t("overview.neverChecked") }),
   ] : []));
@@ -5069,7 +5150,10 @@ function fillStateFilter() {
   const rules = records.all.filter(r => r.breaksRules).length;
   // links ending within 14 days, ended or not started (ADR 0077 section 7.1)
   const dated = Object.fromEntries(["ending", "ended", "scheduled"].map(k => [k, records.all.filter(r => r.dates?.[k]).length]));
+  // records switched off (ADR 0078 section 7.3)
+  const off = records.all.filter(r => r.switchedOff).length;
   select.replaceChildren(new Option(t("records.state.any"), ""),
+    ...(off ? [filterOption("off", t("records.state.off"), off)] : []),
     ...(nokey ? [filterOption("nokey", t("records.state.nokey"), nokey)] : []),
     ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []),
     ...["ending", "ended", "scheduled"].filter(k => dated[k])
@@ -5341,7 +5425,8 @@ function renderRecords() {
     .filter(r => qualifierMatches(r, qualifier))
     .filter(r => !user || r.updatedBy === user)
     .filter(r => !problemsOnly || problemsOf(r).length > 0)
-    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : status === "rules" ? r.breaksRules : r.dates?.[status]))
+    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : status === "rules" ? r.breaksRules
+                             : status === "off" ? !!r.switchedOff : r.dates?.[status]))
     .filter(r => !code || rank.get(r) >= 0)
     .filter(r => {
       if (!words.length) return true;
@@ -5417,6 +5502,11 @@ function renderRecords() {
       const chip = document.createElement("span");
       chip.className = "row-state state-ending records-ending";
       chip.textContent = t("link.state.ending", { when: zoneWhen(r.dates.nextEnd) });
+      linksCell.append(" ", chip);
+    }
+    if (r.switchedOff) {
+      // switched off: only its safety-critical targets answer (ADR 0078 section 7.3)
+      const chip = el("span", "row-state state-ended records-off", t("records.off", { when: zoneWhen(r.switchedOff) }));
       linksCell.append(" ", chip);
     }
     const problems = problemsOf(r);
@@ -6190,7 +6280,7 @@ function addRow(data = {}) {
   $(".title", li).value = data.title || "";
   setupRowDates(li, data);
 
-  typeSelect.addEventListener("change", () => { refreshRowHelp(li); refreshDefault(); });
+  typeSelect.addEventListener("change", () => { refreshRowHelp(li); refreshDefault(); markSwitchedRows(); });
   languageField.addEventListener("change", () => {
     const tags = readLanguages(languageField.value);
     languageField.setAttribute("aria-invalid", String(!tags));
@@ -6437,6 +6527,7 @@ async function save(event) {
     state.snapshot = editorSnapshot();
     state.exists = true;
     $("#delete").hidden = false;
+    showSwitched(true, state.switchedOff);
     setPublished(true);
     showStatus("ok", result.code);
     renderWarnings(result.warnings || [], true);
@@ -6626,6 +6717,7 @@ async function remove() {
     state.exists = false;
     state.revision = null;
     $("#delete").hidden = true;
+    showSwitched(false, null);
     setPublished(false);
   } catch (e) {
     showStatus("error", e.code, pendingParams(e));
@@ -7229,6 +7321,10 @@ async function init() {
   });
   $("#form").addEventListener("submit", save);
   $("#delete").addEventListener("click", remove);
+  $("#switch-off").addEventListener("click", switchOff);
+  $("#switch-on").addEventListener("click", switchOn);
+  $("#switch-cancel").addEventListener("click", () => $("#switch-dialog").close("cancel"));
+  $("#switch-confirm").addEventListener("click", () => $("#switch-dialog").close("ok"));
   $("#reopen").addEventListener("click", openRecord);
   $("#copy").addEventListener("click", async e => {
     const button = e.currentTarget;

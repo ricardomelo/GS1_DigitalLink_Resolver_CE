@@ -225,6 +225,7 @@
      "links": {"type": "array", "minItems": 1, "maxItems": 20, "items": {"$ref": "#/components/schemas/Link"}},
      "defaultLinkType": {"type": "string", "description": "The link type of the default link (default: the first link's)"},
      "landingPage": {"type": "boolean", "description": "The item's page as the record's default target: a gs1:defaultLink to the resolver's page of the record's links (Documentation/adr/0011-item-page.md). Each record of a key chooses for itself: the key's other records keep their own default targets (explicit default links, written by the portal)"},
+     "switchedOff": {"type": "boolean", "description": "Switches the record off (true) or on (false) with the save; absent, it stays as it was. A record switched off answers only its safety-critical links (recall status, safety information, leaflet, SmPC, instructions for use), its other links set aside, and a scan that reaches nothing says that the product is no longer offered (ADR 0078 §7)"},
      "reason": {"type": "string", "maxLength": 500, "description": "The reason for change (ADR 0075 §2), kept in the audit trail with the version; required (422 `change.reasonRequired`) when the organisation asks for one and the save adds, changes or removes a safety-critical link; at most 500 characters (422 `change.reasonTooLong`)"}
     }
    },
@@ -238,6 +239,7 @@
      "defaultLinkType": {"type": ["string", "null"], "description": "The type of the record's own default target; gs1:defaultLink when it is the item's page"},
      "links": {"type": "array", "items": {"$ref": "#/components/schemas/Link"}},
      "landingPage": {"type": "boolean", "description": "Whether the item's page is the default target (its link is not listed in links)"},
+     "switchedOff": {"type": ["string", "null"], "description": "When the record was switched off, in UTC, or null when it is on (ADR 0078 §7.4)"},
      "digitalLink": {"type": "string", "description": "The record's GS1 Digital Link URI"}
     }
    },

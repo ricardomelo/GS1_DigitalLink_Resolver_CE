@@ -370,6 +370,9 @@ ROUTES = [
     Route("POST", "/portal/api/record/warnings", ED, "/portal/api/record/warnings", {"key": "01", "value": "{gtin}",
           "links": [{"linkType": "gs1:recallStatus", "url": "https://example.org/r"}]}, other=REC, expect="ignored"),
     Route("DELETE", "/portal/api/record", ED, "/portal/api/record?key=01&value={gtin}", other=REC),
+    # switching a record off or on (ADR 0078 §7.1); "off": false on an object of another scope changes nothing either
+    Route("POST", "/portal/api/record/switch", ED, "/portal/api/record/switch",
+          {"key": "01", "value": "{gtin}", "off": False}, other=REC),
     Route("POST", "/portal/api/records/fix-serials", ED, "/portal/api/records/fix-serials",
           {"key": "01", "value": "{gtin}"}, other=REC),
     Route("GET", "/portal/api/history", S, "/portal/api/history?key=01&value={gtin}", other=REC),

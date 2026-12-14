@@ -1091,3 +1091,12 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .link-row.is-ended .row-grid { opacity: .55; }
 @media (max-width: 640px) { .dates-grid { grid-template-columns: 1fr; } }
 .records-ending { margin: .25rem 0 0; }
+
+/* A record switched off (ADR 0078, section 7): the notice above the form, the targets set aside dimmed */
+.switch-notice { margin: 0 0 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; }
+.switch-notice[hidden] { display: none; }
+#links > li.is-switched-off .row-grid, #links > li.is-switched-off .row-help { opacity: .55; }
+.switch-chip { display: inline-block; margin: -.1rem 0 .5rem; padding: .1rem .55rem; border-radius: 999px; font-size: .75rem;
+               font-weight: 600; background: #ECECEC; color: #4D4D4D; }
+.switch-kept { margin: .25rem 0 .5rem 1.2rem; padding: 0; }
+.records-off { margin: .25rem 0 0; }

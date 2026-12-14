@@ -242,6 +242,7 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `links` | yes | array of [Link](#schema-link) |  |
 | `defaultLinkType` | no | string | The link type of the default link (default: the first link's) |
 | `landingPage` | no | boolean | The item's page as the record's default target: a gs1:defaultLink to the resolver's page of the record's links (Documentation/adr/0011-item-page.md). Each record of a key chooses for itself: the key's other records keep their own default targets (explicit default links, written by the portal) |
+| `switchedOff` | no | boolean | Switches the record off (true) or on (false) with the save; absent, it stays as it was. A record switched off answers only its safety-critical links (recall status, safety information, leaflet, SmPC, instructions for use), its other links set aside, and a scan that reaches nothing says that the product is no longer offered (ADR 0078 §7) |
 | `reason` | no | string | The reason for change (ADR 0075 §2), kept in the audit trail with the version; required (422 `change.reasonRequired`) when the organisation asks for one and the save adds, changes or removes a safety-critical link; at most 500 characters (422 `change.reasonTooLong`) |
 
 ### Schema: Record
@@ -256,6 +257,7 @@ Scope `labels:read`. X-Symbol names the 2D symbol and X-Dimension its X-dimensio
 | `defaultLinkType` | yes | string or null | The type of the record's own default target; gs1:defaultLink when it is the item's page |
 | `links` | yes | array of [Link](#schema-link) |  |
 | `landingPage` | no | boolean | Whether the item's page is the default target (its link is not listed in links) |
+| `switchedOff` | no | string or null | When the record was switched off, in UTC, or null when it is on (ADR 0078 §7.4) |
 | `digitalLink` | yes | string | The record's GS1 Digital Link URI |
 
 ### Schema: RecordSummary

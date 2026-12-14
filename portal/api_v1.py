@@ -198,6 +198,8 @@ def v1_get_record(key, value):
                     "informative": gs1.qualifier_path(stored, encode=False),
                     "description": target.get("itemDescription") or "", "defaultLinkType": own_default, "links": links,
                     "landingPage": landing,
+                    # when the record was switched off, in UTC, or null (ADR 0078 §7.4)
+                    "switchedOff": target.get("switchedOff"),
                     "digitalLink": gs1.digital_link(portal.link_base(anchor), anchor,
                                                     gs1.join_informative(pairs, informative or stored))})
     return portal.with_etag(answer, 200, revision.of(target))   # the record's revision (ADR 0058)
@@ -220,6 +222,13 @@ def v1_put_record(key, value):
     portal.check_access(anchor)
     saved = {}
     created = portal.store_record(anchor, pairs, doc, portal.request_precondition(), saved)
+    if isinstance(body.get("switchedOff"), bool):
+        # switched off (true) or on (false) with the save; absent, as it was (ADR 0078 §7.4)
+        entries, _ = portal.read_entries(anchor)
+        target = portal.find_entry(entries, gs1.qualifier_list(pairs))
+        if target is not None and portal.switch_entries(anchor, [target], body["switchedOff"]):
+            entries, _ = portal.read_entries(anchor)
+            saved["revision"] = revision.of(portal.find_entry(entries, gs1.qualifier_list(pairs)))
     uri = gs1.digital_link(portal.link_base(anchor), anchor,
                            gs1.join_informative(pairs, gs1.pairs_from(doc.get("informativeQualifiers"))))
     response, status = portal.message("save.created" if created else "save.updated", 201 if created else 200,

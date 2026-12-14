@@ -33,7 +33,7 @@ FIELDS: dict[str, tuple[str, ...]] = {
         "scope", "stem", "target", "tenant", "text", "title", "token", "url", "username", "validFrom", "validUntil",
         "value")},
     **{name: (FLAG,) for name in (
-        "all", "createKeyRecords", "disabled", "emailVerifiedOptional", "invite", "landingPage",
+        "all", "createKeyRecords", "disabled", "emailVerifiedOptional", "invite", "landingPage", "off", "others", "switchedOff",
         "passwordOff", "ssoForget", "verified")},
     **{name: (TEXTS,) for name in ("defaultFor", "hreflang", "only", "prefixes", "scopes", "urls")},
     "context": (LIST,),

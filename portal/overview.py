@@ -61,11 +61,12 @@ def period(days) -> dict:
             "previousTo": first - timedelta(days=1), "timeZone": str(requestlog.zone())}
 
 
-def dates_requests(scope: dict, per: dict) -> int | None:
+def dates_requests(scope: dict, per: dict, reasons: tuple = ("ended", "scheduled")) -> int | None:
     """The requests of the period that missed a link because of its validity dates (the event's "dt", ADR 0077 section
-    8), people's only, in the scope; None when the log cannot be read."""
+    8), or with reasons ("off",) because its record was switched off (ADR 0078 section 7.3), people's only, in the
+    scope; None when the log cannot be read."""
     start, end = requestlog.day_bounds(per["from"])[0], requestlog.day_bounds(per["to"])[1]
-    query = {"dt": {"$exists": True}, "t": {"$gte": start, "$lt": end}, "dev": {"$ne": "automated"}}
+    query = {"dt": {"$in": list(reasons)}, "t": {"$gte": start, "$lt": end}, "dev": {"$ne": "automated"}}
     try:
         return requestlog.events().count_documents({"$and": [scope, query]} if scope else query)
     except PyMongoError as exc:
@@ -188,7 +189,9 @@ def record_quality(records: list[dict] | None, requested: dict, last_check: dict
             "linkProblems": check["records"] if check else 0, "lastCheck": check,
             # validity dates (ADR 0077 section 7.2): links ending within 14 days and ended in the last 14, and in how
             # many records
-            **_dated(managed)}
+            **_dated(managed),
+            # records switched off (ADR 0078 section 7.3)
+            "recordsOff": sum(1 for r in managed if r.get("switchedOff"))}
 
 
 def _dated(records: list[dict]) -> dict:
@@ -238,7 +241,8 @@ def build(per: dict, scope: dict, whole: bool, records: list[dict] | None, last_
     return {"period": _iso_period(per), "whole": whole, "logDays": requestlog.global_days() if log_days is None else log_days,
             "usage": usage, "quality": quality,
             "records": {**record_quality(records, requested, last_check, max(top, NOT_SCANNED_SAMPLE)),
-                        "datesRequests": dates_requests(scope, per)},
+                        "datesRequests": dates_requests(scope, per),
+                        "offRequests": dates_requests(scope, per, ("off",))},
             "operation": operation,
             "governance": governance_of(per, top) if governance_of else None,
             "forwarding": forwarding_of(requested, total, before, top) if forwarding_of else None}
@@ -291,10 +295,11 @@ def summary_rows(data: dict, labels: dict) -> list[list]:
         add("quality", "overview.p95Max", q["p95Max"])
     if r.get("available"):
         for name in ("records", "keys", "noKeyRecord", "breaksRules", "noDescription", "notScanned", "linkProblems",
-                     "linksEnding", "linksEnded"):
+                     "linksEnding", "linksEnded", "recordsOff"):
             add("records", "overview.r." + name, r[name])
-        if r.get("datesRequests") is not None:
-            add("records", "overview.r.datesRequests", r["datesRequests"])
+        for name in ("datesRequests", "offRequests"):
+            if r.get(name) is not None:
+                add("records", "overview.r." + name, r[name])
         for ai, n in sorted(r["byKey"].items()):
             add("records", "overview.r.byKey", f"({ai}): {n}")
     else:

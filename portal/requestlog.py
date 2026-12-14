@@ -451,9 +451,11 @@ def event_query(args, scope: dict) -> dict:
             # a redirect or choice that did not serve the language or market asked (ADR 0028, section 6)
             parts.append({"ns": {"$exists": True}})
         elif outcome == "dates":
-            # the links asked for were set aside for their validity dates (ADR 0077, section 8) or their record switched
-            # off (ADR 0078, section 3.4)
-            parts.append({"dt": {"$exists": True}})
+            # the links asked for were set aside for their validity dates (ADR 0077, section 8)
+            parts.append({"dt": {"$in": ["ended", "scheduled"]}})
+        elif outcome == "off":
+            # ...or because their record was switched off (ADR 0078, section 7.3)
+            parts.append({"dt": "off"})
         elif outcome in OUTCOMES:
             parts.append({"o": outcome})
         else:

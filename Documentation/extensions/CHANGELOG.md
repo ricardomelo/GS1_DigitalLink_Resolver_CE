@@ -2,6 +2,27 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### The official project's PostgreSQL back end (session 95)
+- **Added: the records may be kept in PostgreSQL** (backlog item 8.2;
+  [ADR 0083](../adr/0083-official-postgresql-backend.md); code `60a0f26`): the official project's pull request #133
+  (`DB_BACKEND=postgres`, `DATABASE_URL`), for the records of the data entry API and the resolver. Started with
+  `docker compose -f docker-compose.yml -f docker-compose.postgres.yml up -d --build`; MongoDB stays required for the
+  portal, its settings and the request log. The installer, the backups and the secret rotation still know MongoDB only:
+  [the guide](README.md#records-in-postgresql) gives the steps, `pg_dump` and the rights each service needs.
+- **Kept in step with the official project:** its `master` of 10 December 2026 (`46df062`) brought in — #133 and its
+  unit tests and workflow; #106 (the query string after a target's own) and the dependency updates #129, #131 and #132
+  were already so here. New dependencies: psycopg 3.3.6 and psycopg-pool 3.3.3 (LGPL-3.0), in the lock files with their
+  hashes and in the third-party list.
+- **Changed, deliberately, in the official files** (so that PostgreSQL behaves as MongoDB already did here): document
+  ids turn only the slash after the AI into `_` (finding U-004); error answers carry fixed texts, the driver's message
+  only in the log (U-006); the data entry API's writes are guarded against a record changed meanwhile (409; F-009); a
+  failed read is a 503 with `Retry-After` within the resolver's time budget (`RESOLVER_DB_TIMEOUT_MS`, also each
+  statement's limit) instead of the pool's 30 seconds; the resolver no longer creates the table (it only reads);
+  `DATABASE_URL` with `.env.example`'s password is refused outside development; SQL names the table literally.
+  `docker-compose.postgres.yml` is an override of `docker-compose.yml` rather than a stack of its own; the official
+  unit tests that asserted the old ids or error texts follow the new behaviour; `unit-tests.yml` pins its actions and
+  image. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env` for MongoDB.
+
 ### The answer map (session 95)
 - **Added: Answer map in the editor** (backlog item 12.5; [ADR 0082](../adr/0082-answer-map.md); code `ea9cbfb`): on a
   record that exists, beside *History*, a map of how the resolver answers the code's records as saved. Each line is a

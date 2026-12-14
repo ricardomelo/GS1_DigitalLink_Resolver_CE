@@ -2643,3 +2643,25 @@ fixed. Of the mutations of the mirror, five escaped until the scenarios gained w
 a request without `Accept-Language`, a serial number's record outranking a batch's — one exposed a dead branch, and two
 are equivalent; the screen's seven were all caught, one after a check of the hollow stations was added.
 
+## Session 95 — the official project's PostgreSQL back end; item 8.2
+
+The owner asked whether the official project's new pull requests had to be brought in before this fork's own (#134).
+Since the base of `upstream` (29 March 2026) the official `master` had merged five: #106 and three dependency updates,
+already so here, and #133, which keeps the records in PostgreSQL as an alternative to MongoDB and splits the data entry
+API's and the resolver's database code by back end — the files this fork changed most, so #134 conflicted in ten of
+them. The answer was neither pull request by pull request nor a new pull request: bring the official changes in, carry
+this fork's database changes into the new modules, release, and merge into `upstream`, which brings #134 up to date
+([ADR 0083](adr/0083-official-postgresql-backend.md), backlog item 8.2; `60a0f26`).
+
+`gs1br/develop` has no history in common with the official `master` (its first commit is a copy), so Git refused the
+merge; the official changes since `bf885fd` came in as one commit, applied with a three-way merge, and `upstream`, which
+does share that history, will merge the official `master` after the release. The PostgreSQL back end then received what
+the MongoDB one already had: ids with only the slash after the AI replaced (U-004), fixed error texts (U-006), the
+guarded write that answers 409 to a stale record (F-009), failed reads answered as records unavailable within the time
+budget, a resolver that only reads, and `.env.example`'s password refused outside development. Its pool, as written,
+would have waited thirty seconds for an unreachable server; the resolver now waits no longer than its budget. A new
+program runs the real data entry API and the real resolver against a real PostgreSQL — in the CI's database job, and
+here on a PostgreSQL installed for the session; its eight mutations were all caught. The official unit tests and their
+workflow came too, pinned like every workflow here; two of their assertions described the behaviour this fork changed
+on purpose and now follow it, with the finding named.
+

@@ -183,6 +183,44 @@ with sync_playwright() as p:
           "must always answer a plain scan" in status and "01/07/2027" in status, status)
     shot(page, "editor-default-gap")
 
+    # ------------------------------------------------------------ the warnings (ADR 0077 section 7)
+    r = page.request.post(BASE + "api/record", headers=ORIGIN, data={
+        "key": "01", "value": "07891234000187", "description": "Sunscreen", "links": [
+            link("gs1:pip", "sunscreen"), link("gs1:promotion", "summer", validUntil=in5)]})
+    page.goto(BASE + "#records"); page.wait_for_timeout(1500)
+    options = page.eval_on_selector_all("#records-state option", "os => os.map(o => [o.value, o.textContent])")
+    check("the records list: the filters Links ending within 14 days, With ended links, With scheduled links",
+          any(v == "ending" and "Links ending within 14 days" in t and t.endswith(" 1") for v, t in options)
+          and any(v == "ended" for v, _ in options) and any(v == "scheduled" for v, _ in options), options)
+    page.select_option("#records-state", "ending"); page.wait_for_timeout(500)
+    shown = page.locator("#records-view table.records-table tbody tr")
+    check("…links ending within 14 days: the record, marked Ends … in its links' cell",
+          shown.count() == 1 and "Sunscreen" in shown.first.inner_text()
+          and shown.first.locator(".records-ending").inner_text().startswith("Ends "), shown.count())
+    shot(page, "records-ending")
+    page.goto(BASE + "#overview"); page.wait_for_timeout(2000)
+    tiles = page.inner_text("#overview-records-tiles")
+    check("the overview: links ending within 14 days, ended in the last 14 days, requests outside the dates",
+          "Links ending within 14 days" in tiles and "Links ended in the last 14 days" in tiles
+          and "Requests for links outside their dates" in tiles, tiles)
+    import requestlog  # noqa: E402
+    from datetime import timezone as _tz
+    moment = datetime.now(_tz.utc).replace(tzinfo=None)
+    requestlog.events().insert_one({"t": moment - timedelta(minutes=2), "m": "GET", "f": "uri", "s": 404, "o": "noLink",
+                                    "dev": "mobile", "ai": "01", "v": G, "cp": G[1:], "lt": "promotion", "dt": "ended",
+                                    "expiresAt": moment + timedelta(days=90)})
+    page.goto(BASE + "#requests"); page.wait_for_timeout(1500)
+    page.select_option("#requests-outcome", "dates"); page.click("#requests-filters button[type=submit]")
+    page.wait_for_timeout(1000)
+    body = page.inner_text("#requests-body")
+    check("the Requests screen: the filter Link outside its dates, the mark outside its dates: ended",
+          "outside its dates: ended" in body and G[1:] in body.replace("/01/0", "/01/"), body[:300])
+    shot(page, "requests-dates")
+    page.goto(BASE + "#alerts"); page.wait_for_timeout(1200)
+    kinds = page.eval_on_selector_all("#alerts-kind option", "os => os.map(o => o.value)") \
+        if page.locator("#alerts-kind").count() else []
+    check("the Alerts screen offers the kind Links ending soon", "linkdates" in kinds, kinds)
+
     # ------------------------------------------------------------ Portuguese
     pt = browser.new_context(locale="pt-BR", viewport={"width": 1280, "height": 1000}).new_page()
     sign_in(pt, "ana", "ana-password-long")

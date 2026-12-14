@@ -156,6 +156,8 @@ def summary():
             line={"anchor":e["anchor"],"itemDescription":e["itemDescription"],"defaultLinktype":e["defaultLinktype"],"linkCount":len(e["links"])}
             if e.get("qualifiers"): line["qualifiers"]=e["qualifiers"]
             if e.get("informativeQualifiers"): line["informativeQualifiers"]=e["informativeQualifiers"]
+            dates=[[l.get("validFrom"),l.get("validUntil")] for l in e["links"] if l.get("validFrom") or l.get("validUntil")]
+            if dates: line["dates"]=dates           # ADR 0077 section 7
             if request.args.get("links")=="true": line["links"]=e["links"]
             lines.append(line)
     if not lines: return jsonify(response_status=404,error="none"),404

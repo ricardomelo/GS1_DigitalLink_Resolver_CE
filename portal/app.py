@@ -50,6 +50,7 @@ import exportlimits
 import failcount
 import gcp
 import linkcheck
+import linkalert
 import linkdates
 import mail
 import meta
@@ -2576,6 +2577,8 @@ def visible_records() -> list[dict]:
             # a serial number registered together with its batch or variant (made before rule 2 was applied)
             "breaksRules": entry["kind"] == "qualified" and bool(gs1.split_informative(
                 key[0], [tuple(p) for p in entry.get("qualifiers", [])])[1]),
+            # links ending soon, ended or not started (ADR 0077 section 7); None without dated links
+            "dates": linkdates.summary(line.get("dates")),
         })
     return records
 
@@ -5330,9 +5333,14 @@ def safety_checks() -> dict:
 HOUSEKEEPING = [notify_expiring_keys, requestlog.aggregate, requestlog.fold_noise, requestlog.apply_retention,
                 requestlog.apply_size_limit, recheck_domains, retire_refused_stems, journal.checkpoint, failcount.journal_closed_hours,
                 safety_checks, expire_approvals]
-# What the worker runs every PORTAL_MONITOR_MINUTES (Documentation/adr/0008-monitoring-and-alerts.md)
-# and the daily check of recall walk-ups (ADR 0074, section 3)
-MONITORING = [monitor.run, recallwalk.run]
+def link_date_checks() -> dict:
+    """The daily check of links about to end (ADR 0077 section 7.3), on every record's links."""
+    return linkalert.run(summary_with_links)
+
+
+# What the worker runs every PORTAL_MONITOR_MINUTES (Documentation/adr/0008-monitoring-and-alerts.md), the daily check of
+# recall walk-ups (ADR 0074, section 3) and of links about to end (ADR 0077, section 7.3)
+MONITORING = [monitor.run, recallwalk.run, link_date_checks]
 MONITOR_SECONDS = monitor.minutes() * 60
 EMBEDDED_WORKER = (worker.start_embedded(JOB_RUNNERS, HOUSEKEEPING, MONITORING, MONITOR_SECONDS)
                    if worker.mode() == "embedded" and not worker.IN_WORKER_PROCESS else None)

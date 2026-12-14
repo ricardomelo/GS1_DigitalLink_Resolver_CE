@@ -900,7 +900,8 @@ def read_summary(include_links: bool = False) -> dict[str, Any]:
     One line per entry (anchor + qualifier set) of every document: anchor, qualifiers, item
     description, default link type and number of links (and the links themselves when
     include_links is set). Lets a client list, search or export all records with a single request
-    instead of reading every document.
+    instead of reading every document. A record with dated links has "dates": [[validFrom, validUntil], ...], one pair
+    per dated link (null for an open side), so that the portal's list can say which end soon (ADR 0077 section 7).
     """
     try:
         result = data_entry_db.read_all_documents()
@@ -920,6 +921,10 @@ def read_summary(include_links: bool = False) -> dict[str, Any]:
                     line['qualifiers'] = entry['qualifiers']
                 if entry.get('informativeQualifiers'):
                     line['informativeQualifiers'] = entry['informativeQualifiers']
+                dates = [[link.get('validFrom'), link.get('validUntil')] for link in entry.get('links') or []
+                         if link.get('validFrom') or link.get('validUntil')]
+                if dates:
+                    line['dates'] = dates
                 if include_links:
                     line['links'] = entry.get('links') or []
                 summary.append(line)

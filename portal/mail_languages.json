@@ -190,6 +190,14 @@
     "Resuelto: ninguna solicitud del estado de retirada respondida por un registro menos específico",
     "Hola:\n\nLa comprobación diaria del portal de gestión de enlaces no encontró, en las últimas 24 horas, solicitudes del estado de retirada de códigos de su organización respondidas por un registro menos específico. La alerta duraba desde {since}.\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
    ],
+   "alert-link-dates": [
+    "Alerta: {count} enlaces terminan en los próximos {days} días",
+    "Hola:\n\n{count} enlaces de los registros de su organización dejan de responder en los próximos {days} días. Quien los solicite después recibirá la versión siguiente, el enlace del producto o \"no disponible\". Compruebe que es lo que debe ocurrir. La alerta empezó el {since}:\n\n{links}\n\nTras la flecha, el fin en la hora de {zone}; (!) un enlace crítico para la seguridad. Para cambiar un enlace, abra su registro en el portal. Recibirá un recordatorio cada día mientras haya enlaces que terminen en {days} días, y un mensaje cuando no quede ninguno.\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
+   ],
+   "alert-link-dates-ok": [
+    "Resuelto: ningún enlace termina en los próximos días",
+    "Hola:\n\nLa comprobación diaria del portal de gestión de enlaces no encontró enlaces de los registros de su organización que terminen en los próximos días. La alerta duraba desde {since}.\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
+   ],
    "approval-requested": [
     "Un cambio de enlaces críticos espera su aprobación: {record}",
     "Hola:\n\n{by} cambió los enlaces críticos (estado de retirada, información de seguridad, prospecto, ficha técnica o instrucciones de uso) del registro {record} en el portal de gestión de enlaces. Su organización exige la aprobación de una segunda persona antes de que un cambio así surta efecto:\n\n{changes}\n\n+ añadido, − eliminado, ~ cambiado (antes → después). Nada cambia para quien escanea el código hasta que otro editor o administrador lo apruebe. Apruébelo o recházelo en la pantalla Aprobaciones; caduca el {expires}:\n\n{link}\n\nRecibe este mensaje como editor o administrador que puede aprobarlo."
@@ -402,6 +410,14 @@
    "alert-recall-walkup-ok": [
     "Résolu : aucune demande du statut de rappel servie par une fiche moins précise",
     "Bonjour,\n\nLa vérification quotidienne du portail de gestion des liens n'a trouvé, au cours des dernières 24 heures, aucune demande du statut de rappel de codes de votre organisation servie par une fiche moins précise. L'alerte durait depuis le {since}.\n\nVous recevez ce message en tant qu'administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
+   ],
+   "alert-link-dates": [
+    "Alerte : {count} liens se terminent dans les {days} prochains jours",
+    "Bonjour,\n\n{count} liens des enregistrements de votre organisation cessent de répondre dans les {days} prochains jours. Qui les demandera ensuite recevra la version suivante, le lien du produit ou « non disponible ». Vérifiez que c’est ce qui doit se passer. L’alerte a commencé le {since} :\n\n{links}\n\nAprès la flèche, la fin à l’heure de {zone} ; (!) un lien critique pour la sécurité. Pour modifier un lien, ouvrez son enregistrement dans le portail. Vous recevrez un rappel chaque jour tant que des liens se terminent dans les {days} jours, et un message quand il n’en restera plus.\n\nVous recevez ce message en tant qu’administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
+   ],
+   "alert-link-dates-ok": [
+    "Résolu : aucun lien ne se termine dans les prochains jours",
+    "Bonjour,\n\nLa vérification quotidienne du portail de gestion des liens n’a trouvé aucun lien des enregistrements de votre organisation se terminant dans les prochains jours. L’alerte durait depuis le {since}.\n\nVous recevez ce message en tant qu’administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
    ],
    "approval-requested": [
     "Une modification de liens critiques attend votre approbation : {record}",
@@ -616,6 +632,14 @@
     "Behoben: keine Anfrage nach dem Rückrufstatus von einem weniger genauen Datensatz beantwortet",
     "Guten Tag,\n\ndie tägliche Prüfung des Portals zur Linkverwaltung hat in den letzten 24 Stunden keine Anfrage nach dem Rückrufstatus von Codes Ihrer Organisation gefunden, die von einem weniger genauen Datensatz beantwortet wurde. Die Warnung bestand seit {since}.\n\nSie erhalten diese Nachricht als Administrator; Warnungen können Sie unter Optionen → E-Mail ausschalten."
    ],
+   "alert-link-dates": [
+    "Warnung: {count} Links enden in den nächsten {days} Tagen",
+    "Hallo,\n\n{count} Links der Einträge Ihrer Organisation antworten in den nächsten {days} Tagen nicht mehr. Wer sie danach anfragt, erhält die nächste Version, den Link des Produkts oder „nicht verfügbar“. Prüfen Sie, ob das so sein soll. Die Warnung begann am {since}:\n\n{links}\n\nNach dem Pfeil das Ende in der Zeit von {zone}; (!) ein sicherheitskritischer Link. Um einen Link zu ändern, öffnen Sie seinen Eintrag im Portal. Sie erhalten jeden Tag eine Erinnerung, solange Links innerhalb von {days} Tagen enden, und eine Nachricht, wenn keiner mehr übrig ist.\n\nSie erhalten diese Nachricht als Administrator; Warnungen können Sie unter Optionen → E-Mail abschalten."
+   ],
+   "alert-link-dates-ok": [
+    "Behoben: In den nächsten Tagen endet kein Link",
+    "Hallo,\n\nDie tägliche Prüfung des Link-Verwaltungsportals hat keinen Link der Einträge Ihrer Organisation gefunden, der in den nächsten Tagen endet. Die Warnung bestand seit {since}.\n\nSie erhalten diese Nachricht als Administrator; Warnungen können Sie unter Optionen → E-Mail abschalten."
+   ],
    "approval-requested": [
     "Eine Änderung sicherheitskritischer Links wartet auf Ihre Freigabe: {record}",
     "Guten Tag,\n\n{by} hat die sicherheitskritischen Links (Rückrufstatus, Sicherheitsinformationen, Packungsbeilage, Fachinformation oder Gebrauchsanweisung) des Datensatzes {record} im Portal zur Linkverwaltung geändert. Ihre Organisation verlangt die Freigabe durch eine zweite Person, bevor eine solche Änderung wirksam wird:\n\n{changes}\n\n+ hinzugefügt, − entfernt, ~ geändert (vorher → nachher). Für alle, die den Code scannen, ändert sich nichts, bis ein anderer Bearbeiter oder Administrator sie freigibt. Geben Sie sie im Bildschirm Freigaben frei oder lehnen Sie sie ab; sie verfällt am {expires}:\n\n{link}\n\nSie erhalten diese Nachricht als Bearbeiter oder Administrator, der sie freigeben kann."
@@ -828,6 +852,14 @@
    "alert-recall-walkup-ok": [
     "Risolto: nessuna richiesta dello stato di richiamo servita da un record meno specifico",
     "Gentile utente,\n\nla verifica giornaliera del portale di gestione dei link non ha trovato, nelle ultime 24 ore, richieste dello stato di richiamo di codici della sua organizzazione servite da un record meno specifico. L'avviso durava dal {since}.\n\nRiceve questo messaggio come amministratore; può disattivare gli avvisi in Opzioni → E-mail."
+   ],
+   "alert-link-dates": [
+    "Avviso: {count} link terminano nei prossimi {days} giorni",
+    "Salve,\n\n{count} link dei record della sua organizzazione smettono di rispondere nei prossimi {days} giorni. Chi li richiederà dopo riceverà la versione successiva, il link del prodotto o \"non disponibile\". Verifichi che sia ciò che deve accadere. L’avviso è iniziato il {since}:\n\n{links}\n\nDopo la freccia, la fine nell’ora di {zone}; (!) un link critico per la sicurezza. Per cambiare un link, apra il suo record nel portale. Riceverà un promemoria ogni giorno finché ci saranno link che terminano entro {days} giorni, e un messaggio quando non ne resterà nessuno.\n\nRiceve questo messaggio come amministratore; può disattivare gli avvisi in Opzioni → E-mail."
+   ],
+   "alert-link-dates-ok": [
+    "Risolto: nessun link termina nei prossimi giorni",
+    "Salve,\n\nIl controllo giornaliero del portale di gestione dei link non ha trovato link dei record della sua organizzazione che terminano nei prossimi giorni. L’avviso durava dal {since}.\n\nRiceve questo messaggio come amministratore; può disattivare gli avvisi in Opzioni → E-mail."
    ],
    "approval-requested": [
     "Una modifica di link critici attende la sua approvazione: {record}",
@@ -1042,6 +1074,14 @@
     "Çözüldü: geri çağırma durumu için daha az belirli bir kayıtla yanıtlanan istek yok",
     "Merhaba,\n\nBağlantı yönetim portalının günlük denetimi, son 24 saatte kuruluşunuzun kodlarının geri çağırma durumu için daha az belirli bir kayıtla yanıtlanan bir istek bulmadı. Uyarı {since} tarihinden beri sürüyordu.\n\nBu mesajı yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta bölümünden kapatabilirsiniz."
    ],
+   "alert-link-dates": [
+    "Uyarı: {count} bağlantı önümüzdeki {days} gün içinde bitiyor",
+    "Merhaba,\n\nKuruluşunuzun kayıtlarındaki {count} bağlantı önümüzdeki {days} gün içinde yanıt vermeyi bırakıyor. Bunları sonra isteyenler sonraki sürümü, ürünün bağlantısını veya \"mevcut değil\" yanıtını alacak. Olması gerekenin bu olduğunu kontrol edin. Uyarı {since} tarihinde başladı:\n\n{links}\n\nOktan sonra {zone} saatiyle bitiş; (!) güvenlik açısından kritik bir bağlantı. Bir bağlantıyı değiştirmek için kaydını portalda açın. {days} gün içinde biten bağlantılar olduğu sürece her gün bir hatırlatma, hiçbiri kalmadığında da bir mesaj alacaksınız.\n\nBu mesajı yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta bölümünden kapatabilirsiniz."
+   ],
+   "alert-link-dates-ok": [
+    "Çözüldü: önümüzdeki günlerde biten bağlantı yok",
+    "Merhaba,\n\nBağlantı yönetim portalının günlük kontrolü, kuruluşunuzun kayıtlarında önümüzdeki günlerde biten bir bağlantı bulmadı. Uyarı {since} tarihinden beri sürüyordu.\n\nBu mesajı yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta bölümünden kapatabilirsiniz."
+   ],
    "approval-requested": [
     "Kritik bağlantılardaki bir değişiklik onayınızı bekliyor: {record}",
     "Merhaba,\n\n{by}, bağlantı yönetim portalındaki {record} kaydının kritik bağlantılarını (geri çağırma durumu, güvenlik bilgisi, hasta prospektüsü, ürün özellikleri özeti veya kullanım talimatı) değiştirdi. Kuruluşunuz böyle bir değişikliğin geçerli olmasından önce ikinci bir kişinin onayını istiyor:\n\n{changes}\n\n+ eklendi, − kaldırıldı, ~ değiştirildi (önce → sonra). Başka bir düzenleyici veya yönetici onaylayana kadar kodu tarayanlar için hiçbir şey değişmez. Değişikliği Onaylar ekranında onaylayın veya reddedin; {expires} tarihinde süresi doluyor:\n\n{link}\n\nBu mesajı, onu onaylayabilecek bir düzenleyici veya yönetici olarak alıyorsunuz."
@@ -1254,6 +1294,14 @@
    "alert-recall-walkup-ok": [
     "已解决：没有由不够具体的记录应答的召回状态请求",
     "您好：\n\n链接管理门户的每日检查在过去 24 小时内没有发现贵组织代码的召回状态请求由不够具体的记录应答。该告警自 {since} 起持续。\n\n您以管理员身份收到此消息；可以在“选项 → 电子邮件”中关闭警报。"
+   ],
+   "alert-link-dates": [
+    "警报：{count} 个链接将在未来 {days} 天内结束",
+    "您好：\n\n贵组织记录中的 {count} 个链接将在未来 {days} 天内停止响应。此后请求它们的人将收到下一版本、产品的链接或“不可用”。请确认这正是应有的结果。警报开始于 {since}：\n\n{links}\n\n箭头后为按 {zone} 时间的结束时间；(!) 表示安全关键链接。要更改链接，请在门户中打开其记录。只要有链接在 {days} 天内结束，您每天都会收到提醒；没有剩余时会收到一条消息。\n\n您以管理员身份收到此消息；可在“选项 → 电子邮件”中关闭警报。"
+   ],
+   "alert-link-dates-ok": [
+    "已解决：未来几天没有链接结束",
+    "您好：\n\n链接管理门户的每日检查未发现贵组织记录中有在未来几天结束的链接。该警报自 {since} 起持续。\n\n您以管理员身份收到此消息；可在“选项 → 电子邮件”中关闭警报。"
    ],
    "approval-requested": [
     "安全关键链接的更改正在等待您的批准：{record}",
@@ -1468,6 +1516,14 @@
     "解決：より具体的でないレコードで応答されたリコール状況のリクエストはありません",
     "こんにちは。\n\nリンク管理ポータルの毎日のチェックで、過去24時間に貴組織のコードのリコール状況のリクエストがより具体的でないレコードで応答されたものは見つかりませんでした。アラートは {since} から続いていました。\n\n管理者としてこのメッセージを受け取っています。［オプション］→［メール］でアラートをオフにできます。"
    ],
+   "alert-link-dates": [
+    "警告：{count} 件のリンクが今後 {days} 日以内に終了します",
+    "こんにちは。\n\n貴組織のレコードの {count} 件のリンクが、今後 {days} 日以内に応答しなくなります。その後これらを要求した人は、次の版、製品のリンク、または「利用できません」を受け取ります。それが意図どおりか確認してください。警告は {since} に始まりました：\n\n{links}\n\n矢印の後は {zone} の時刻での終了日時です。(!) は安全上重要なリンクです。リンクを変更するには、ポータルでそのレコードを開いてください。{days} 日以内に終了するリンクがある間は毎日リマインダーが届き、なくなったときにメッセージが届きます。\n\nこのメッセージは管理者として受信しています。警告は［オプション］→［メール］でオフにできます。"
+   ],
+   "alert-link-dates-ok": [
+    "解決：今後数日以内に終了するリンクはありません",
+    "こんにちは。\n\nリンク管理ポータルの毎日の確認で、貴組織のレコードに今後数日以内に終了するリンクは見つかりませんでした。警告は {since} から続いていました。\n\nこのメッセージは管理者として受信しています。警告は［オプション］→［メール］でオフにできます。"
+   ],
    "approval-requested": [
     "安全上重要なリンクの変更があなたの承認を待っています：{record}",
     "こんにちは。\n\n{by} がリンク管理ポータルでレコード {record} の安全上重要なリンク（回収状況、安全性情報、患者向け添付文書、製品特性概要または使用説明書）を変更しました。あなたの組織では、このような変更が有効になる前に 2 人目の承認が必要です：\n\n{changes}\n\n+ 追加、− 削除、~ 変更（変更前 → 変更後）。別の編集者または管理者が承認するまで、コードをスキャンする人に見える内容は変わりません。［承認］画面で承認または却下してください。期限は {expires} です：\n\n{link}\n\nこの変更を承認できる編集者または管理者としてこのメッセージを受け取っています。"
@@ -1680,6 +1736,14 @@
    "alert-recall-walkup-ok": [
     "해결됨: 덜 구체적인 레코드로 응답된 리콜 상태 요청이 없습니다",
     "안녕하십니까.\n\n링크 관리 포털의 일일 점검에서 지난 24시간 동안 귀 조직 코드의 리콜 상태 요청이 덜 구체적인 레코드로 응답된 경우를 찾지 못했습니다. 알림은 {since}부터 계속되었습니다.\n\n관리자로서 이 메시지를 받습니다. 옵션 → 이메일에서 알림을 끌 수 있습니다."
+   ],
+   "alert-link-dates": [
+    "경고: {count}개 링크가 앞으로 {days}일 이내에 종료됩니다",
+    "안녕하세요.\n\n귀 조직 레코드의 링크 {count}개가 앞으로 {days}일 이내에 응답을 멈춥니다. 그 후 이를 요청하는 사람은 다음 버전, 제품의 링크 또는 \"사용할 수 없음\"을 받게 됩니다. 그것이 의도한 결과인지 확인하십시오. 경고는 {since}에 시작되었습니다.\n\n{links}\n\n화살표 뒤는 {zone} 시간 기준 종료 시각이며, (!)는 안전 필수 링크입니다. 링크를 변경하려면 포털에서 해당 레코드를 여십시오. {days}일 이내에 종료되는 링크가 있는 동안 매일 알림을 받고, 더 이상 없으면 메시지를 받게 됩니다.\n\n관리자로서 이 메시지를 받습니다. 옵션 → 이메일에서 경고를 끌 수 있습니다."
+   ],
+   "alert-link-dates-ok": [
+    "해결됨: 앞으로 며칠 이내에 종료되는 링크 없음",
+    "안녕하세요.\n\n링크 관리 포털의 일일 점검에서 귀 조직 레코드 중 앞으로 며칠 이내에 종료되는 링크를 찾지 못했습니다. 경고는 {since}부터 계속되었습니다.\n\n관리자로서 이 메시지를 받습니다. 옵션 → 이메일에서 경고를 끌 수 있습니다."
    ],
    "approval-requested": [
     "안전 관련 중요 링크 변경이 승인을 기다리고 있습니다: {record}",
@@ -1894,6 +1958,14 @@
     "हल हुआ: रिकॉल की स्थिति का कोई अनुरोध कम विशिष्ट रिकॉर्ड से उत्तरित नहीं हुआ",
     "नमस्ते,\n\nलिंक प्रबंधन पोर्टल की दैनिक जाँच में पिछले 24 घंटों में आपके संगठन के कोड की रिकॉल की स्थिति का ऐसा कोई अनुरोध नहीं मिला जिसका उत्तर कम विशिष्ट रिकॉर्ड ने दिया हो। अलर्ट {since} से चल रहा था।\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ईमेल में अलर्ट बंद कर सकते हैं।"
    ],
+   "alert-link-dates": [
+    "चेतावनी: {count} लिंक अगले {days} दिनों में समाप्त हो रहे हैं",
+    "नमस्ते,\n\nआपके संगठन के रिकॉर्ड के {count} लिंक अगले {days} दिनों में उत्तर देना बंद कर देंगे। उसके बाद उन्हें माँगने वालों को अगला संस्करण, उत्पाद का लिंक या \"उपलब्ध नहीं\" मिलेगा। जाँचें कि यही होना चाहिए। चेतावनी {since} को शुरू हुई:\n\n{links}\n\nतीर के बाद {zone} समय के अनुसार समाप्ति; (!) एक सुरक्षा-महत्वपूर्ण लिंक। किसी लिंक को बदलने के लिए पोर्टल में उसका रिकॉर्ड खोलें। जब तक लिंक {days} दिनों में समाप्त हो रहे हैं, आपको हर दिन एक अनुस्मारक मिलेगा, और कोई न बचने पर एक संदेश।\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ई-मेल में चेतावनियाँ बंद कर सकते हैं।"
+   ],
+   "alert-link-dates-ok": [
+    "हल हुआ: अगले दिनों में कोई लिंक समाप्त नहीं हो रहा",
+    "नमस्ते,\n\nलिंक प्रबंधन पोर्टल की दैनिक जाँच में आपके संगठन के रिकॉर्ड में अगले दिनों में समाप्त होने वाला कोई लिंक नहीं मिला। चेतावनी {since} से चल रही थी।\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ई-मेल में चेतावनियाँ बंद कर सकते हैं।"
+   ],
    "approval-requested": [
     "सुरक्षा-महत्वपूर्ण लिंक का एक बदलाव आपकी स्वीकृति की प्रतीक्षा में है: {record}",
     "नमस्ते,\n\n{by} ने लिंक प्रबंधन पोर्टल में रिकॉर्ड {record} के सुरक्षा-महत्वपूर्ण लिंक (रिकॉल स्थिति, सुरक्षा जानकारी, रोगी पत्रक, उत्पाद विशेषताओं का सारांश या उपयोग निर्देश) बदले। आपका संगठन ऐसे बदलाव के लागू होने से पहले किसी दूसरे व्यक्ति की स्वीकृति माँगता है:\n\n{changes}\n\n+ जोड़ा गया, − हटाया गया, ~ बदला गया (पहले → बाद में)। जब तक कोई दूसरा संपादक या व्यवस्थापक इसे स्वीकृत नहीं करता, कोड स्कैन करने वालों के लिए कुछ नहीं बदलता। इसे स्वीकृतियाँ स्क्रीन पर स्वीकृत या अस्वीकार करें; यह {expires} को समाप्त हो जाएगा:\n\n{link}\n\nआपको यह संदेश ऐसे संपादक या व्यवस्थापक के रूप में मिल रहा है जो इसे स्वीकृत कर सकता है।"
@@ -2106,6 +2178,14 @@
    "alert-recall-walkup-ok": [
     "تم الحل: لم يُجب عن أي طلب لحالة الاستدعاء بسجل أقل تحديدًا",
     "مرحبًا،\n\nلم يجد الفحص اليومي لبوابة إدارة الروابط، خلال الساعات الأربع والعشرين الماضية، أي طلب لحالة الاستدعاء لرموز مؤسستك أُجيب عنه بسجل أقل تحديدًا. استمر التنبيه منذ {since}.\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ يمكنك إيقاف التنبيهات من الخيارات ← البريد الإلكتروني."
+   ],
+   "alert-link-dates": [
+    "تنبيه: {count} من الروابط تنتهي خلال الأيام الـ{days} القادمة",
+    "مرحبًا،\n\nتتوقف {count} من روابط سجلات مؤسستك عن الإجابة خلال الأيام الـ{days} القادمة. ومن يطلبها بعد ذلك سيتلقى الإصدار التالي أو رابط المنتج أو \"غير متاح\". تحقّق من أن هذا ما ينبغي أن يحدث. بدأ التنبيه في {since}:\n\n{links}\n\nبعد السهم، وقت الانتهاء بتوقيت {zone}؛ (!) رابط بالغ الأهمية للسلامة. لتغيير رابط، افتح سجله في البوابة. ستتلقى تذكيرًا كل يوم ما دامت هناك روابط تنتهي خلال {days} يومًا، ورسالة عندما لا يبقى أي منها.\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ يمكنك إيقاف التنبيهات من الخيارات ← البريد الإلكتروني."
+   ],
+   "alert-link-dates-ok": [
+    "تم الحل: لا روابط تنتهي في الأيام القادمة",
+    "مرحبًا،\n\nلم يجد الفحص اليومي لبوابة إدارة الروابط أي رابط في سجلات مؤسستك ينتهي في الأيام القادمة. استمر التنبيه منذ {since}.\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ يمكنك إيقاف التنبيهات من الخيارات ← البريد الإلكتروني."
    ],
    "approval-requested": [
     "تغيير في روابط بالغة الأهمية للسلامة ينتظر موافقتك: {record}",

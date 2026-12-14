@@ -349,6 +349,12 @@ answers = each("put", DATED, {"qualifiers": [], "links": [{**V2, "href": "https:
 check("dates: a PUT naming the second version's start: both 200", [a.status_code for a in answers] == [200, 200],
       [(a.status_code, a.get_data(as_text=True)[:120]) for a in answers])
 same("dates: that version updated (target and end), the first kept", DATED)
+real, mock = both("get", "/summary")
+pick = lambda r: sorted((tuple(p) for p in next((l.get("dates") for l in (r.get_json() or {}).get("data") or []
+                                               if l.get("anchor") == DATED), None) or []), key=lambda p: p[0] or "")
+check("dates: GET /summary gives each record's dated links as [validFrom, validUntil] pairs, the same in both",
+      pick(real) == pick(mock) == [(None, "2027-04-01T00:00:00Z"), ("2027-04-01T00:00:00Z", "2028-01-01T00:00:00Z")]
+      and all("dates" not in l for l in real.get_json()["data"] if l.get("anchor") != DATED), (pick(real), pick(mock)))
 answers = each("put", DATED, {"qualifiers": [], "links": [link("gs1:epil", "https://a.example/v3",
                                                                validFrom="2028-01-01T00:00:00Z")],
                               "removeLinks": [{"linktype": "gs1:epil", "hreflang": ["en"]}]}, {})

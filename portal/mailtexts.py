@@ -555,6 +555,18 @@ TEXTS = {
         "pt-BR": ("Resolvido: nenhum pedido de status de recall respondido por um registro menos específico",
                   "Olá,\n\nA verificação diária do portal de gestão de links não encontrou, nas últimas 24 horas, pedidos de status de recall de códigos da sua organização respondidos por um registro menos específico. O alerta durava desde {since}.\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
     },
+    "alert-link-dates": {
+        "en-GB": ("Alert: {count} links end in the next {days} days",
+                  "Hello,\n\n{count} links of your organisation's records stop answering in the next {days} days. Whoever asks for them afterwards receives the next version, the product's link or \"not available\". Check that this is what should happen. The alert started on {since}:\n\n{links}\n\nAfter the arrow, the end in {zone}; (!) a safety-critical link. To change a link, open its record in the portal. You will receive a reminder each day while links end within {days} days, and a message when none is left.\n\nYou receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Alerta: {count} links terminam nos próximos {days} dias",
+                  "Olá,\n\n{count} links dos registros da sua organização deixam de responder nos próximos {days} dias. Quem os pedir depois receberá a próxima versão, o link do produto ou \"não disponível\". Confira se é isso que deve acontecer. O alerta começou em {since}:\n\n{links}\n\nDepois da seta, o término no horário de {zone}; (!) um link crítico para a segurança. Para mudar um link, abra o registro no portal. Você receberá um lembrete por dia enquanto houver links terminando em {days} dias, e uma mensagem quando não houver mais.\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
+    "alert-link-dates-ok": {
+        "en-GB": ("Resolved: no link ends in the next days",
+                  "Hello,\n\nThe daily check of the link management portal found no link of your organisation's records ending in the next days. The alert had lasted since {since}.\n\nYou receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Resolvido: nenhum link termina nos próximos dias",
+                  "Olá,\n\nA verificação diária do portal de gestão de links não encontrou links dos registros da sua organização terminando nos próximos dias. O alerta durava desde {since}.\n\nVocê recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
     "approval-requested": {
         "en-GB": ("A change of safety-critical links waits for your approval: {record}",
                   "Hello,\n\n{by} changed the safety-critical links (recall status, safety information, patient leaflet, summary of product characteristics or instructions for use) of the record {record} in the link management portal. Your organisation asks for the approval of a second person before such a change takes effect:\n\n{changes}\n\n+ added, − removed, ~ changed (before → after). Nothing changes for whoever scans the code until another editor or administrator approves it. Approve or reject it on the Approvals screen; it expires on {expires}:\n\n{link}\n\nYou receive this message as an editor or administrator who can approve it."),

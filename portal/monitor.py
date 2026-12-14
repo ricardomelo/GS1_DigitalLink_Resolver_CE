@@ -482,14 +482,15 @@ def _update(doc_id: str, state: str, detail: dict, now: datetime, templates: tup
 
 
 # checks kept per scope: "<kind>:<tenant id>", or "<kind>:*" for the installation's own; the failing safety-critical
-# links (ADR 0073, safetylinks.py) and the recall walk-ups (ADR 0074 section 3, recallwalk.py) are set by their modules
-SCOPED = ("404", "safety", "recallwalk")
+# links (ADR 0073, safetylinks.py), the recall walk-ups (ADR 0074 section 3, recallwalk.py) and the links about to end
+# (ADR 0077 section 7.3, linkalert.py) are set by their modules
+SCOPED = ("404", "safety", "recallwalk", "linkdates")
 KINDS = CHECKS + SCOPED             # the kinds the Alerts screen filters by
 
 
 def _kind(doc_id: str) -> str:
-    """The kind of a check: "404", "safety" (ADR 0073) and "recallwalk" (ADR 0074) are kept per scope, the others
-    once."""
+    """The kind of a check: "404", "safety" (ADR 0073), "recallwalk" (ADR 0074) and "linkdates" (ADR 0077) are kept
+    per scope, the others once."""
     prefix = doc_id.split(":", 1)[0]
     return prefix if prefix in SCOPED and ":" in doc_id else doc_id
 

@@ -49,6 +49,7 @@ TEMPLATES = {
     "support-open": "alerts",
     "safety-link-changed": "alerts", "safety-links-imported": "alerts", "alert-safety-links": "alerts",
     "alert-safety-links-ok": "alerts", "alert-recall-walkup": "alerts", "alert-recall-walkup-ok": "alerts",
+    "alert-link-dates": "alerts", "alert-link-dates-ok": "alerts",
     "second-factor-on": "security", "second-factor-off": "security", "recovery-code-used": "security",
     "approval-requested": "alerts", "approval-approved": "security", "approval-rejected": "security",
     "approval-expired": "security", "approval-conflict": "security",

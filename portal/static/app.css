@@ -1090,3 +1090,4 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .row-state.state-ended { background: #ECECEC; color: #4D4D4D; }
 .link-row.is-ended .row-grid { opacity: .55; }
 @media (max-width: 640px) { .dates-grid { grid-template-columns: 1fr; } }
+.records-ending { margin: .25rem 0 0; }

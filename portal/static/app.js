@@ -2579,7 +2579,8 @@ function alertText(a) {
     : a.kind === "gcptable" && d.days !== undefined ? t("overview.alert.gcptable", { days: d.days })
     : a.kind === "journal" && d.count !== undefined ? t("overview.alert.journal", { count: d.count })
     : a.kind === "secrets" && d.names?.length ? t("overview.alert.secrets", { names: d.names.join(", ") })
-    : a.kind === "safety" || a.kind === "recallwalk" ? t("overview.alert." + a.kind, { count: d.count ?? "" })
+    : a.kind === "safety" || a.kind === "recallwalk" || a.kind === "linkdates"
+      ? t("overview.alert." + a.kind, { count: d.count ?? "" })
     : t("overview.check." + a.kind);
   const extra = d.error || d.reason || (d.host ? d.host : "") || "";
   return extra ? `${what} · ${extra}` : what;
@@ -2597,7 +2598,7 @@ async function loadAlerts(event) {
   const kinds = $("#alerts-kind");
   if (!kinds.options.length) {
     kinds.replaceChildren(i18nOption("alerts.anyKind", ""),
-                          ...["resolver", "settings", "backup", "certificate", "logspace", "gcptable", "journal", "secrets", "hostname", "404", "safety", "recallwalk"].map(k => i18nOption("alerts.kind." + k, k)));
+                          ...["resolver", "settings", "backup", "certificate", "logspace", "gcptable", "journal", "secrets", "hostname", "404", "safety", "recallwalk", "linkdates"].map(k => i18nOption("alerts.kind." + k, k)));
   }
   const fromHash = new URLSearchParams(location.hash.split("?")[1] || "").get("tenant");
   if (fromHash !== null && !event) $("#alerts-tenant").value = fromHash;
@@ -3816,9 +3817,9 @@ async function verifyAudit(event) {
    last 30 days as bars, the latest requests with filters and pages, a CSV export, and for administrators the calls
    of the tenant API, and how long requests are kept (section 8). Nothing here identifies the people who scan: the
    server never stores it; the browser family and the approximate location (city) are derived when a scan arrives. */
-// notFound and notServed are filters, not outcomes: the three kinds of 404; a redirect or choice that did not serve the
-// language or market asked (ADR 0028, section 6)
-const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "linkset", "invalid", "error", "compressed",
+// notFound, notServed and dates are filters, not outcomes: the three kinds of 404; a redirect or choice that did not
+// serve the language or market asked (ADR 0028, section 6); links set aside for their validity dates (ADR 0077, 8)
+const REQUEST_OUTCOMES = ["redirect", "notFound", "unknown", "noLink", "withheld", "choice", "notServed", "dates", "linkset", "invalid", "error", "compressed",
                           "page", "click", "forwarded", "fallback"];
 const REQUEST_DEVICES = ["mobile", "tablet", "desktop", "automated", "unknown"];
 const REQUEST_BROWSERS = ["chrome", "safari", "firefox", "edge", "samsung", "opera", "app", "other"];
@@ -3962,6 +3963,13 @@ function requestRow(e) {
     unserved.className = "badge badge-warn requests-unserved";
     unserved.textContent = t("requests.notServed", { what: e.notServed.map(w => t("requests.notServed." + w)).join(", ") });
     outcomeCell.append(" ", unserved);
+  }
+  if (e.dates) {
+    // the links asked for were outside their validity dates (the event's "dt", ADR 0077 section 8)
+    const dates = document.createElement("span");
+    dates.className = "badge badge-warn requests-dates";
+    dates.textContent = t("requests.dates." + e.dates);
+    outcomeCell.append(" ", dates);
   }
   const answer = [];
   if (e.linkType) answer.push(t("requests.asked", { type: e.linkType }));
@@ -4871,6 +4879,12 @@ function renderOverview() {
     tile("overview.r.breaksRules", r.breaksRules, { warn: r.breaksRules > 0 }),
     tile("overview.r.noDescription", r.noDescription),
     tile("overview.r.notScanned", r.notScanned, { note: t("overview.r.notScannedNote", { days }) }),
+    // validity dates (ADR 0077 section 7.2)
+    tile("overview.r.linksEnding", r.linksEnding, { warn: r.linksEnding > 0,
+         note: t("overview.r.inRecords", { n: nf(r.recordsEnding || 0) }) }),
+    tile("overview.r.linksEnded", r.linksEnded, { note: t("overview.r.inRecords", { n: nf(r.recordsEnded || 0) }) }),
+    tile("overview.r.datesRequests", r.datesRequests ?? null, { warn: r.datesRequests > 0,
+         note: t("overview.r.datesRequestsNote", { days }) }),
     tile("overview.r.linkProblems", check ? r.linkProblems : null, { warn: r.linkProblems > 0,
          note: check ? t("overview.checkedAt", { when: formatWhen(check.at) }) : t("overview.neverChecked") }),
   ] : []));
@@ -5053,9 +5067,13 @@ function fillStateFilter() {
   const previous = select.value;
   const nokey = records.all.filter(r => r.noKeyRecord).length;
   const rules = records.all.filter(r => r.breaksRules).length;
+  // links ending within 14 days, ended or not started (ADR 0077 section 7.1)
+  const dated = Object.fromEntries(["ending", "ended", "scheduled"].map(k => [k, records.all.filter(r => r.dates?.[k]).length]));
   select.replaceChildren(new Option(t("records.state.any"), ""),
     ...(nokey ? [filterOption("nokey", t("records.state.nokey"), nokey)] : []),
-    ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []));
+    ...(rules ? [filterOption("rules", t("records.state.rules"), rules)] : []),
+    ...["ending", "ended", "scheduled"].filter(k => dated[k])
+      .map(k => filterOption(k, t("records.state." + k, { days: CONFIG.linkWarningDays || 14 }), dated[k])));
   keepChoice(select, previous);
   $("#records-alert").hidden = !nokey;
   if (nokey) I18N.set($("#records-alert-text"), nokey === 1 ? "records.alert.one" : "records.alert.many", { count: nokey });
@@ -5323,7 +5341,7 @@ function renderRecords() {
     .filter(r => qualifierMatches(r, qualifier))
     .filter(r => !user || r.updatedBy === user)
     .filter(r => !problemsOnly || problemsOf(r).length > 0)
-    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : r.breaksRules))
+    .filter(r => !status || (status === "nokey" ? r.noKeyRecord : status === "rules" ? r.breaksRules : r.dates?.[status]))
     .filter(r => !code || rank.get(r) >= 0)
     .filter(r => {
       if (!words.length) return true;
@@ -5394,6 +5412,13 @@ function renderRecords() {
       scope.append(" ", fix);
     }
     const linksCell = cell("records.col.links", String(r.links), "num");
+    if (r.dates?.ending) {
+      // a link of the record ends within the days of the warning (ADR 0077 section 7.1)
+      const chip = document.createElement("span");
+      chip.className = "row-state state-ending records-ending";
+      chip.textContent = t("link.state.ending", { when: zoneWhen(r.dates.nextEnd) });
+      linksCell.append(" ", chip);
+    }
     const problems = problemsOf(r);
     if (problems.length) {
       const warn = document.createElement("span");

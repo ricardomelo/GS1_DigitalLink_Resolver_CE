@@ -174,3 +174,21 @@ def warnings(rows: list[dict], safety_types, now: str | None = None) -> list[dic
             found.append({"code": "warning.safetyEnds", "params": {"position": position, "type": linktype,
                                                                     "at": until}})
     return found
+
+
+def summary(pairs, now: str | None = None, days: int = WARNING_DAYS) -> dict | None:
+    """A record's dated links as the records list and the overview count them (ADR 0077 section 7), from the data entry
+    API's summary ("dates": [[validFrom, validUntil], ...]): {"ending": links ending within `days` days, "nextEnd": the
+    first of those ends, "ended": links ended, "endedRecent": ended within the last `days` days, "scheduled": links not
+    started}; None for a record without dated links."""
+    if not pairs:
+        return None
+    now = now or now_instant()
+    moment = datetime.strptime(now, STORED).replace(tzinfo=timezone.utc)
+    ahead, behind = stored(moment + timedelta(days=days)), stored(moment - timedelta(days=days))
+    ends = [until for _, until in pairs if until and now <= until < ahead]
+    ended = [until for _, until in pairs if until and until <= now]
+    return {"ending": len(ends), "nextEnd": min(ends) if ends else None, "ended": len(ended),
+            "endedRecent": sum(1 for until in ended if until > behind),
+            "scheduled": sum(1 for start, until in pairs if start and now < start)}
+

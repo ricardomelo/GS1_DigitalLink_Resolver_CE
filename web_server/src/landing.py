@@ -269,10 +269,45 @@ _BUTTON = """{% macro button(l) %}{% if l.click %}<a href="{{ l.click }}" rel="n
 {% if l.click %}</a>{% else %}</span>{% endif %}{% endmacro %}"""
 
 
+# A recall in effect (ADR 0078 section 5.4): above everything, the notice's button inside it
+_RECALL = """<style>
+.recall-banner{background:#FDECEC;border:1px solid #E7A3A3;border-inline-start:5px solid #B3261E;border-radius:.6rem;
+padding:.9rem 1rem;margin:0 0 1rem;color:#5C0F0A;line-height:1.45}
+.recall-banner strong{display:flex;gap:.5rem;align-items:center;font-size:1.05rem;margin-bottom:.2rem}
+.recall-banner strong svg{flex:none;width:1.4rem;height:1.4rem;fill:#B3261E}
+.recall-banner .item-links a{background:#B3261E;color:#fff}
+</style>
+<div class="recall-banner" role="alert"><strong><svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ icon }}"/></svg>
+{{ title }}</strong><p>{{ text }}</p>{% if notice %}<div class="item-links">{{ button(notice) }}</div>{% endif %}</div>
+"""
+
+
+def _recall_html(locale: str, recall: dict | None, levels: list[dict], button) -> str:
+    """The recall's banner (ADR 0078 section 5.4): whether the product or the batch is recalled, and the button of its
+    notice (the recalled level's gs1:recallStatus link, in the reader's language when there is one)."""
+    if not recall:
+        return ''
+    notice = None
+    for index, level in enumerate(levels):
+        if level['anchor'] != recall.get('anchor'):
+            continue
+        shown, others = group_links(level['links'], _preferences(locale))
+        found = [(p, l) for p, l, _ in shown if l['term'].lower() == 'recallstatus'] \
+            + [(p, l) for p, l in others if l['term'].lower() == 'recallstatus']
+        if found:
+            notice = button(index, found[0][0], found[0][1])
+    kind = 'batch' if recall.get('kind') == 'batch' else 'product'
+    return render_template_string(_BUTTON + _RECALL, icon=_I['alert'], notice=notice,
+                                  title=web_pages._t(locale, f'recall.{kind}.title'),
+                                  text=web_pages._t(locale, 'recall.text'))
+
+
 def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict], json_ld: dict | None,
-                walked: tuple[str, str] | None = None) -> str:
+                walked: tuple[str, str] | None = None, recall: dict | None = None, switched_off: bool = False) -> str:
     """The item's page for a linkset (ADR 0011); walked: the request's path and the level that answered, when the
-    links come from a less specific level (a notice above them: ADR 0022, section 2.3)."""
+    links come from a less specific level (a notice above them: ADR 0022, section 2.3). recall: the recall that covers
+    the request ({kind, anchor}), shown first with its notice; switched_off: the request's own level is switched off,
+    said above the links kept (ADR 0078 sections 3.3 and 5.4)."""
     locale = web_pages._request_locale()
     path = identifiers + (qualifier_path or '')
     # On an organisation's domain with a path stem, the page's own addresses keep the stem (its server may pass on
@@ -291,7 +326,9 @@ def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict
                 if link['href'] else None}
 
     levels = []
-    for index, level in enumerate(page_levels(linkset)):
+    found = page_levels(linkset)
+    banner = _recall_html(locale, recall, found, button) + (web_pages.off_notice_html(locale) if switched_off else '')
+    for index, level in enumerate(found):
         shown, others = group_links(level['links'], preferences)
         levels.append({'label': web_pages._level_label(locale, level['anchor']), 'description': level['description'],
                        'mine': [button(index, p, l, marked) for p, l, marked in shown],
@@ -305,7 +342,7 @@ def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict
         ink=_text_colour(colour), brand_name=(brand or {}).get('name'), logo=logo, code_label=TEXT[locale]['code'],
         other_label=TEXT[locale]['other'], none_label=TEXT[locale]['none'], verified=verified_url(identifiers, brand),
         verified_label=TEXT[locale]['verified'], verified_note=TEXT[locale]['verifiedNote'], check_icon=_I['check'],
-        notice=web_pages.notice_html(locale, walked))
+        notice=banner + web_pages.notice_html(locale, walked))
     if json_ld is not None:
         data = web_pages.json.dumps(json_ld, ensure_ascii=False).replace('<', '\\u003c')
         body += f'<script type="application/ld+json">{data}</script>'

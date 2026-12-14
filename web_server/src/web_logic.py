@@ -672,8 +672,10 @@ def _public_link(link: dict[str, Any]) -> dict[str, Any]:
 
 
 _UNPUBLISHED = ('fwqs', 'validFrom', 'validUntil')
-# The dates of a link set aside (ADR 0077 section 8): "ended" outranks "scheduled"
-ENDED, SCHEDULED = 'ended', 'scheduled'
+# Why the links of a type were set aside (the request log's "dt": ADR 0077 section 8, ADR 0078 section 3.4): a record
+# switched off outranks an ended link, which outranks a scheduled one
+ENDED, SCHEDULED, OFF = 'ended', 'scheduled', 'off'
+_ASIDE_RANK = {SCHEDULED: 1, ENDED: 2, OFF: 3}
 
 
 def now_instant() -> str:
@@ -695,7 +697,38 @@ def link_state(link: Any, now: str) -> str | None:
 
 
 def _worse(first: str | None, second: str | None) -> str | None:
-    return ENDED if ENDED in (first, second) else (first or second)
+    return first if _ASIDE_RANK.get(first, 0) >= _ASIDE_RANK.get(second, 0) else second
+
+
+def recall_since(entry: dict[str, Any], now: str) -> str | None:
+    """When the recall of a record started, if one is in effect at now (its "since" reached; ADR 0078 section 4.2)."""
+    recall = entry.get('recall')
+    since = recall.get('since') if isinstance(recall, dict) else None
+    return since if isinstance(since, str) and since and since <= now else None
+
+
+def switched_off_item(item: dict[str, Any], default_linktype: str | None) -> tuple[dict[str, Any], dict[str, str]]:
+    """
+    One linkset item of a record switched off (ADR 0078 sections 2.2 and 3): its links of the five safety-critical
+    types kept (recognised in any case, as resolution.safety_term() does), every other link set aside, and the link
+    types set aside ({lower-case key: OFF}). gs1:defaultLink and gs1:defaultLinkMulti are kept only when the default
+    link type is itself safety-critical: a plain scan then goes on opening it.
+    """
+    default_safe = resolution.safety_term(normalise_linktype(default_linktype)) is not None
+    out, aside = {}, {}
+    for key, value in item.items():
+        if not key.startswith('http'):
+            out[key] = value
+            continue
+        term = key.rsplit('/', 1)[-1]
+        if term.lower() in ('defaultlink', 'defaultlinkmulti'):
+            if default_safe:
+                out[key] = value
+        elif resolution.safety_term(term):
+            out[key] = value
+        else:
+            aside[key.lower()] = OFF
+    return out, aside
 
 
 def current_item(item: dict[str, Any], default_linktype: str | None, now: str) -> tuple[dict[str, Any], dict[str, str]]:
@@ -1071,8 +1104,10 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
     offer_choice: the request comes from a browser; a safety-critical link that does not serve the request's language
     or context is offered as a choice (300) instead of a redirect (ADR 0028). A 307 or 300 carries "_fallback", the
     preferences its links do not serve.
-    Links outside their validity dates are set aside first (ADR 0077); "_dates" (ENDED, SCHEDULED or None) says whether
-    a level that would have answered held the type asked for only outside its dates.
+    Links outside their validity dates are set aside first (ADR 0077), and the links of a record switched off other than
+    the safety-critical ones (ADR 0078); "_dates" (OFF, ENDED, SCHEDULED or None) says whether a level that would have
+    answered held the type asked for only set aside. A recall (ADR 0078): a plain scan and a request for gs1:recallStatus
+    are answered by the notice of the most specific recall that covers the request ("_recall": product or batch).
     Always returns the tuple (response, Link header).
     """
     try:
@@ -1100,6 +1135,10 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
             current, entry['_aside'] = [], {}
             for item in entry['linkset']:
                 item, aside = current_item(item, default_linktype, now)
+                if entry.get('switchedOff'):
+                    # a record switched off keeps its safety-critical links only (ADR 0078 section 2.2)
+                    item, off = switched_off_item(item, default_linktype)
+                    aside = {**aside, **off}
                 current.append(item)
                 for key, state in aside.items():
                     entry['_aside'][key] = _worse(entry['_aside'].get(key), state)
@@ -1118,6 +1157,10 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
         identifier = _encoded_identifier(gs1dl_identifier)
         pointer = _author_link_header_with_pointer_to_linkset(
             [{"anchor": identifier + (qualifier_path or '').rstrip('/')}])
+        # the most specific recall that covers the request: a batch's before its product's (ADR 0078 section 4.5)
+        recalled = next((entry for entry in applicable if recall_since(entry, now)), None)
+        recall = {'kind': 'batch' if recalled.get('qualifiers') else 'product',
+                  'anchor': identifier + recalled['_qualifier_path']} if recalled else None
 
         if linkset_requested:
             merged, dates = [], None
@@ -1132,10 +1175,27 @@ def read_document(gs1dl_identifier: str, doc_id: str, qualifier_path: str | None
                 # every link of every level outside its dates: nothing to list (ADR 0077 section 3.5)
                 return {"response_status": 404, "error": f"No current links for {gs1dl_identifier}{qualifier_path or ''}",
                         "_outcome": "noLink", "_dates": dates}, None
-            # the most specific level that applies, for the notice on the item's page (ADR 0022, section 2.3)
+            # the most specific level that applies, for the notice on the item's page (ADR 0022, section 2.3); the
+            # recall that covers the request and whether that level is switched off, for its banner and its notice
+            # (ADR 0078 sections 3.3 and 5.4)
             return {"response_status": 200, "data": merged,
                     "_anchor": identifier + applicable[0]['_qualifier_path'],
-                    "_match": answering_match(path_qualifiers, applicable[0].get('qualifiers') or [])}, pointer
+                    "_match": answering_match(path_qualifiers, applicable[0].get('qualifiers') or []),
+                    "_recall": recall, "_off": bool(applicable[0].get('switchedOff'))}, pointer
+
+        if recalled and (linktype is None or (normalise_linktype(linktype) or '').lower() == 'recallstatus'):
+            # a recall in effect: a plain scan and a request for the recall status open its notice, whichever level
+            # would have answered them, and the strict mode never withholds it (ADR 0078 sections 5.1 and 5.2)
+            result = _handle_link_type('gs1:recallStatus', default_linktype, recalled['linkset'],
+                                       accept_language_list, context, media_types_list, offer_choice=offer_choice)
+            if result['response_status'] in (300, 307):
+                if result['response_status'] == 300:
+                    result['anchor'] = identifier + recalled['_qualifier_path']
+                result['_level'] = recalled['_qualifier_path']
+                result['_anchor'] = identifier + recalled['_qualifier_path']
+                result['_match'] = answering_match(path_qualifiers, recalled.get('qualifiers') or [])
+                result['_recall'] = recall['kind']
+                return result, pointer
 
         last_result = None
         stops = strict and resolution.applies(normalise_linktype(linktype), path_qualifiers)

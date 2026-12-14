@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "رابط خارج تواريخه",
  "requests.dates.ended": "خارج تواريخه: منتهٍ",
  "requests.dates.scheduled": "خارج تواريخه: لم يبدأ بعد",
+ "requests.dates.off": "السجل متوقف",
  "alerts.kind.linkdates": "روابط تنتهي قريبًا",
  "overview.alert.linkdates": "روابط تنتهي في الأيام الـ14 القادمة ({count})",
  "link.dates": "تواريخ الصلاحية…",

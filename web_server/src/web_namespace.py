@@ -510,7 +510,11 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
     outcome = response_data.pop('_outcome', None)
     # whether the links asked for were set aside for their validity dates (ADR 0077 section 8)
     dates = response_data.pop('_dates', None)
-    request_log.note(level=response_data.pop('_level', None), outcome=outcome, dates=dates)
+    # the recall that answered (product or batch), or for a linkset the recall that covers it, and whether the most
+    # specific level is switched off (ADR 0078): for the request log's "rc", the item's page and its notices
+    recall, switched_off = response_data.pop('_recall', None), response_data.pop('_off', False)
+    request_log.note(level=response_data.pop('_level', None), outcome=outcome, dates=dates,
+                     recall=recall if isinstance(recall, str) else None)
     # the record that answered and whether the request walked up to it (ADR 0022, section 2.2)
     answered, match = response_data.pop('_anchor', None), response_data.pop('_match', None)
     headers = _resolution_headers(answered, match) if status in (300, 307) else {}
@@ -541,7 +545,8 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
     if status >= 400:
         if _wants_html():
             available = None
-            if status == 404 and linktype and domains.allows(request.environ, *identifiers.strip('/').split('/', 1)):
+            if status == 404 and (linktype or dates == web_logic.OFF) \
+                    and domains.allows(request.environ, *identifiers.strip('/').split('/', 1)):
                 # Section 2.6.2: on a 404 for a missing linkType the resolver MAY list the links that are available.
                 ls_data, _ = web_logic.read_document(identifiers, doc_id, qualifier_path, None,
                                                      accept_language_list, context, None, True)
@@ -549,7 +554,8 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
                     available = web_logic.format_linkset_for_external_use(ls_data, identifiers)['linkset']
             html = web_pages.render_error(status, identifiers, qualifier_path, linktype, available,
                                           walked=walked if match == 'withheld' else None,
-                                          ended=status == 404 and dates == web_logic.ENDED)
+                                          ended=status == 404 and dates == web_logic.ENDED,
+                                          off=status == 404 and dates == web_logic.OFF)
             response = Response(html, status=status, mimetype='text/html')
             response.headers.update(headers)
             return response
@@ -570,7 +576,9 @@ def _process_response(doc_id: str, identifiers: str, qualifier_path: str | None 
             json_ld = web_logic.format_linkset_for_external_use(response_data, identifiers, as_json_ld=True)
             if request.args.get('view') == 'page':        # reached as a record's default target: a follow-up
                 request_log.note(form='landing', outcome='page')
-            response = Response(landing.render_page(identifiers, qualifier_path, linkset, json_ld, walked),
+            response = Response(landing.render_page(identifiers, qualifier_path, linkset, json_ld, walked,
+                                                    recall=recall if isinstance(recall, dict) else None,
+                                                    switched_off=switched_off),
                                 status=200, mimetype='text/html')
         else:
             as_json_ld = 'application/ld+json' in accept

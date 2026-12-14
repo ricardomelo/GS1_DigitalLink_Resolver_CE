@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "有効期間外のリンク",
  "requests.dates.ended": "有効期間外：終了",
  "requests.dates.scheduled": "有効期間外：未開始",
+ "requests.dates.off": "レコードは停止中",
  "alerts.kind.linkdates": "まもなく終了するリンク",
  "overview.alert.linkdates": "今後 14 日以内に終了するリンク（{count}）",
  "link.dates": "有効期間…",

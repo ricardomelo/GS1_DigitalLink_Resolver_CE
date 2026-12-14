@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "链接不在有效期内",
  "requests.dates.ended": "不在有效期内：已结束",
  "requests.dates.scheduled": "不在有效期内：尚未开始",
+ "requests.dates.off": "记录已停用",
  "alerts.kind.linkdates": "即将结束的链接",
  "overview.alert.linkdates": "未来 14 天内结束的链接（{count}）",
  "link.dates": "有效日期…",

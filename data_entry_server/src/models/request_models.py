@@ -81,6 +81,25 @@ def register_request_models(namespace: Namespace) -> tuple[Model, Model]:
           ),
           example=[{"10": "B42"}]
       ),
+      'switchedOff': fields.String(
+          required=False,
+          description=(
+              'Optional: the instant the record was switched off, in UTC (YYYY-MM-DDTHH:MM:SSZ); null switches it on. '
+              'A record switched off answers only its safety-critical links (gs1:recallStatus, gs1:safetyInfo, '
+              'gs1:epil, gs1:smpc, gs1:eifu); its other links are set aside (ADR 0078).'
+          ),
+          example='2026-12-14T10:00:00Z'
+      ),
+      'recall': fields.Raw(
+          required=False,
+          description=(
+              'Optional: {"since": an instant in UTC} while the product (the key\'s own record) or a batch (a record '
+              'naming AI 10 and no serial number) is recalled; null ends it. The record must hold a link of '
+              'gs1:recallStatus without validUntil, its notice: a plain scan of anything the recall covers opens it '
+              '(ADR 0078).'
+          ),
+          example={"since": "2026-12-14T10:00:00Z"}
+      ),
       'links': fields.List(
           fields.Nested(new_document_link_model),
           required=True,

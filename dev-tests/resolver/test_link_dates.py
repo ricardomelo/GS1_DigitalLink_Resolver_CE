@@ -425,8 +425,8 @@ r, e = ask(G + "?linkType=gs1:recipeInfo")
 check("a scheduled link answers once its start has come", where(r)[:2] == (307, "https://g.example.com/recipes")
       and "dt" not in e, (where(r), e))
 
-check("the request log knows the two values of dt and the event documents them",
-      request_log.DATES == ("ended", "scheduled"))
+check("the request log knows the two values of dt of the dates (and off, a record switched off: ADR 0078)",
+      request_log.DATES == ("off", "ended", "scheduled"))
 
 print(f"\n{len(failures)} failure(s)")
 sys.exit(1 if failures else 0)

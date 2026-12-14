@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "Link außerhalb seiner Daten",
  "requests.dates.ended": "außerhalb seiner Daten: beendet",
  "requests.dates.scheduled": "außerhalb seiner Daten: noch nicht begonnen",
+ "requests.dates.off": "Datensatz abgeschaltet",
  "alerts.kind.linkdates": "Bald endende Links",
  "overview.alert.linkdates": "Links, die in den nächsten 14 Tagen enden ({count})",
  "link.dates": "Gültigkeitsdaten…",

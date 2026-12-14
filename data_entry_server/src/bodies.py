@@ -108,6 +108,16 @@ def _links(body: dict, field: str, path: list, required: bool, whole: bool = Tru
         _link(link, path + [field, i], whole)
 
 
+def _state(body: dict, path: list) -> None:
+    """A record switched off and its recall (ADR 0078): switchedOff a text or null, recall an object with since (a text)
+    or null; the logic checks the instants and where a recall may be kept."""
+    if body.get("switchedOff") is not None:
+        _kind(body["switchedOff"], TEXT, path + ["switchedOff"])
+    if body.get("recall") is not None:
+        _kind(body["recall"], OBJECT, path + ["recall"])
+        _required(body["recall"], "since", TEXT, path + ["recall"])
+
+
 def _v2_entry(entry: dict, path: list) -> None:
     """A Resolver CE v2 entry (converted to v3 by the logic): the key, its description and qualifier path, and
     responses with a link type, target, title, media type and language each."""
@@ -142,6 +152,7 @@ def _entry(entry: Any, path: list) -> None:
     _optional(entry, "itemDescription", TEXT, path)
     _pairs(entry, "qualifiers", path)
     _pairs(entry, "informativeQualifiers", path)
+    _state(entry, path)
     _links(entry, "links", path, required=True)
 
 
@@ -161,6 +172,7 @@ def _put(body: Any) -> None:
     _pairs(body, "qualifiers", [])
     if body.get("informativeQualifiers") is not None:
         _pairs(body, "informativeQualifiers", [])
+    _state(body, [])
     _links(body, "links", [], required=False)
     _links(body, "removeLinks", [], required=False, whole=False)
 

@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "Link fuori dalle sue date",
  "requests.dates.ended": "fuori dalle sue date: terminato",
  "requests.dates.scheduled": "fuori dalle sue date: non ancora iniziato",
+ "requests.dates.off": "record disattivato",
  "alerts.kind.linkdates": "Link che terminano a breve",
  "overview.alert.linkdates": "Link che terminano nei prossimi 14 giorni ({count})",
  "link.dates": "Date di validità…",

@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "Tarihleri dışında bağlantı",
  "requests.dates.ended": "tarihleri dışında: sona erdi",
  "requests.dates.scheduled": "tarihleri dışında: henüz başlamadı",
+ "requests.dates.off": "kayıt kapatıldı",
  "alerts.kind.linkdates": "Yakında biten bağlantılar",
  "overview.alert.linkdates": "Önümüzdeki 14 günde biten bağlantılar ({count})",
  "link.dates": "Geçerlilik tarihleri…",

@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "तिथियों से बाहर का लिंक",
  "requests.dates.ended": "तिथियों से बाहर: समाप्त",
  "requests.dates.scheduled": "तिथियों से बाहर: अभी शुरू नहीं हुआ",
+ "requests.dates.off": "रिकॉर्ड बंद किया गया",
  "alerts.kind.linkdates": "जल्द समाप्त होने वाले लिंक",
  "overview.alert.linkdates": "अगले 14 दिनों में समाप्त होने वाले लिंक ({count})",
  "link.dates": "वैधता की तिथियाँ…",

@@ -2402,6 +2402,7 @@
  "requests.outcome.dates": "유효 기간 밖의 링크",
  "requests.dates.ended": "유효 기간 밖: 종료됨",
  "requests.dates.scheduled": "유효 기간 밖: 아직 시작 안 됨",
+ "requests.dates.off": "레코드 꺼짐",
  "alerts.kind.linkdates": "곧 종료되는 링크",
  "overview.alert.linkdates": "앞으로 14일 이내에 종료되는 링크({count})",
  "link.dates": "유효 기간…",

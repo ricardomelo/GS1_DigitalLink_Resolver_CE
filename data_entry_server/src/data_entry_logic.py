@@ -388,6 +388,9 @@ def _convert_mongo_linkset_to_v3(mongo_linkset_format: dict[str, Any]) -> list[d
             # Batch and variant kept as information on a serial-number record (portal extension)
             if item.get('informativeQualifiers'):
                 output_item['informativeQualifiers'] = item['informativeQualifiers']
+            for field in STATE_FIELDS:                  # ADR 0078
+                if item.get(field):
+                    output_item[field] = item[field]
 
             for linkset in item['linkset']:
                 for key in linkset:
@@ -502,6 +505,36 @@ def validity_problem(links: Any) -> str | None:
     return None
 
 
+# A record switched off and a recall (Documentation/adr/0078-records-switched-off-and-recalls.md): attributes of a
+# record, kept beside its qualifiers; absent, the record is on and not recalled, as every record was before
+STATE_FIELDS = ('switchedOff', 'recall')
+RECALL_TYPE = 'gs1:recallstatus'            # the notice's link type, compared in lower case
+_UNIT_AIS = {'21', '235'}
+
+
+def state_problem(entry: dict[str, Any]) -> str | None:
+    """Why a record's switchedOff or recall cannot be stored, or None (ADR 0078 sections 2.1, 4.1 and 4.2): switchedOff
+    an instant in the stored form; recall {"since": an instant}, kept on the key's own record (a product) or on a
+    record naming a batch (AI 10) and no serial number, which holds a link of gs1:recallStatus without an end - its
+    notice. null for either means none."""
+    off = entry.get('switchedOff')
+    if off is not None and not _instant(off):
+        return "switchedOff must be an instant in UTC written YYYY-MM-DDTHH:MM:SSZ"
+    recall = entry.get('recall')
+    if recall is None:
+        return None
+    if not isinstance(recall, dict) or set(recall) != {'since'} or not _instant(recall.get('since')):
+        return 'recall must be {"since": an instant in UTC written YYYY-MM-DDTHH:MM:SSZ}'
+    ais = {ai for pair in entry.get('qualifiers') or [] if isinstance(pair, dict) for ai in pair}
+    if ais and ('10' not in ais or ais & _UNIT_AIS):
+        return ("recall is kept on the key's own record (a product) or on a record naming a batch (AI 10) and no "
+                "serial number")
+    if not any(isinstance(link, dict) and str(link.get('linktype', '')).lower() == RECALL_TYPE
+               and not link.get('validUntil') for link in entry.get('links') or []):
+        return "recall needs a link of gs1:recallStatus without validUntil: the recall's notice"
+    return None
+
+
 def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, Any]:
     try:
         # First we must check if this a v2 or v3 document, and convert it to v3 if it's v2
@@ -514,7 +547,7 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             return {"response_status": 400, "error": "Invalid data format: " + str(data_entry_format)}
 
         default_linktype = data_entry_format['defaultLinktype']
-        problem = validity_problem(data_entry_format.get('links'))
+        problem = validity_problem(data_entry_format.get('links')) or state_problem(data_entry_format)
         if problem:
             return {"response_status": 400, "error": problem}
 
@@ -535,6 +568,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
             data["qualifiers"] = data_entry_format["qualifiers"]
         if data_entry_format.get("informativeQualifiers"):
             data["informativeQualifiers"] = data_entry_format["informativeQualifiers"]
+        for field in STATE_FIELDS:              # ADR 0078: kept only when given (null removes it)
+            if data_entry_format.get(field):
+                data[field] = data_entry_format[field]
 
         # Now we construct the linkset object
         linkset_obj = {}
@@ -577,8 +613,11 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
                         "title": link['title']
                     }
 
-        if 'defaultLink' not in linkset_obj:
-            # The official code went on to a KeyError, which create_document() returned without a status
+        if 'defaultLink' not in linkset_obj and (not data_entry_format.get('qualifiers') or not linkset_obj):
+            # The official code went on to a KeyError, which create_document() returned without a status. A record with
+            # qualifiers and other links may go without one (a batch's record made for its recall, ADR 0078 section
+            # 4.6): a plain scan then walks up to a less specific level, as for a record whose default link has ended
+            # (ADR 0077 section 5)
             return {"response_status": 400, "error": f"No link of the default link type {default_linktype}"}
 
         # finally we re-arrange 'defaultLink' to be the first element in the list and
@@ -586,8 +625,9 @@ def _author_db_linkset_document(data_entry_format: dict[str, Any]) -> dict[str, 
         rearranged_linkset_obj = {
             "anchor": data_entry_format["anchor"],
             "itemDescription": data_entry_format["itemDescription"],
-            'https://gs1.org/voc/defaultLink': linkset_obj['defaultLink']
         }
+        if 'defaultLink' in linkset_obj:
+            rearranged_linkset_obj['https://gs1.org/voc/defaultLink'] = linkset_obj['defaultLink']
         if 'defaultLinkMulti' in linkset_obj:
             rearranged_linkset_obj['defaultLinkMulti'] = linkset_obj['defaultLinkMulti']
 
@@ -921,6 +961,9 @@ def read_summary(include_links: bool = False) -> dict[str, Any]:
                     line['qualifiers'] = entry['qualifiers']
                 if entry.get('informativeQualifiers'):
                     line['informativeQualifiers'] = entry['informativeQualifiers']
+                for field in STATE_FIELDS:      # ADR 0078: the records list's filters and the overview
+                    if entry.get(field):
+                        line[field] = entry[field]
                 dates = [[link.get('validFrom'), link.get('validUntil')] for link in entry.get('links') or []
                          if link.get('validFrom') or link.get('validUntil')]
                 if dates:
@@ -981,7 +1024,13 @@ def _merged_entry(db_doc: dict[str, Any], existing_entry: dict[str, Any], new_en
         else:
             existing_v3['links'].append(new_link)
     existing_v3['itemDescription'] = new_v3['itemDescription'] or existing_v3['itemDescription']
-    return _author_db_linkset_document(existing_v3)['data']['data'][0]
+    for field in STATE_FIELDS:          # given, it replaces the stored one; not given, the stored one stays (ADR 0078)
+        if new_v3.get(field):
+            existing_v3[field] = new_v3[field]
+    authored = _author_db_linkset_document(existing_v3)
+    if authored['response_status'] != 200:
+        raise _Refused(authored, authored['response_status'])
+    return authored['data']['data'][0]
 
 
 def _matched_record_index(v3_list: list[dict[str, Any]], qualifiers: list[dict[str, str]]) -> int | None:
@@ -1063,7 +1112,7 @@ def update_document(document_id: str, data: dict[str, Any],
             raise _Refused({"response_status": 400, "error": problem}, 400)
 
         # 4. Merge top-level scalar fields (preserve if absent from payload)
-        for field in ['itemDescription', 'defaultLinktype', 'informativeQualifiers']:
+        for field in ['itemDescription', 'defaultLinktype', 'informativeQualifiers', *STATE_FIELDS]:
             if field in data:
                 matched_v3[field] = data[field]
         problem = registration_problem(matched_v3) or value_problem(matched_v3)

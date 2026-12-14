@@ -527,6 +527,22 @@ The deletion is kept in the history and in the audit trail, so the record can be
 With approval of changes to safety-critical links required (section 14, *Security*), deleting a record that holds one
 waits for another editor or administrator to approve it, as a save does (section 5, *Saving*).
 
+### Switching a record off
+
+A product that leaves the market need not be deleted. **Switch off…** (shown for an existing record that is on,
+editors and administrators) asks first and shows what will still answer: the record's **safety-critical targets**
+(recall status, safety information, leaflet, SmPC, instructions for use) go on answering, so that people who still hold
+the product keep its leaflet and its recall status; every other target stops. A scan that then reaches nothing shows
+the page **Product no longer offered**, listing the targets kept. On the code's own record the dialog offers to switch
+off the code's other records too (batches, serial numbers; checked); on a batch's record it says that requests for that
+batch will receive the product's targets. A reason may be given; it is kept in the audit trail.
+
+Nothing is deleted: the record's targets stay in the editor, dimmed and marked **Switched off** when they are set
+aside, and can still be changed. A notice above the form says since when the record is switched off (in the
+installation's time zone); **Switch on again** brings it back as it was, after a confirmation. Each switch is a version
+in the record's history. Switching off does not change a safety-critical target, so it is never held for approval.
+Records switched off have their own filter in the list (section 11), and the overview counts them (section 17).
+
 ## 8. History of a record
 
 ![History of a record](images/guide/history.png)
@@ -1507,7 +1523,7 @@ scanner apps and the browsers inside apps such as Instagram's) and the site the 
 the phone, the **Approximate location** (city, region — a state or province — and country; the city opens Google Maps
 on that city) and the time
 the resolver took, in milliseconds. Filter by date (**From**, **To**), **Code** (a GTIN, a GS1 Company Prefix or a
-Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome — or whose record is switched off (*record switched off*); *Language or market not served* lists the scans answered with
+Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Record switched off* lists those that reached a record switched off (section 7), marked *record switched off*; *Language or market not served* lists the scans answered with
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
 **Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show (its column *recall* says `product` or `batch` for a scan answered with a recall's notice), up to 50,000

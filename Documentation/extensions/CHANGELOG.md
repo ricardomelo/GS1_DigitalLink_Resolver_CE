@@ -2,6 +2,23 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Records switched off, in the portal (session 92)
+- **Added: Switch off… in the editor** (backlog item 12.2, second of three deliveries;
+  [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §7; code `8e5fed0`): a record can be switched off without
+  being deleted. The dialog shows the safety-critical targets that go on answering (recall status, safety information,
+  leaflet, SmPC, instructions for use), offers the code's other records with the code's own record, and takes an
+  optional reason; a notice then says since when the record is switched off, the targets set aside are dimmed and
+  marked, and **Switch on again** brings it back. Each switch is a version in the record's history and the audit trail
+  (detail *switch-off* / *switch-on*). The records list's **Status** filter offers *Switched off* and marks those
+  records; the overview counts the records switched off and the requests that reached one; the **Requests** screen
+  has the filter *Record switched off*. The check of every link leaves out the targets a record switched off sets
+  aside.
+- **Changed:** the tenant API's record carries `switchedOff` (UTC, or null) and a `PUT` takes `switchedOff` true or
+  false (absent, the record stays as it was); new route `POST /portal/api/record/switch`. The overview's *Requests for
+  links outside their dates* no longer counts requests that reached a record switched off (they have their own tile).
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** the new
+  texts are drafts in the ten languages other than Portuguese and English.
+
 ### Records switched off and recalls, in the resolver (session 92)
 - **Added: a record switched off, and a recall that a plain scan opens** (backlog item 12.2, first of three
   deliveries; [ADR 0078](../adr/0078-records-switched-off-and-recalls.md); code `ccc047b`): the data entry API keeps a

@@ -2530,3 +2530,16 @@ default type, while still refusing one with no link at all — the first run of 
 gone one step too far. A new program writes the records through the real data entry application and resolves them with
 the real web server; thirty-five mutations were tried, and one — a recall set by a second write of a record that
 already existed — escaped until a check was added.
+
+## Session 92 — records switched off, in the portal
+
+The second delivery of [ADR 0078](adr/0078-records-switched-off-and-recalls.md) (`8e5fed0`) puts the switch in the editor.
+The mock-ups of both portal deliveries were made at once — the dialog, the editor's notice, the records list, the
+recall's dialog and banner, the overview, the message and the Requests screen — together with the item's page of a
+recall drawn by the real resolver of the first delivery; they were saved in the maintainer's folder and followed.
+
+Switching off writes a single attribute, so it was made its own small route rather than a save of the whole record: the
+targets the editor holds are never rewritten, a record already in that state is left alone, and each record switched
+is a version in the journal with a detail that says what happened. It is not a change of a safety-critical link, so it
+is never held for approval. Two programs test it — the route, the tenant API, the overview and the Requests screen, and
+the editor in Chromium.

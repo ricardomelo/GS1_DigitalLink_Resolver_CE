@@ -427,7 +427,9 @@ instead — so that nobody takes the product's recall notice or leaflet for the 
 ([ADR 0022](adr/0022-answering-level.md)); register the batch, or at least the targets that differ, to answer for it.
 With the organisation's strict mode on (section 14, *Resolution*), such a batch receives no recall status, safety
 information, leaflet or instructions for use of the product at all: the page says the information is not available
-for it and lists the product's links under the same notice. Above the targets the editor lists how the identifier's other
+for it and lists the product's links under the same notice. For a GTIN the page also describes the product to
+applications, in the GS1 Web Vocabulary — its GTIN, batch or serial number, the record's description, the brand and the
+organisation's published details ([ADR 0080](adr/0080-structured-data-web-vocabulary.md)); people do not see it. Above the targets the editor lists how the identifier's other
 records do it (*Using the item's page: …*, *Going to their own default target: …*), and a new batch starts with the
 product's choice. Behind the scenes each record then carries its own default link (`gs1:defaultLink`); the portal
 writes it and does not show it, and nothing changes for the other records' targets. The page counts its **views** and the **clicks** on its buttons (section 16);
@@ -1169,7 +1171,8 @@ prefix (a group company's, for instance) is accepted once the box below it,
 *This GLN was issued under another prefix…*, is ticked. On the operator's
 page the GLN must lie within no organisation's prefixes, unless declared the same way. The box *Show on the item's page of every code of the organisation…*
 (off by default) adds a block *About the brand owner* under the links of the item's page of every code the
-organisation holds — the operator's for the codes no organisation holds — within a minute. **Save details** records the
+organisation holds — the operator's for the codes no organisation holds — within a minute; the same details go into the
+page's structured data in the GS1 Web Vocabulary, which applications read ([ADR 0080](adr/0080-structured-data-web-vocabulary.md)). **Save details** records the
 change in the audit trail (*Organisation details changed*, with the names of the fields only), and the tab says who
 changed them last and when. The organisation's administrators and the server administrators change them; in support
 access the tab is read only.

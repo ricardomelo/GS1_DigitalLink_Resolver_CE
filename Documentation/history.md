@@ -2589,3 +2589,23 @@ published, a telephone of four digits among separators and *published* given as 
 a test of `+` inside a telephone found the code dead (the pattern already refuses it) and it was removed; and sorting the
 organisations' prefixes longest first is kept although no check can see it, since the portal never lets two
 organisations' prefixes overlap. A time zone per organisation, considered in the ADR, became backlog item 11.4.
+
+## Session 95 — structured data in the GS1 Web Vocabulary; item 12.3 done
+
+[ADR 0080](adr/0080-structured-data-web-vocabulary.md) was written first. The item's page already carried the linkset
+as JSON-LD, as the GS1-Conformant Resolver standard asks; what the page shows a person besides the links — the
+description, the brand and, since session 94, the brand owner — was not there for a machine. A second block now
+describes a GTIN's product in the GS1 Web Vocabulary, identified by the same address as the linkset so that a reader
+joins the two (`0e802f9`). There was no new screen, so no mock-ups: only the publish switch of the organisation's
+details says that the details go into the structured data too.
+
+The terms were read from the vocabulary itself (version 1.19 of 23 November 2026), not from memory, which changed two
+choices ADR 0079 had sketched: the GLN of a legal entity is `gs1:partyGLN` (AI 417's own term), and the website is
+`gs1:homepage`; the registration number became a `gs1:OrganizationID_Details` without a type, since the portal does not
+know which register issued it. The vocabulary gives a language-tagged string as the range of names and addresses, but
+the portal does not know the language they were written in, so they are written without a tag rather than with the
+page's language, which would claim one; that is recorded as a residual. An extract of the vocabulary's classes and
+properties, with its generator and the source's SHA-256, lets a new program check every class and property the pages
+write against the vocabulary's domains and ranges; the check was itself made to fail on an unknown property and on a
+literal where a node is due. All 28 mutations of the code were caught.
+

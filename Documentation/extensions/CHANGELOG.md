@@ -2,6 +2,23 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Structured data in the GS1 Web Vocabulary (session 95)
+- **Added: the product described for applications on the item's page** (backlog item 12.3;
+  [ADR 0080](../adr/0080-structured-data-web-vocabulary.md); code `0e802f9`): the item's page of a GTIN carries, after
+  the linkset's JSON-LD, a second JSON-LD block in the GS1 Web Vocabulary (version 1.19): a `gs1:Product` identified by
+  the request's GS1 Digital Link URI (the same address as the linkset), its GTIN in 14 digits, its batch or lot and its
+  serial number when the request names them, the record's description as its name, the brand of its prefix (never the
+  installation's), and its brand owner as a `gs1:Organization` built from the organisation's **published** details only
+  (legal name, `gs1:partyGLN`, registration number, postal address with its ISO 3166-1 country, e-mail, telephone,
+  website) — the operator's for the codes no organisation holds, as the block *About the brand owner*. The context is
+  written in the page (nothing is loaded from GS1's site); the texts carry no language tag (their language is not
+  known), so the block is the same in every language. People see no change.
+- **Changed:** the box *Show on the item's page…* of the organisation's *Details* says that the same data go into the
+  page's structured data. A development test checks every class and property against the vocabulary's definitions,
+  from an extract kept with the tests (`dev-tests/resolver/gs1voc-terms.json`, its generator and the source's SHA-256).
+  **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`. **Translators:** one
+  sentence added to that box's text, a draft in the ten languages other than Portuguese and English.
+
 ### More about each organisation (session 94)
 - **Added: the Details tab** (backlog item 11.3; [ADR 0079](../adr/0079-organisation-details.md); code `cc1aacb`),
   first on an organisation's page and on the operator's: the legal name, the GLN of the legal entity (AI 417, with its

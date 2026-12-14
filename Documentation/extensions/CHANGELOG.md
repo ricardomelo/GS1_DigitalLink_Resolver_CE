@@ -2,6 +2,26 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### More about each organisation (session 94)
+- **Added: the Details tab** (backlog item 11.3; [ADR 0079](../adr/0079-organisation-details.md); code `cc1aacb`),
+  first on an organisation's page and on the operator's: the legal name, the GLN of the legal entity (AI 417, with its
+  check digit and the GS1 Barcode Syntax Engine's checks, within the organisation's prefixes — the operator's within
+  no organisation's — or declared as issued under another prefix), the national registration number, a structured
+  address with a country of ISO 3166-1 (named in the interface's language), an e-mail address, a telephone and a
+  website (`https://` only). Every field is optional. The organisation's administrators and the server administrators
+  change them; support access reads them; the tenant API does not reach them. Each change is in the audit trail
+  (*Organisation details changed*) with the names of the fields changed, never their values.
+- **Added: About the brand owner on the item's page**: when an organisation ticks *Show on the item's page* (off by
+  default), the item's page of every code it holds ends with its legal name, address, website, e-mail, telephone,
+  GLN and registration number, with the country and the labels in the visitor's language; the operator's details, if
+  published, on the codes no organisation holds. The resolver reads them with the brands, so a change shows within a
+  minute, and drops them with the brands once its settings are stale.
+- **Changed:** an organisation's page opens on *Details* instead of *Prefixes*; new route `PUT
+  /portal/api/organisation/details`, and `GET /portal/api/organisation` carries `details`. A time zone per
+  organisation, considered here, is the new backlog item 11.4. **Operators:** `git pull`, then
+  `docker compose up -d --build`; nothing to add to `.env`. **Translators:** the new texts are drafts in the ten
+  languages other than Portuguese and English; the countries' names come from the Unicode CLDR.
+
 ### Recalls started from the portal (session 93)
 - **Added: Start a recall… in the editor** (backlog item 12.2, third of three deliveries;
   [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §6; code `2e5534a`): on the code's own record (the whole

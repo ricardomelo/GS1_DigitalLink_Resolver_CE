@@ -154,5 +154,5 @@ change made now: the journal, the approval and the link checker see it when it i
 
 - The resolver trusts its host's clock: a wrong clock answers the wrong version (the operator's NTP).
 - The time zone is the installation's: an organisation in another zone reads and enters times in it (named beside
-  every field) until a zone per organisation (11.3).
+  every field) until a zone per organisation (backlog 11.4, from ADR 0079).
 - Requests that the log does not keep (an organisation's log off, automated clients counted only) do not show in `dt`.

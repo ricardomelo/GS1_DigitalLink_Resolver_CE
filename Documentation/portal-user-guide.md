@@ -1153,12 +1153,26 @@ without changing them, only through support access.
 ![An organisation's page](images/guide/organisation.png)
 
 **Organisation management** (user menu; the page is titled with the organisation's name) gathers an organisation's
-settings in one place, each in a tab: its **Prefixes**, its
+settings in one place, each in a tab: its **Details**, its **Prefixes**, its
 **Users** with their prefixes, its **Domains**, its **Item page** brands, its **Organisation sign-in**, its **API
 keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets** and its **Security**. Each tab links to the screen that changes it. An organisation's
 administrators see their own; the server administrator opens any organisation from **Organisations** (**Open**),
 changes its prefixes on the **Prefixes** tab, and reaches another organisation's brands and API keys through support
 access; without choosing an organisation, the page shows the operator's own settings.
+
+**Details** is the first tab, changed on the tab itself ([ADR 0079](adr/0079-organisation-details.md)): what the
+organisation is — **legal name**, **GLN** (the party's, AI 417) and **registration number** —, its **address** (street,
+up to three lines, postal code, city, region and **country**, named in the interface's language) and its **contact**
+(**e-mail**, **telephone** and **website**, an `https://` address). Every field is optional. The GLN must have the right
+check digit and lie within one of the organisation's prefixes, which the hint under it names; one issued under another
+prefix (a group company's, for instance) is accepted once the box below it,
+*This GLN was issued under another prefix…*, is ticked. On the operator's
+page the GLN must lie within no organisation's prefixes, unless declared the same way. The box *Show on the item's page of every code of the organisation…*
+(off by default) adds a block *About the brand owner* under the links of the item's page of every code the
+organisation holds — the operator's for the codes no organisation holds — within a minute. **Save details** records the
+change in the audit trail (*Organisation details changed*, with the names of the fields only), and the tab says who
+changed them last and when. The organisation's administrators and the server administrators change them; in support
+access the tab is read only.
 
 **Exports** is changed on the tab itself: the most rows one export may hold for **Readers**, **Editors** and the
 organisation's **API keys** (the tenant API's record listing reaches only that many records). Leave a field empty to
@@ -1436,7 +1450,8 @@ operator's prefixes). A brand belongs to whoever holds its prefix: when a prefix
 brand moves with it. **Offer to check the code in Verified by GS1** can be switched off per brand; when the
 installation has not switched the service on, the screen says so. **Edit** fills the form with a brand, **Remove logo**
 keeps the brand without a logo, **Remove brand** goes back to the brand above it. A change shows on the page within a
-minute. During support access the list is read only.
+minute. During support access the list is read only. The organisation's name, address and contact under the links come from the
+**Details** tab of its page, when it chooses to show them.
 
 ### Appearance (server administrators)
 

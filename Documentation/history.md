@@ -2563,3 +2563,29 @@ API through Flask, the editor, the list, the overview and the Requests screen in
 escaped at first (a product's recall on a key without its own record, and the operator's requirement of a list of
 hosts for the notice) until checks were added. With it, item 12.2 left the backlog.
 
+
+## Session 94 — more about each organisation; item 11.3 done
+
+[ADR 0079](adr/0079-organisation-details.md) was written first, with four mock-ups (the new tab, a GLN outside the
+prefixes, support access, the item's page) taken as approved under the owner's standing decision. An organisation was a
+name and its prefixes; it now keeps who it is in law (legal name, the GLN of the legal entity, a registration number),
+where it is (a structured address with an ISO 3166-1 country) and how to reach it (e-mail, telephone, an https website),
+edited on a tab *Details* that now opens the organisation's page (`cc1aacb`). The structure was chosen for what comes
+next: 12.3 describes the brand owner with the GS1 Web Vocabulary, and 11.1 exports an organisation's data.
+
+Two questions shaped the GLN. The organisation's must lie within its prefixes, but a group company's GLN is often issued
+under the parent's prefix, so the administrator may declare it, and the declaration is kept beside it. The operator
+holds the keys no organisation holds, so its GLN must lie within no organisation's prefixes, under the same
+declaration. Both the portal's key rules and the GS1 Barcode Syntax Engine judge AI 417 (the engine's `check_ai` was
+added for it). Nothing is shown outside the portal until the organisation ticks one switch: the item's page then ends
+with *About the brand owner*. The resolver reads the details with the brands, inside the same cache, so they are as
+fresh as the brands and dropped with them once the settings are stale (ADR 0053); the countries' names in twelve
+languages come from the Unicode CLDR through Node's `Intl.DisplayNames`, generated once into the resolver
+(`country_names.json`) so that the resolver needs no new library.
+
+Two programs test it, the route through Flask and the tab in Chromium, and the resolver's item page and settings age
+gained a section each. Of 34 mutations tried, five escaped at first: the operator's details shown when no longer
+published, a telephone of four digits among separators and *published* given as a word other than true gained checks;
+a test of `+` inside a telephone found the code dead (the pattern already refuses it) and it was removed; and sorting the
+organisations' prefixes longest first is kept although no check can see it, since the portal never lets two
+organisations' prefixes overlap. A time zone per organisation, considered in the ADR, became backlog item 11.4.

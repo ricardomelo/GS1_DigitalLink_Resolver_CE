@@ -42,6 +42,7 @@ development tests' checks that prove it; the whole list of checks is the [invent
 | Document | What it holds |
 |---|---|
 | [Developer guide](developer-guide.md) | services, source files, request flows, the portal's API, its data, the tests with their counts, how to extend |
+| [The resolution flow](resolution-flow.md) | every kind of request followed through the resolver, from the proxy to the answer: a diagram per stage, each step with the code that decides it and the checks that prove it |
 | [Development tests](../dev-tests/README.md) | every test program, how to set up and run them |
 | [Inventory of features](test-inventory.md) | every check of every test program, grouped by area |
 | [Security and resilience assessment](security-assessment.md) | what the security and resilience assessment covered, its method, every finding fixed with its ADR, commit and release, the resilience work and advice for operators |
@@ -134,6 +135,7 @@ development tests' checks that prove it; the whole list of checks is the [invent
 | [ADR 0078](adr/0078-records-switched-off-and-recalls.md) | records switched off and recalls (backlog 12.2): a record switched off without being deleted keeps only its safety-critical links, a scan of a key switched off says the product is no longer offered; a recall of a product or a batch started in the portal makes a plain scan open its notice, held for approval and told like any safety-critical change; the request log's `dt` `off` and `rc` |
 | [ADR 0079](adr/0079-organisation-details.md) | more about each organisation (backlog 11.3): its legal name, the GLN of its legal entity (AI 417, within its prefixes or declared), registration number, address and contact, edited by its administrators and journalled; shown on the item's page in a block *About the brand owner* when the organisation publishes them |
 | [ADR 0080](adr/0080-structured-data-web-vocabulary.md) | structured data on the item's page (backlog 12.3): the product of a GTIN in the GS1 Web Vocabulary — its Digital Link URI, GTIN, batch and serial, name, brand — and its brand owner from the published details, as a second JSON-LD block; checked against the vocabulary's definitions |
+| [ADR 0081](adr/0081-resolution-flow-map.md) | a map of the resolution flow (backlog 12.4): one document following every kind of request through the resolver, Mermaid diagrams, each step citing its code and its checks, kept in step by the documents' test |
 
 The documentation is written in British English only; readers of other languages can use the translation built into
 their browser. The software itself — the portal, its e-mails, the resolver's pages, the item's page and the home page —

@@ -280,7 +280,7 @@ The architecture is designed to **scale out** from the first install:
 | Everyone | [Features](Documentation/features.md): every feature, what it does, when it was added and the checks that prove it |
 | Server administrators and operators | [Operator's guide](Documentation/extensions/README.md) (installation, configuration, operation, production) · [Changelog](Documentation/extensions/CHANGELOG.md) |
 | Integrators | [Tenant API reference](Documentation/api-reference.md), generated from the API's OpenAPI description |
-| Developers and maintainers | [Developer guide](Documentation/developer-guide.md) · [Inventory of features](Documentation/test-inventory.md) (every check of every test) · [History](Documentation/history.md) · [Conformance review](Documentation/conformance-review.md) · [Security and resilience assessment](Documentation/security-assessment.md) (what was assessed and fixed) · [Architecture decisions](Documentation/README.md#architecture-decision-records) (ADR 0001 to 0022) |
+| Developers and maintainers | [Developer guide](Documentation/developer-guide.md) · [The resolution flow](Documentation/resolution-flow.md) (every request from the proxy to the answer) · [Inventory of features](Documentation/test-inventory.md) (every check of every test) · [History](Documentation/history.md) · [Conformance review](Documentation/conformance-review.md) · [Security and resilience assessment](Documentation/security-assessment.md) (what was assessed and fixed) · [Architecture decisions](Documentation/README.md#architecture-decision-records) (ADR 0001 to 0081) |
 
 This README covers the overview, the API, installation and operation. The index of every document is
 [Documentation/README.md](Documentation/README.md).
@@ -1024,7 +1024,7 @@ dev-tests/                      development tests (see above)
                                 supply-chain/ (known vulnerabilities, SBOMs), actions/dev-tests-setup/
 CLAUDE.md, .claude/             conventions and the session start hook for Claude Code cloud sessions
 Documentation/                  README.md (index), portal-user-guide.md, features.md, history.md,
-                                developer-guide.md, extensions/ (detailed documentation, changelog),
+                                developer-guide.md, resolution-flow.md, extensions/ (detailed documentation, changelog),
                                 images/ (README), adr/ (architecture decision records),
                                 images/guide/ (user guide), upstream-README.md
 tests/, useful_external_python_scripts/   official tests and conversion scripts

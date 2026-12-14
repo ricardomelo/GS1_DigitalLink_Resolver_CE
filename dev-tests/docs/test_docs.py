@@ -4,7 +4,8 @@ inventory.md): every feature of Documentation/features.md cites at least one che
 the inventory and words found in one of its checks (Documentation/test-inventory.json, generated from a run of the
 tests by dev-tests/docs/inventory.py); every test program is in the inventory, the developer guide (section 13, with the
 inventory's count) and dev-tests/README.md; the API reference is what portal/openapi.json gives; the documentation index
-names every manual and record; and every relative link of the documents leads to a file that exists.
+names every manual and record; the map of the resolution flow cites functions that exist and checks of the inventory,
+and names every route and outcome; and every relative link of the documents leads to a file that exists.
 
   python dev-tests/docs/test_docs.py
 """
@@ -111,12 +112,51 @@ check("the API reference is what portal/openapi.json gives (gen_api_reference.py
 index = read("Documentation", "README.md")
 manuals = ["portal-user-guide.md", "extensions/README.md", "developer-guide.md", "api-reference.md", "features.md",
            "test-inventory.md", "history.md", "conformance-review.md", "translation-glossary.md",
-           "extensions/CHANGELOG.md"]
+           "extensions/CHANGELOG.md", "resolution-flow.md"]
 absent = [m for m in manuals if f"]({m})" not in index]
 check("the documentation index names every manual", not absent, absent)
 adrs = sorted(f for f in os.listdir(os.path.join(DOCS, "adr")) if f.endswith(".md"))
 absent = [a for a in adrs if f"](adr/{a})" not in index]
 check(f"…and every decision record ({len(adrs)})", not absent, absent)
+
+# ------------------------------------------------------------------------------------------------ the resolution flow
+# Documentation/resolution-flow.md (ADR 0081): every function it cites exists, every check it cites is in the inventory,
+# every route of the resolver and every outcome of its request log is named, and its diagrams are there
+flow = read("Documentation", "resolution-flow.md")
+SOURCE = os.path.join(REPO, "web_server", "src")
+cited = sorted(set(re.findall(r"`(\w+)\.(\w+)\(\)`", flow)))
+gone = [f"{m}.{f}()" for m, f in cited if not os.path.exists(os.path.join(SOURCE, m + ".py"))
+        or not re.search(rf"^\s*(?:def|class) {re.escape(f)}\b", read("web_server", "src", m + ".py"), re.M)]
+check(f"resolution-flow.md: every function it cites exists in its module ({len(cited)} functions)",
+      len(cited) > 40 and not gone, gone[:10])
+steps, unknown, unmatched = 0, [], []
+for line in flow.splitlines():
+    cells = [c.strip() for c in line.strip().strip("|").split("|")] if line.startswith("|") else []
+    if len(cells) < 3 or cells[0] in ("Step", "Route", "Outcome") or set("".join(cells)) <= set("-: "):
+        continue
+    steps += 1
+    for program, words in REFERENCE.findall(cells[-1]):
+        if program not in inventory:
+            unknown.append((cells[0], program))
+        elif words.strip() and not any(words.strip().lower() in c.lower() for c in inventory[program]["checks"]):
+            unmatched.append((cells[0], program, words.strip()))
+without = [line for line in flow.splitlines() if line.startswith("|") and line.count("|") > 3
+           and not REFERENCE.search(line.rsplit("|", 2)[-2]) and not set(line) <= set("|-: ")
+           and not line.startswith(("| Step", "| Route", "| Outcome"))]
+check(f"…every step cites a check of the inventory, by its program and words ({steps} steps)",
+      steps > 50 and not unknown and not unmatched and not without, (unknown + unmatched + without)[:10])
+routes = re.findall(r"@web_namespace\.route\('([^']+)'\)", read("web_server", "src", "web_namespace.py"))
+missing = [r for r in routes if f"`{r}`" not in flow and f"`{r.split('<')[0]}" not in flow]
+check(f"…every route of the resolver ({len(routes)})", len(routes) >= 8 and not missing, missing)
+body = read("web_server", "src", "request_log.py").split("def outcome(", 1)[1].split("\n\n\n", 1)[0]
+outcomes = sorted(set(re.findall(r'"([a-zA-Z]+)"', body.split('"""', 2)[-1])) - {"outcome", "compress"})
+missing = [o for o in outcomes if f"| `{o}` |" not in flow]
+check(f"…every outcome of the request log ({len(outcomes)})", len(outcomes) >= 13 and not missing, missing)
+sections = {part.split("\n", 1)[0]: part for part in flow.split("\n## ")[1:]}
+branching = ["1. The whole flow", "2. The proxy", "5. Reading the request", "6. Before the records", "7. The record",
+             "8. The levels that apply", "9. Choosing the answer", "10. The answer", "11. The item's page"]
+undrawn = [title for title in branching if "```mermaid" not in sections.get(title, "")]
+check(f"…and a diagram in each stage that branches ({len(branching)})", not undrawn, undrawn)
 
 # ------------------------------------------------------------------------------------------------ links
 LINK = re.compile(r"\]\(([^)\s]+)\)")

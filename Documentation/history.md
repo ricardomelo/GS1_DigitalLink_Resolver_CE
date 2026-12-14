@@ -2499,3 +2499,14 @@ drops an end must send it as empty, or the old end would stay. And two dated ver
 as duplicates, with a message about languages; they are now refused as overlapping, which says what to do. Two new
 programs test the server and the editor in Chromium; thirty-three mutations were tried and all were caught.
 
+## Session 91 — warnings before a link ends; item 12.1 done
+
+The last delivery of [ADR 0077](adr/0077-link-validity-dates.md) (`52adf69`) tells people before a link ends rather
+than after. Its mock-ups — the records list's filter and mark, the overview's tiles, the alert message and the Requests
+screen's mark — were made, saved in the maintainer's folder and followed. The records list and the overview needed to
+know which records hold dated links without reading every link, so the data entry API's summary now carries each
+record's dates; the daily alert reads the links themselves, once a day per organisation, and names the safety-critical
+ones. The work resumed a week after it paused, on the tree left as it was; twenty-six mutations were tried, two escaped
+at first — a count of every ended link where the overview means the recent ones, and a check repeated more often than
+once a day without saying so — and were caught once the tests looked for them. With it, item 12.1 leaves the backlog.
+

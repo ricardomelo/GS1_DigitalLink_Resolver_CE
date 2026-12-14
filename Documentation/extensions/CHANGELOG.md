@@ -2,6 +2,19 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Warnings before a link ends (session 91)
+- **Added** (backlog item 12.1, the last of three deliveries; [ADR 0077](../adr/0077-link-validity-dates.md) §7, §8;
+  code `52adf69`): the records list's **Status** filter offers *Links ending within 14 days* (each such record marked
+  **Ends …**), *With ended links* and *With scheduled links*; the overview counts the links ending within 14 days and
+  those ended in the last 14, and the period's **requests for links outside their dates**; the **Requests** screen
+  filters them (*Link outside its dates*) and marks them beside the outcome. A **daily alert** tells an organisation's
+  administrators (and the server administrators, for the operator's codes) which links end within 14 days, with their
+  ends in the installation's time zone and the safety-critical ones marked; it is reminded each day while there are
+  any, and a message says when none is left. **Operators:** `git pull`, then `docker compose up -d --build`; the alert
+  runs with the other monitoring (`PORTAL_MONITOR_MINUTES`). **Integrators** of the data entry API: its summary gives
+  a record's dated links (`dates`). **Translators:** the new texts and the two messages are drafts in the ten languages
+  other than Portuguese and English.
+
 ### Validity dates on links, in the portal (session 91)
 - **Added: a start and an end for each target in the editor** (backlog item 12.1, second of three deliveries;
   [ADR 0077](../adr/0077-link-validity-dates.md); code `a673b4a`): **Validity dates…** under a target opens **Starts**

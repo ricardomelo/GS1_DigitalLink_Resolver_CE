@@ -236,7 +236,8 @@ long imports and for **Check every record's links**. Administrators also choose 
 switched off): the resolver not answering, a daily backup that failed, is late or was written unencrypted, the HTTPS
 certificate about to
 expire, spikes of scans of codes nobody registered, safety-critical links that stop answering and recall status
-requests answered by a less specific record (an organisation's administrators receive these for its codes only); an organisation's administrators also receive, under the same choice, the DNS record of one of its domains gone
+requests answered by a less specific record, and links of the records that end within the next 14 days (reminded daily
+while there are any; an organisation's administrators receive these for its codes only); an organisation's administrators also receive, under the same choice, the DNS record of one of its domains gone
 missing and a forwarding rule of the server administrators that starts or stops sending its codes to another resolver
 (the message names the prefix, the destination and the organisation's prefixes covered), or that already sends the
 codes of a prefix the organisation has just been given. Select **Save preferences**.
@@ -688,7 +689,7 @@ Every search and filter of the portal, here and on the other screens:
 
 | Screen | Searches and filters |
 |---|---|
-| Registered records (this section) | text (identifier, key name, description, batch, serial); identifier type; qualifier; changed by; status (no record of the key, serial registered with batch or variant); only with link problems; a GS1 Digital Link or element string (exact, more general and more specific records); a scanner's raw data; an RFID reader's EPC of any key (SGTIN, SSCC, SGLN, GRAI, GIAI, GSRN, GDTI, SGCN, CPI, ITIP) or a compressed link `eh…`/`ex…`; kept in the page's address |
+| Registered records (this section) | text (identifier, key name, description, batch, serial); identifier type; qualifier; changed by; status (no record of the key, serial registered with batch or variant, links ending within 14 days, with ended links, with scheduled links); only with link problems; a GS1 Digital Link or element string (exact, more general and more specific records); a scanner's raw data; an RFID reader's EPC of any key (SGTIN, SSCC, SGLN, GRAI, GIAI, GSRN, GDTI, SGCN, CPI, ITIP) or a compressed link `eh…`/`ex…`; kept in the page's address |
 | Requests (section 16) | dates, a code, outcome, device, browser, country; the organisation for a server administrator; the tenant API's calls by key |
 | Audit trail (section 15) | user, dates, text |
 | Alerts (section 14) | organisation (server administrators), kind, dates |
@@ -715,7 +716,9 @@ ignored (*acai* finds *Açaí*).
 - **Changed by** — only the records last changed by one user.
 - **Status** — records that need attention: *No record of the key* (a batch, serial number or extension
   whose identifier has no record of its own, so other codes of it answer 404) and *Serial registered with
-  batch or variant* (made before the GS1 rule was applied). A badge marks each one in the list, and an
+  batch or variant* (made before the GS1 rule was applied); and, for the validity dates of targets (section 5),
+  *Links ending within 14 days* (each such record marked **Ends …** beside its number of links), *With ended links* and
+  *With scheduled links*. A badge marks each one in the list, and an
   alert above the list offers **Show only these** while there are records without their key's record.
   Serial numbers registered with their batch or variant have an alert of their own: editors select **Fix** on the
   row, or **Fix them all**, and each is registered again as the serial number alone, with the batch and variant
@@ -1263,9 +1266,10 @@ the changes of the codes no organisation holds, never in support access.
 
 **Alerts** (user menu) lists every alert the monitoring raised (section 17): when it started, when it ended (or
 *Ongoing*), its kind (resolver down, backup, certificate, request log space, GCP length table, audit trail integrity,
-spike of unregistered codes, safety-critical links not answering, recall answered by a less specific record) and its
+spike of unregistered codes, safety-critical links not answering, recall answered by a less specific record, links
+ending soon) and its
 detail, filtered by kind and dates and, for the server administrator, by organisation. An organisation's administrators
-see their organisation's spikes, failing safety-critical links and recall walk-ups. Alerts are listed from this version on (kept 400 days); earlier ones were not recorded.
+see their organisation's spikes, failing safety-critical links, recall walk-ups and links ending soon. Alerts are listed from this version on (kept 400 days); earlier ones were not recorded.
 
 ### About
 
@@ -1503,7 +1507,7 @@ scanner apps and the browsers inside apps such as Instagram's) and the site the 
 the phone, the **Approximate location** (city, region — a state or province — and country; the city opens Google Maps
 on that city) and the time
 the resolver took, in milliseconds. Filter by date (**From**, **To**), **Code** (a GTIN, a GS1 Company Prefix or a
-Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Language or market not served* lists the scans answered with
+Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Language or market not served* lists the scans answered with
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
 **Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show, up to 50,000
@@ -1593,7 +1597,11 @@ is registered but not for the batch or serial scanned.
 **Record quality.** How many records and keys, by key type; qualified records whose key has **no key-level record**
 (other codes of that key answer 404, section 5); serial numbers registered **with their batch or variant** (rule 2 of
 GS1-Conformant Resolver 2.5.9); records **without a description**; the **keys nobody scanned** in the period; and the
-records with problems in the **last check of every link** (section 13).
+records with problems in the **last check of every link** (section 13). For the validity dates of targets (section 5):
+the **links ending within 14 days** and the **links ended in the last 14 days**, each with how many records hold them
+(the records list's *Status* filter shows them), and the period's **requests for links outside their dates** — scans
+that asked for a target that had ended (or not started) and were answered by a less specific record or *not available*
+(the Requests screen's filter *Link outside its dates* lists them).
 
 Under it, when every link was last checked, how long requests are kept and the **active alerts** of your scope (an
 organisation's users see its spikes of codes nobody registered, failing safety-critical links and recall status

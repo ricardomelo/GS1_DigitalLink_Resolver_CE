@@ -2053,7 +2053,7 @@ async function loadOrganisations() {
 }
 
 /* ------------------------------------------------------------------ an organisation's page (ADR 0013) */
-const orgState = { data: null, tab: "prefixes", rows: null };
+const orgState = { data: null, tab: "details", rows: null };
 
 function orgId() {
   return new URLSearchParams(location.hash.split("?")[1] || "").get("id") || "";
@@ -2181,6 +2181,7 @@ function orgPanel(d, tab) {
       d.apikeys.map(k => [k.name, k.scopes.join(", "), formatWhen(k.expiresAt), t("apikeys.state." + k.state)]))
       : empty("org.noKeys"), orgManage("#apikeys", false)];
   }
+  if (tab === "details") return orgDetails(d);
   if (tab === "exports") return orgExports(d);
   if (tab === "resolution") return orgResolution(d);
   if (tab === "targets") return orgTargets(d);
@@ -2190,6 +2191,121 @@ function orgPanel(d, tab) {
   a.href = "#alerts" + (CONFIG.serverAdmin && !CONFIG.support ? "?tenant=" + encodeURIComponent(d.operator ? "-" : d.id) : "");
   link.append(a);
   return [d.alerts.length ? alertsTable(d.alerts, false) : empty("alerts.none"), link];
+}
+
+/* An organisation's details (ADR 0079): its legal identity, address and contact, and whether the item's page shows
+   them. Edited by the organisation's administrators and the server administrators (the operator's too); read only in
+   support access. The countries come from the server (ISO 3166-1 alpha-2), named and sorted in the screen's language. */
+const DETAILS_GROUPS = [
+  ["details.group.identity", [["legalName", "wide"], ["gln", ""], ["registration", ""]]],
+  ["details.group.address", [["street", "wide area"], ["postalCode", ""], ["locality", ""], ["region", ""], ["country", "select"]]],
+  ["details.group.contact", [["email", ""], ["telephone", ""], ["website", ""]]],
+];
+
+function countryName(code) {
+  try { return new Intl.DisplayNames([I18N.locale], { type: "region" }).of(code) || code; } catch { return code; }
+}
+
+function orgDetails(d) {
+  const x = d.details;
+  if (!x) return [];
+  const kept = x.details || {};
+  const out = [el("p", "field-msg", t("details.intro"))];
+  if (!x.editable) out.unshift(Object.assign(el("div", "status is-warn details-readonly", t("details.readOnly")), { id: "org-details-readonly" }));
+  for (const [legend, fields] of DETAILS_GROUPS) {
+    const set = el("fieldset", "details-set");
+    set.append(el("legend", "", t(legend)));
+    const grid = el("div", "details-grid");
+    for (const [field, kind] of fields) {
+      const cell = el("div", kind.includes("wide") ? "wide" : "");
+      const id = "org-details-" + field;
+      const label = el("label", "", t("details.field." + field));
+      label.htmlFor = id;
+      let input;
+      if (kind === "select") {
+        input = el("select");
+        const names = x.countries.map(code => [code, countryName(code)])
+          .sort((a, b) => a[1].localeCompare(b[1], I18N.locale));
+        input.append(new Option(t("details.countryNone"), ""), ...names.map(([code, name]) => new Option(name, code)));
+        input.value = kept.country || "";
+      } else if (kind.includes("area")) {
+        input = el("textarea", "details-area");
+        input.rows = 3;
+        input.value = kept[field] || "";
+      } else {
+        input = el("input");
+        input.value = kept[field] || "";
+        if (field === "gln") input.inputMode = "numeric";
+        if (field === "email") input.type = "email";
+        if (field === "telephone") input.type = "tel";
+        if (field === "website") { input.type = "url"; input.placeholder = "https://"; }
+      }
+      input.id = id;
+      input.disabled = !x.editable;
+      cell.append(label, input);
+      if (field === "gln") {
+        const note = el("p", "details-note");
+        note.id = "org-details-gln-note";
+        if (kept.gln && kept.glnDeclared) {
+          note.append(t("details.glnDeclaredNote"), " ", el("span", "details-chip", t("details.declared")));
+        } else if (kept.gln && !x.glnWithin) {
+          note.classList.add("is-error");
+          note.textContent = t(d.operator ? "details.glnOtherNow" : "details.glnOutsideNow", { prefixes: x.prefixes.join(", ") || "—" });
+        } else {
+          note.textContent = t(d.operator ? "details.glnHintOperator" : "details.glnHint", { prefixes: x.prefixes.join(", ") || "—" });
+        }
+        cell.append(note);
+      }
+      if (field === "registration") cell.append(el("p", "details-note", t("details.registrationHint")));
+      grid.append(cell);
+    }
+    if (legend === "details.group.identity") {
+      const box = el("label", "choice details-declare wide");
+      const check = el("input");
+      Object.assign(check, { type: "checkbox", id: "org-details-glnDeclared", checked: !!kept.glnDeclared, disabled: !x.editable });
+      box.append(check, el("span", "", t(d.operator ? "details.declareOperator" : "details.declare", { prefixes: x.prefixes.join(", ") || "—" })));
+      grid.append(box);
+    }
+    if (legend === "details.group.contact") grid.append(el("p", "details-note wide", t("details.contactHint")));
+    set.append(grid);
+    out.push(set);
+  }
+  const pub = el("fieldset", "details-set");
+  pub.append(el("legend", "", t("details.group.publication")));
+  const label = el("label", "choice");
+  const check = el("input");
+  Object.assign(check, { type: "checkbox", id: "org-details-published", checked: !!kept.published, disabled: !x.editable });
+  label.append(check, el("span", "", t("details.publishLabel")));
+  pub.append(label);
+  out.push(pub);
+  const state = el("p", "field-msg", x.updated ? t("details.updated", { when: formatWhen(x.updated), user: x.updatedBy || "—" }) : "");
+  state.id = "org-details-state";
+  if (x.editable) {
+    const save = el("button", "btn btn-primary", t("details.save"));
+    save.type = "button";
+    save.id = "org-save-details";
+    save.addEventListener("click", saveOrgDetails);
+    out.push(save);
+  }
+  out.push(state, el("p", "field-msg", t("details.journalNote")));
+  return out;
+}
+
+async function saveOrgDetails() {
+  const d = orgState.data;
+  const value = id => $("#org-details-" + id).value;
+  const body = { published: $("#org-details-published").checked, glnDeclared: $("#org-details-glnDeclared").checked };
+  for (const [, fields] of DETAILS_GROUPS) for (const [field] of fields) body[field] = value(field);
+  try {
+    const result = await api("PUT", "organisation/details", { tenant: d.id, details: body });
+    d.details = { ...d.details, ...result.details };
+    renderOrganisation();
+    orgStatus("ok", result.code, result.params);
+  } catch (e) {
+    const params = { ...(e.params || {}) };
+    if (params.field) params.field = t("details.field." + params.field);       // the field's name on the screen
+    orgStatus("error", e.code, params);
+  }
 }
 
 /* The most rows one export of each role may hold (backlog item 9.8): set by the organisation's administrators (and by

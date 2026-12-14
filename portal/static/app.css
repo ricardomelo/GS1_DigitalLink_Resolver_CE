@@ -956,6 +956,17 @@ body:not([data-requests-whole="true"]) .requests-org-col { display: none !import
 .org-tabs [role="tab"][aria-selected="true"] { color: var(--gs1-blue); border-bottom-color: var(--gs1-orange); }
 .org-tabs [role="tab"][hidden] { display: none; }
 .org-manage { margin-top: 1rem; }
+.details-set { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem 1rem; margin: 0 0 1rem; max-width: 58rem; }
+.details-set legend { font-weight: 600; padding: 0 .35rem; }
+.details-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .25rem 1rem; }
+.details-grid .wide { grid-column: 1 / -1; }
+.details-area { width: 100%; font: inherit; }
+.details-note { font-size: .8125rem; color: var(--muted); margin: .15rem 0 .4rem; }
+.details-note.is-error { color: var(--error, #B3261E); }
+.details-chip { display: inline-block; padding: .05rem .5rem; border-radius: 999px; font-size: .72rem; font-weight: 600;
+  background: #FFF4E5; color: #7A4100; }
+.details-declare { background: #FFF4E5; border-radius: 6px; padding: .5rem .75rem; }
+.details-readonly { display: block; margin-bottom: .75rem; }
 .org-export-limit { width: 9rem; }
 .org-target-hosts { display: block; width: 100%; max-width: 32rem; font-family: ui-monospace, monospace; margin: 0.25rem 0 0.5rem; }
 .org-exports-maximum { display: block; }

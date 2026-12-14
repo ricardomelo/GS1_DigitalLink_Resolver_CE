@@ -184,8 +184,10 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     check("an organisation opened from the list: its page", page.is_visible("#organisation-view")
           and page.inner_text("#org-name") == "Beta Drinks" and page.url.endswith("#organisation?id=" + beta["id"]))
-    check("…its tabs, prefixes first", page.locator("#org-tabs [role=tab]").count() == 11
-          and page.get_attribute("#org-tab-prefixes", "aria-selected") == "true")
+    check("…its tabs, its details first (ADR 0079), then its prefixes", page.locator("#org-tabs [role=tab]").count() == 12
+          and page.get_attribute("#org-tab-details", "aria-selected") == "true"
+          and page.locator("#org-tabs [role=tab]").nth(1).get_attribute("id") == "org-tab-prefixes")
+    page.click("#org-tab-prefixes"); page.wait_for_timeout(200)
     org_rows = page.locator("#org-panel .prefix-row")
     page.click("#org-panel .prefix-add"); org_rows.nth(1).locator("input").fill("78912345")
     page.click("#org-save-prefixes"); page.wait_for_timeout(300)
@@ -251,6 +253,7 @@ with sync_playwright() as p:
     check("an organisation's administrator: no organisation filter, no Operation",
           not ana.is_visible("#overview-tenant") and not ana.is_visible("#overview-operation-group"))
     ana.click(".sidebar-item[href='#organisation']"); ana.wait_for_timeout(900)
+    ana.click("#org-tab-prefixes"); ana.wait_for_timeout(200)
     check("…their organisation's page from the menu, in Portuguese", ana.inner_text("#org-name") == "Acme Foods"
           and "Prefixos" in ana.inner_text("#org-tabs") and ana.locator("#org-save-prefixes").count() == 0)
 

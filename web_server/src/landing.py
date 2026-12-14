@@ -13,7 +13,10 @@ who opens ?linkType=linkset in a browser — or who scans a code whose default l
                  the brand's own server).
 
 The branding is the portal's collection "branding" of PORTAL_DB_NAME, read with the resolver's own connection at
-most every CACHE_SECONDS; the longest prefix of the record's company part wins, then the installation's ("*").
+most every CACHE_SECONDS; the longest prefix of the record's company part wins, then the installation's ("*"). With it,
+the organisations' published details (Documentation/adr/0079-organisation-details.md): the field "details" of the
+collection "tenants" with their prefixes, and the setting "organisation.details" for the keys no organisation holds;
+the page ends with them in a block "About the brand owner".
 """
 import hashlib
 import logging
@@ -25,6 +28,7 @@ from urllib.parse import quote, urlencode, urlparse
 from flask import Response, make_response, render_template_string, request
 
 import domains
+import json
 import request_log
 import settings_age
 import web_pages
@@ -37,6 +41,11 @@ DEFAULT_COLOUR, DEFAULT_ACCENT = '#002C6C', '#F26334'
 
 # The page's texts in every language (web_pages.PAGE_TEXTS, Documentation/adr/0014-interface-languages.md)
 TEXT = {tag: texts['landing'] for tag, texts in web_pages.PAGE_TEXTS.items()}
+
+# The names of the countries in every language (ADR 0079 §5; portal/tools/gen_country_names.mjs)
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'country_names.json'), encoding='utf-8') as _fh:
+    COUNTRY_NAMES = json.load(_fh)
+DETAILS_SETTING = 'organisation.details'
 
 # Icons (24 × 24 outlines) per group of link types; any other type gets LINK
 _I = {
@@ -78,6 +87,8 @@ class BrandMap:
     def __init__(self, database=None):
         self.database = database
         self._map: dict[str, dict] = {}
+        self._owners: list[tuple[str, dict | None]] = []    # (prefix, published details or None), longest first
+        self._operator: dict | None = None           # the operator's published details
         self._loaded = 0.0
         self._lock = threading.Lock()
         self.age = settings_age.Age('Branding', "the item's pages are shown without the organisations' brands")
@@ -95,7 +106,14 @@ class BrandMap:
             with self._lock:
                 if now - self._loaded >= CACHE_SECONDS:
                     try:
-                        self._map = {doc['_id']: doc for doc in self.database()['branding'].find({})}
+                        db = self.database()
+                        self._map = {doc['_id']: doc for doc in db['branding'].find({})}
+                        owners = [(str(p), doc['details'] if (doc.get('details') or {}).get('published') else None)
+                                  for doc in db['tenants'].find({}, {'prefixes': 1, 'details': 1})
+                                  for p in (doc.get('prefixes') or []) if p]
+                        self._owners = sorted(owners, key=lambda item: -len(item[0]))
+                        operator = ((db['settings'].find_one({'_id': DETAILS_SETTING}) or {}).get('value') or {})
+                        self._operator = (operator.get('details') or {}) if (operator.get('details') or {}).get('published') else None
                         self.age.read(now)
                     except Exception as exc:          # noqa: BLE001 — the page is shown without a brand
                         logger.warning('Branding not read (%s); the last one is kept.', exc)
@@ -113,6 +131,16 @@ class BrandMap:
 
     def get(self, prefix: str) -> dict | None:
         return self._all().get(prefix)
+
+    def owner_for(self, part: str | None) -> dict | None:
+        """The published details of the organisation that holds a company part (its longest prefix that starts it),
+        else the operator's; None when they are not published, or stale as the brands are (ADR 0079 §4.2)."""
+        self.refresh()
+        if self.database is None or self.age.stale() or not part:
+            return None
+        held = next((item for item in self._owners if part.startswith(item[0])), None)
+        # a key an organisation holds shows its details or none, never the operator's
+        return held[1] if held else self._operator
 
     def forget(self) -> None:
         self._loaded = 0.0
@@ -282,6 +310,50 @@ padding:.9rem 1rem;margin:0 0 1rem;color:#5C0F0A;line-height:1.45}
 """
 
 
+# The organisation's published details (ADR 0079 section 4), at the end of the page
+_OWNER = """<style>
+.item-owner{border-top:1px solid var(--line);margin-top:1.5rem;padding-top:1rem;font-size:.9375rem;line-height:1.5}
+.item-owner h2{font-size:1rem;margin:0 0 .5rem}.item-owner address{font-style:normal;margin:.25rem 0 .5rem}
+.item-owner dl{display:grid;grid-template-columns:auto 1fr;gap:.15rem .75rem;margin:.5rem 0 0}.item-owner dt{color:var(--muted)}
+.item-owner dd{margin:0;overflow-wrap:anywhere}
+</style>
+<section class="item-owner"><h2>{{ title }}</h2>{% if name %}<strong>{{ name }}</strong>{% endif %}
+{% if address %}<address>{% for line in address %}{{ line }}{% if not loop.last %}<br>{% endif %}{% endfor %}</address>{% endif %}
+{% if rows %}<dl>{% for label, text, href in rows %}<dt>{{ label }}</dt><dd>{% if href %}<a href="{{ href }}" rel="noopener">{{ text }}</a>{% else %}{{ text }}{% endif %}</dd>{% endfor %}</dl>{% endif %}
+</section>"""
+
+
+def owner_html(locale: str, details: dict | None) -> str:
+    """The block About the brand owner (ADR 0079 section 4.1): the legal name, the address in lines (the country in the
+    reader's language), the website, e-mail address and telephone as links, the GLN and the registration number; the
+    fields left empty are not shown, and nothing at all without a field."""
+    if not details:
+        return ''
+    country = details.get('country')
+    address = [line for line in str(details.get('street') or '').split('\n') if line.strip()]
+    address += [line for line in (' '.join(x for x in (details.get('postalCode'), details.get('locality')) if x),
+                                  details.get('region'),
+                                  COUNTRY_NAMES.get(locale, COUNTRY_NAMES['en-GB']).get(country, country) if country else None)
+                if line]
+    rows = []
+    website = details.get('website')
+    if website and str(website).lower().startswith('https://'):
+        rows.append((TEXT[locale]['ownerWebsite'], website[8:].rstrip('/'), website))
+    if details.get('email'):
+        rows.append((TEXT[locale]['ownerEmail'], details['email'], 'mailto:' + details['email']))
+    if details.get('telephone'):
+        digits = ''.join(ch for ch in details['telephone'] if ch.isdigit() or ch == '+')
+        rows.append((TEXT[locale]['ownerTelephone'], details['telephone'], 'tel:' + digits))
+    if details.get('gln'):
+        rows.append((TEXT[locale]['ownerGln'], details['gln'], None))
+    if details.get('registration'):
+        rows.append((TEXT[locale]['ownerRegistration'], details['registration'], None))
+    name = details.get('legalName')
+    if not (name or address or rows):
+        return ''
+    return render_template_string(_OWNER, title=TEXT[locale]['owner'], name=name, address=address, rows=rows)
+
+
 def _recall_html(locale: str, recall: dict | None, levels: list[dict], button) -> str:
     """The recall's banner (ADR 0078 section 5.4): whether the product or the batch is recalled, and the button of its
     notice (the recalled level's gs1:recallStatus link, in the reader's language when there is one)."""
@@ -343,6 +415,8 @@ def render_page(identifiers: str, qualifier_path: str | None, linkset: list[dict
         other_label=TEXT[locale]['other'], none_label=TEXT[locale]['none'], verified=verified_url(identifiers, brand),
         verified_label=TEXT[locale]['verified'], verified_note=TEXT[locale]['verifiedNote'], check_icon=_I['check'],
         notice=banner + web_pages.notice_html(locale, walked))
+    part = request_log.company_part(parts[0], parts[1]) if len(parts) > 1 else None
+    body += owner_html(locale, BRANDS.owner_for(part))
     if json_ld is not None:
         data = web_pages.json.dumps(json_ld, ensure_ascii=False).replace('<', '\\u003c')
         body += f'<script type="application/ld+json">{data}</script>'

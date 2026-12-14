@@ -156,6 +156,7 @@ with sync_playwright() as p:
     check("…a recent one: nothing said", not page.is_visible("#gcp-age"))
 
     page.goto(BASE + "#organisation?id=" + acme["id"]); page.wait_for_timeout(900)
+    page.click("#org-tab-prefixes"); page.wait_for_timeout(200)
     check("the organisation's page: the warning under its prefixes", "7898357: shorter"
           in page.inner_text("#org-gcp-warnings"), page.inner_text("#org-panel"))
 
@@ -180,6 +181,7 @@ with sync_playwright() as p:
     pt.on("pageerror", lambda e: errors.append(str(e)))
     sign_in(pt, "ana", "ana-password-long")
     pt.goto(BASE + "#organisation"); pt.wait_for_timeout(900)
+    pt.click("#org-tab-prefixes"); pt.wait_for_timeout(200)
     check("an organisation's administrator in Portuguese: the warning on its page", "7898357: mais curto"
           in pt.inner_text("#org-gcp-warnings") and "17/09/2026" in pt.inner_text("#org-gcp-warnings"),
           pt.inner_text("#org-panel"))

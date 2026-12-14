@@ -46,7 +46,13 @@
    "none": "Nenhum link disponível.",
    "verified": "Conferir este código no Verified by GS1",
    "verifiedNote": "Quem licenciou este código, na base da GS1.",
-   "code": "Código"
+   "code": "Código",
+   "owner": "Sobre o titular da marca",
+   "ownerWebsite": "Site",
+   "ownerEmail": "E-mail",
+   "ownerTelephone": "Telefone",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Registro"
   },
   "linkLabels": {
    "pip": "Página do produto",
@@ -157,7 +163,13 @@
    "none": "No link available.",
    "verified": "Check this code in Verified by GS1",
    "verifiedNote": "Who licensed this code, in GS1's registry.",
-   "code": "Code"
+   "code": "Code",
+   "owner": "About the brand owner",
+   "ownerWebsite": "Website",
+   "ownerEmail": "E-mail",
+   "ownerTelephone": "Telephone",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Registration"
   },
   "linkLabels": {
    "pip": "Product information page",
@@ -268,7 +280,13 @@
    "none": "No hay ningún enlace disponible.",
    "verified": "Comprobar este código en Verified by GS1",
    "verifiedNote": "Quién licenció este código, en el registro de GS1.",
-   "code": "Código"
+   "code": "Código",
+   "owner": "Sobre el titular de la marca",
+   "ownerWebsite": "Sitio web",
+   "ownerEmail": "Correo electrónico",
+   "ownerTelephone": "Teléfono",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Registro"
   },
   "linkLabels": {
    "pip": "Página de información del producto",
@@ -379,7 +397,13 @@
    "none": "Aucun lien disponible.",
    "verified": "Vérifier ce code dans Verified by GS1",
    "verifiedNote": "Qui a obtenu la licence de ce code, dans le registre de GS1.",
-   "code": "Code"
+   "code": "Code",
+   "owner": "À propos du titulaire de la marque",
+   "ownerWebsite": "Site web",
+   "ownerEmail": "E-mail",
+   "ownerTelephone": "Téléphone",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Immatriculation"
   },
   "linkLabels": {
    "pip": "Informations produit",
@@ -490,7 +514,13 @@
    "none": "Kein Link verfügbar.",
    "verified": "Diesen Code in Verified by GS1 prüfen",
    "verifiedNote": "Wer diesen Code im Register von GS1 lizenziert hat.",
-   "code": "Code"
+   "code": "Code",
+   "owner": "Über den Markeninhaber",
+   "ownerWebsite": "Website",
+   "ownerEmail": "E-Mail",
+   "ownerTelephone": "Telefon",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Registernummer"
   },
   "linkLabels": {
    "pip": "Produktinformationsseite",
@@ -601,7 +631,13 @@
    "none": "Nessun link disponibile.",
    "verified": "Verifichi questo codice in Verified by GS1",
    "verifiedNote": "Chi ha ottenuto la licenza di questo codice, nel registro di GS1.",
-   "code": "Codice"
+   "code": "Codice",
+   "owner": "Informazioni sul titolare del marchio",
+   "ownerWebsite": "Sito web",
+   "ownerEmail": "E-mail",
+   "ownerTelephone": "Telefono",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Registrazione"
   },
   "linkLabels": {
    "pip": "Pagina informativa del prodotto",
@@ -712,7 +748,13 @@
    "none": "Kullanılabilir bağlantı yok.",
    "verified": "Bu kodu Verified by GS1'de kontrol edin",
    "verifiedNote": "Bu kodu kimin lisansladığı, GS1'in sicilinde.",
-   "code": "Kod"
+   "code": "Kod",
+   "owner": "Marka sahibi hakkında",
+   "ownerWebsite": "Web sitesi",
+   "ownerEmail": "E-posta",
+   "ownerTelephone": "Telefon",
+   "ownerGln": "GLN",
+   "ownerRegistration": "Sicil numarası"
   },
   "linkLabels": {
    "pip": "Ürün bilgi sayfası",
@@ -823,7 +865,13 @@
    "none": "没有可用的链接。",
    "verified": "在Verified by GS1中核验此代码",
    "verifiedNote": "在GS1登记库中查看此代码的授权方。",
-   "code": "代码"
+   "code": "代码",
+   "owner": "关于品牌所有者",
+   "ownerWebsite": "网站",
+   "ownerEmail": "电子邮件",
+   "ownerTelephone": "电话",
+   "ownerGln": "GLN",
+   "ownerRegistration": "注册号"
   },
   "linkLabels": {
    "pip": "产品信息页面",
@@ -934,7 +982,13 @@
    "none": "利用できるリンクはありません。",
    "verified": "Verified by GS1 でこのコードを確認",
    "verifiedNote": "GS1の登録簿で、このコードのライセンス取得者を確認できます。",
-   "code": "コード"
+   "code": "コード",
+   "owner": "ブランド所有者について",
+   "ownerWebsite": "ウェブサイト",
+   "ownerEmail": "メール",
+   "ownerTelephone": "電話",
+   "ownerGln": "GLN",
+   "ownerRegistration": "登録番号"
   },
   "linkLabels": {
    "pip": "製品情報ページ",
@@ -1045,7 +1099,13 @@
    "none": "제공되는 링크가 없습니다.",
    "verified": "Verified by GS1에서 이 코드 확인",
    "verifiedNote": "GS1 등록부에서 이 코드를 부여받은 기업을 확인합니다.",
-   "code": "코드"
+   "code": "코드",
+   "owner": "브랜드 소유자 정보",
+   "ownerWebsite": "웹사이트",
+   "ownerEmail": "이메일",
+   "ownerTelephone": "전화",
+   "ownerGln": "GLN",
+   "ownerRegistration": "등록 번호"
   },
   "linkLabels": {
    "pip": "제품 정보 페이지",
@@ -1156,7 +1216,13 @@
    "none": "कोई लिंक उपलब्ध नहीं।",
    "verified": "इस कोड को Verified by GS1 में जाँचें",
    "verifiedNote": "GS1 की रजिस्ट्री में, इस कोड का लाइसेंस किसे दिया गया है।",
-   "code": "कोड"
+   "code": "कोड",
+   "owner": "ब्रांड स्वामी के बारे में",
+   "ownerWebsite": "वेबसाइट",
+   "ownerEmail": "ई-मेल",
+   "ownerTelephone": "टेलीफ़ोन",
+   "ownerGln": "GLN",
+   "ownerRegistration": "पंजीकरण संख्या"
   },
   "linkLabels": {
    "pip": "उत्पाद जानकारी पेज",
@@ -1267,7 +1333,13 @@
    "none": "لا يوجد رابط متاح.",
    "verified": "تحقّق من هذا الرمز في Verified by GS1",
    "verifiedNote": "الجهة المرخَّص لها هذا الرمز، في سجل GS1.",
-   "code": "الرمز"
+   "code": "الرمز",
+   "owner": "عن مالك العلامة التجارية",
+   "ownerWebsite": "الموقع الإلكتروني",
+   "ownerEmail": "البريد الإلكتروني",
+   "ownerTelephone": "الهاتف",
+   "ownerGln": "GLN",
+   "ownerRegistration": "رقم التسجيل"
   },
   "linkLabels": {
    "pip": "صفحة معلومات المنتج",

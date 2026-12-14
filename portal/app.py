@@ -35,6 +35,7 @@ from pymongo.errors import OperationFailure, PyMongoError
 
 import gs1
 import approvals
+import details
 import jobs
 import journal
 import label
@@ -3935,11 +3936,60 @@ def organisation_page():
         "approval": {**approvals.view(chosen), "editable": not g.support},
         "reason": {**reasons.setting(chosen), "editable": not g.support},
         "signature": {**signatures.setting(chosen), "editable": not g.support},
+        "details": {**details_view(tenant), "editable": not g.support, "countries": sorted(details.COUNTRIES)},
         "prefixChecks": prefix_checks(tenant["prefixes"] if tenant else []),
         "gcpTable": gcp_summary(),
         "canEditPrefixes": bool(g.server_admin and not g.support and tenant),
         "readOnly": bool(g.support),
     })
+
+
+def details_scope(tenant: dict | None) -> tuple[list[str] | None, list[str]]:
+    """(the scope's prefixes, every organisation's) for details.py: an organisation's own, None for the operator, whose
+    GLN must lie within no organisation's prefixes (ADR 0079 §2)."""
+    taken = [p for t in g.tenants for p in t["prefixes"]]
+    return (tenant["prefixes"] if tenant else None), taken
+
+
+def details_view(tenant: dict | None) -> dict:
+    prefixes, taken = details_scope(tenant)
+    return details.view(tenant["id"] if tenant else None, prefixes, taken)
+
+
+@app.errorhandler(details.DetailsError)
+def on_details_error(err):
+    """A field of an organisation's details refused: 422 with the code (ADR 0079 §2)."""
+    return message(err.code, 422, params=err.params)
+
+
+@app.put("/portal/api/organisation/details")
+@require_login
+@admin_required
+def set_organisation_details():
+    """{"tenant": id or "operator", "details": {legalName, gln, glnDeclared, registration, street, postalCode, locality,
+    region, country, email, telephone, website, published}}: an organisation's details (ADR 0079). An organisation's
+    administrators set their own; a server administrator any, and the operator's, outside support access. Journalled
+    with the names of the fields changed, never their values."""
+    data = request.get_json(silent=True) or {}
+    if g.support:
+        return message("details.readOnly", 403)
+    chosen = str(data.get("tenant") or "").strip()
+    if not g.server_admin:
+        if chosen != g.account_tenant:                 # another organisation's: as if it did not exist
+            return message("tenants.unknown", 404)
+    elif chosen != "operator" and not any(t["id"] == chosen for t in g.tenants):
+        return message("tenants.unknown", 404)
+    tenant = next((t for t in g.tenants if t["id"] == chosen), None)
+    prefixes, taken = details_scope(tenant)
+    kept, changed = details.save(tenant["id"] if tenant else None, data.get("details"), prefixes, g.user, taken)
+    if changed:
+        fields = [f for f in changed if f != "published"]
+        detail = " ".join(([f"fields={','.join(fields)}"] if fields else [])
+                          + ([f"published={'true' if kept['details'].get('published') else 'false'}"]
+                             if "published" in changed else []))
+        audit.info("user=%s action=organisation-details tenant=%s %s", g.user, tenant["id"] if tenant else "-", detail)
+        log_event("organisation-details", tenant=tenant["id"] if tenant else None, detail=detail)
+    return message("details.saved" if changed else "details.unchanged", 200, details={**kept, "editable": True})
 
 
 @app.errorhandler(exportlimits.LimitError)

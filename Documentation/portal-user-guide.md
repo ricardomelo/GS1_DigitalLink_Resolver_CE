@@ -1507,10 +1507,10 @@ scanner apps and the browsers inside apps such as Instagram's) and the site the 
 the phone, the **Approximate location** (city, region — a state or province — and country; the city opens Google Maps
 on that city) and the time
 the resolver took, in milliseconds. Filter by date (**From**, **To**), **Code** (a GTIN, a GS1 Company Prefix or a
-Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Language or market not served* lists the scans answered with
+Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome — or whose record is switched off (*record switched off*); *Language or market not served* lists the scans answered with
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
-**Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show, up to 50,000
+**Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show (its column *recall* says `product` or `batch` for a scan answered with a recall's notice), up to 50,000
 requests, for Excel; its column *dates* says `ended` (or `scheduled`) when the link asked for was outside its validity
 dates and the request was answered by a less specific record or not found. The list holds people's requests with a GS1 code, valid or not: requests from automated clients
 (crawlers, scripts, command-line tools) and requests without a GS1 code (probes such as `/wp-login.php`) are counted —

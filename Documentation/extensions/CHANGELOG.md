@@ -2,6 +2,27 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Records switched off and recalls, in the resolver (session 92)
+- **Added: a record switched off, and a recall that a plain scan opens** (backlog item 12.2, first of three
+  deliveries; [ADR 0078](../adr/0078-records-switched-off-and-recalls.md); code `ccc047b`): the data entry API keeps a
+  record's `switchedOff` (the instant it was switched off) and `recall` (`{"since": …}`). A record switched off keeps
+  answering its safety-critical links — recall status, safety information, leaflet, SmPC, instructions for use — and
+  nothing else: its other links are set aside as links outside their dates are (a batch's scans go to the product's
+  links), and a scan that reaches nothing answers 404 with a page saying that **the product is no longer offered**,
+  listing the links kept; the item's page says it too. A **recall** of a product (the code's own record) or of a batch
+  makes **a plain scan** of everything it covers open the recall's notice (its `gs1:recallStatus` link), answers a
+  request for the recall status with it even where a batch holds its own, is never withheld by the strict mode, and is
+  shown first on the item's page, in a red banner with the notice's button. The request log records `dt` `off` for a
+  request that reached a record switched off, and `rc` (`product`, `batch`) for one answered with a recall's notice
+  (the Requests CSV's new column `recall`). Switching off and recalls are started in the portal in the next two
+  deliveries; until then they are set through the data entry API.
+- **Changed (deliberately, recorded here):** the data entry format gains two optional attributes of a record; a
+  `recall` needs a `gs1:recallStatus` link without an end (its notice), and is kept only on the code's own record or on
+  a batch's; a record with qualifiers may now hold no link of the default link type (it walks up for a plain scan). A
+  record's revision counts the two attributes when it has them. **Operators:** `git pull`, then
+  `docker compose up -d --build`; nothing to add to `.env`. **Translators:** seven texts of the resolver's pages and one
+  of the Requests screen are drafts in the ten languages other than Portuguese and English.
+
 ### Warnings before a link ends (session 91)
 - **Added** (backlog item 12.1, the last of three deliveries; [ADR 0077](../adr/0077-link-validity-dates.md) §7, §8;
   code `52adf69`): the records list's **Status** filter offers *Links ending within 14 days* (each such record marked

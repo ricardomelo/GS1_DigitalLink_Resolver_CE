@@ -2510,3 +2510,23 @@ ones. The work resumed a week after it paused, on the tree left as it was; twent
 at first — a count of every ended link where the overview means the recent ones, and a check repeated more often than
 once a day without saying so — and were caught once the tests looked for them. With it, item 12.1 leaves the backlog.
 
+## Session 92 — records switched off and recalls, in the resolver
+
+Backlog item 12.2 began with its decision record, [ADR 0078](adr/0078-records-switched-off-and-recalls.md)
+(`081deb5`), the owner's standing decision choosing each recommended option: a record switched off without being
+deleted keeps its safety-critical links and nothing else, and a scan that reaches nothing says that the product is no
+longer offered; a recall of a product or of a batch, started in the portal with the address of its notice, makes a plain
+scan open the notice — the hazard the threat model had recorded as H-2 since the first assessment — and counts as a
+safety-critical change, approved, reasoned and told. Three deliveries: the resolver and the data entry API first, then
+switching off in the portal, then recalls.
+
+The first delivery (`ccc047b`) builds on the validity dates of the week before: a record switched off sets its other links
+aside exactly as an ended link is set aside, so the walk-up, the strict mode and the request log needed nothing new but
+a third reason. A recall needed one rule the standard does not have: it covers the levels below its record, so a
+batch's own page saying *not recalled* can no longer hide its product's recall. One decision of detail was taken in the
+code: a recall whose notice has not yet started is not yet a recall. A batch recalled without a record of its own needs
+a record that holds only the notice, so the data entry API now accepts a record with qualifiers and no link of the
+default type, while still refusing one with no link at all — the first run of the tests caught that the relaxation had
+gone one step too far. A new program writes the records through the real data entry application and resolves them with
+the real web server; thirty-five mutations were tried, and one — a recall set by a second write of a record that
+already existed — escaped until a check was added.

@@ -543,6 +543,30 @@ installation's time zone); **Switch on again** brings it back as it was, after a
 in the record's history. Switching off does not change a safety-critical target, so it is never held for approval.
 Records switched off have their own filter in the list (section 11), and the overview counts them (section 17).
 
+### Starting a recall
+
+**Start a recall…** (editors and administrators) is offered on the code's own record — the whole product, every batch
+and serial number — and on a batch's record; a serial number cannot be recalled on its own. On the code's own record
+the dialog lets you choose **The whole product** or **One batch** and type its value: a batch without a record gets
+one, holding only the recall's notice. Give the notice's **address** (the page that tells people what to do; it must be
+allowed by your organisation's list of hosts, as any target), its **title** and its **language**; the address starts
+with the record's current recall status link, if it has one. The dialog says what happens: from then on **every scan**
+of what the recall covers — even with a phone's camera, without a link type — opens the notice, and whoever asks for the
+recall status receives it, also with the strict mode on. The notice becomes the record's recall status target and its
+earlier ones end at that moment (they stay in the record as its history).
+
+Starting and ending a recall are changes of safety-critical targets: where your organisation requires them (section
+14, *Security*) a reason and your signature are asked for, and another editor or administrator must approve it; the
+recall then starts when it is approved. The organisation's administrators receive the message **Recall started**
+(and later **Recall ended**), and each is a version in the record's history.
+
+While a recall lasts, a notice above the form says since when (in the installation's time zone), what it covers and
+the notice's address; a batch's record under its product's recall says so too. The notice cannot be given an end or
+removed, and the record cannot be deleted, until **End the recall…** (after a confirmation) brings scans back to the
+default target. The notice stays the record's recall status target: update its page to say the recall is over, or
+replace it. Records under a recall have their own filter in the list (section 11), the overview counts recalls and the
+scans that opened a notice (section 17), and the Requests screen filters them (*Recall notice*).
+
 ## 8. History of a record
 
 ![History of a record](images/guide/history.png)
@@ -734,7 +758,8 @@ ignored (*acai* finds *Açaí*).
   whose identifier has no record of its own, so other codes of it answer 404) and *Serial registered with
   batch or variant* (made before the GS1 rule was applied); and, for the validity dates of targets (section 5),
   *Links ending within 14 days* (each such record marked **Ends …** beside its number of links), *With ended links* and
-  *With scheduled links*. A badge marks each one in the list, and an
+  *With scheduled links*; *Under recall* (marked **Recall: product since …** or **Recall: batch since …**) and *Switched
+  off*. A badge marks each one in the list, and an
   alert above the list offers **Show only these** while there are records without their key's record.
   Serial numbers registered with their batch or variant have an alert of their own: editors select **Fix** on the
   row, or **Fix them all**, and each is registered again as the serial number alone, with the batch and variant
@@ -1523,7 +1548,7 @@ scanner apps and the browsers inside apps such as Instagram's) and the site the 
 the phone, the **Approximate location** (city, region — a state or province — and country; the city opens Google Maps
 on that city) and the time
 the resolver took, in milliseconds. Filter by date (**From**, **To**), **Code** (a GTIN, a GS1 Company Prefix or a
-Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Record switched off* lists those that reached a record switched off (section 7), marked *record switched off*; *Language or market not served* lists the scans answered with
+Digital Link path such as `/01/…`), **Outcome** (*Not found (404)* gathers every kind of 404; *Link outside its dates* lists the scans whose target of the type asked had ended or not started — marked *outside its dates: ended* beside the outcome; *Record switched off* lists those that reached a record switched off (section 7), marked *record switched off*; *Recall notice* lists the scans a recall's notice answered, marked *recall notice: product* or *batch*; *Language or market not served* lists the scans answered with
 a link in another language or for another market — a leaflet missing in a language your customers use shows here),
 **Device**,
 **Browser** and **Country** (two letters, such as `BR`). **Export CSV** downloads what the filters show (its column *recall* says `product` or `batch` for a scan answered with a recall's notice), up to 50,000

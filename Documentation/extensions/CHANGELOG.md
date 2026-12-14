@@ -2,6 +2,32 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Recalls started from the portal (session 93)
+- **Added: Start a recall… in the editor** (backlog item 12.2, third of three deliveries;
+  [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §6; code `2e5534a`): on the code's own record (the whole
+  product, every batch and serial number) or on a batch's record. From the code's own record a batch can be recalled
+  by its value; a batch without a record gets one with the recall's notice only. The dialog takes the notice's address
+  (checked as any target, the organisation's list of hosts included), title and language, and says what happens: from
+  then on every scan of what the recall covers, even with a phone's camera, opens the notice, and whoever asks for the
+  recall status receives it, in the strict mode too. The notice becomes the record's recall status link and the
+  earlier ones end then, kept as history. A notice above the form says since when the recall is in effect, and **End
+  the recall…** brings scans back to the default link (the notice stays the record's recall status link). A batch's
+  record under its product's recall says so.
+- **Added:** starting and ending a recall are changes of safety-critical links: they ask for a reason and a signature
+  and wait for a second person's approval where the organisation requires them (written when approved, from then), and
+  each is a version in the record's history (*recall-started*, *recall-ended*). The organisation's administrators
+  receive the new messages **Recall started** and **Recall ended** (alerts) instead of *A safety-critical link was
+  changed*. While a recall lasts, a save cannot end or remove its notice, and the record cannot be deleted.
+- **Added:** the records list's **Status** filter *Under recall* and the marks *Recall: product since …* and *Recall:
+  batch since …*; the overview's tiles *Recalls in effect* and *Scans that opened a recall notice*; the **Requests**
+  screen's filter *Recall notice* and the marks *recall notice: product* / *batch*.
+- **Changed:** a record with qualifiers may be saved without a target of the code's default type when the code has a
+  record of its own (a scan without a link type then reaches the code's own record; the editor says so instead of an
+  error). The tenant API's record carries `recall` (UTC, or null), and the new routes `POST` and `DELETE
+  /portal/api/v1/recalls/{key}/{value}` start and end a recall (202 when held for approval); new route `POST
+  /portal/api/record/recall`. **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`.
+  **Translators:** the new texts and the two messages are drafts in the ten languages other than Portuguese and English.
+
 ### Records switched off, in the portal (session 92)
 - **Added: Switch off… in the editor** (backlog item 12.2, second of three deliveries;
   [ADR 0078](../adr/0078-records-switched-off-and-recalls.md) §7; code `8e5fed0`): a record can be switched off without

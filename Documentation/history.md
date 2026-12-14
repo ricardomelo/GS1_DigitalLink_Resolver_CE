@@ -2543,3 +2543,23 @@ targets the editor holds are never rewritten, a record already in that state is 
 is a version in the journal with a detail that says what happened. It is not a change of a safety-critical link, so it
 is never held for approval. Two programs test it — the route, the tenant API, the overview and the Requests screen, and
 the editor in Chromium.
+
+## Session 93 — recalls started from the portal; item 12.2 done
+
+The third delivery of [ADR 0078](adr/0078-records-switched-off-and-recalls.md) (`2e5534a`) followed the mock-ups made in the
+session before. A recall is not a single attribute, as switching off was: its notice becomes a link of the record and
+the earlier recall status links end at that moment, so it is written as a save of the whole record. That brought, at no
+extra cost, every control the portal already had for safety-critical links — the target rules, the reason, the
+signature and the approval by a second person — since a recall's line is simply added to the record's safety-critical
+changes; only the message told is different. One decision was taken in the code: a recall held for approval starts
+when it is approved, written again from the record as it is then, so that its start is the moment people begin to see
+it. Another was found to be needed: deleting a record under a recall is refused, since it would end the recall without
+anyone being told.
+
+A batch recalled before it has a record gets one holding only the notice. The portal had to learn what the data entry
+API learnt in the first delivery — a record with qualifiers without a target of the key's default type — and it allows
+it only when the key has a record of its own for plain scans to reach. Two programs test it, the routes and the tenant
+API through Flask, the editor, the list, the overview and the Requests screen in Chromium; of the mutations tried, two
+escaped at first (a product's recall on a key without its own record, and the operator's requirement of a list of
+hosts for the notice) until checks were added. With it, item 12.2 left the backlog.
+

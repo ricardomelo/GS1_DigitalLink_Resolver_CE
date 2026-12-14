@@ -2,6 +2,18 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### A map of the resolution flow (session 95)
+- **Added: [the resolution flow](../resolution-flow.md)** (backlog item 12.4;
+  [ADR 0081](../adr/0081-resolution-flow-map.md); `9b7d7d7`): one document that follows every kind of request through
+  the resolver, from the proxy to the answer — the routes, a path, a compressed link or an EPC binary string,
+  `linkType`, language, `context` and `Accept`, forwarding, an organisation's domain, the strict mode, the record and
+  its levels, validity dates, records switched off, recalls, the default link, and every answer (307, 300, 200 as a
+  linkset or the item's page, 400, 404, 503) with its outcome in the request log. Nine diagrams (Mermaid, drawn by
+  GitHub) and 66 steps, each with the function that decides it and the checks that prove it.
+- **Changed:** the documents' test also checks the map: every function it cites exists, every check it cites is in the
+  inventory, every route and outcome of the resolver is named, each stage that branches keeps its diagram. Nothing
+  changes for operators.
+
 ### Structured data in the GS1 Web Vocabulary (session 95)
 - **Added: the product described for applications on the item's page** (backlog item 12.3;
   [ADR 0080](../adr/0080-structured-data-web-vocabulary.md); code `0e802f9`): the item's page of a GTIN carries, after

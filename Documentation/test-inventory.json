@@ -1758,9 +1758,9 @@
   "docs": {
    "area": "The documents",
    "checks": [
-    "features.md: every table has a Checks column (295 features)",
+    "features.md: every table has a Checks column (296 features)",
     "…every feature cites at least one check",
-    "…each reference names a program of the inventory (856 references)",
+    "…each reference names a program of the inventory (861 references)",
     "…and words found in one of its checks",
     "every test program is in the inventory (114)",
     "…and the inventory holds no program that no longer exists",
@@ -1771,10 +1771,15 @@
     "dev-tests/README.md: a line for every program",
     "the API reference is what portal/openapi.json gives (gen_api_reference.py --check)",
     "the documentation index names every manual",
-    "…and every decision record (80)",
-    "every relative link of the documents leads to a file (97 documents)"
+    "…and every decision record (81)",
+    "resolution-flow.md: every function it cites exists in its module (68 functions)",
+    "…every step cites a check of the inventory, by its program and words (66 steps)",
+    "…every route of the resolver (8)",
+    "…every outcome of the request log (13)",
+    "…and a diagram in each stage that branches (9)",
+    "every relative link of the documents leads to a file (99 documents)"
    ],
-   "count": 15,
+   "count": 20,
    "ciOnly": false
   },
   "domains": {

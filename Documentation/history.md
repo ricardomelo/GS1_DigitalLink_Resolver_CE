@@ -2609,3 +2609,19 @@ properties, with its generator and the source's SHA-256, lets a new program chec
 write against the vocabulary's domains and ranges; the check was itself made to fail on an unknown property and on a
 literal where a node is due. All 28 mutations of the code were caught.
 
+## Session 95 — a map of the resolution flow; item 12.4 done
+
+[ADR 0081](adr/0081-resolution-flow-map.md) chose one document over pages per stage, Mermaid diagrams written in the
+Markdown over pictures that drift, and tables whose rows cite the function and the checks of each step, in the
+grammar `features.md` already uses. [The resolution flow](resolution-flow.md) was then written from the code itself
+(`9b7d7d7`): nginx's locations, the three pieces of middleware, the eight routes, `_process_response()` and
+`read_document()` step by step. Writing it made the order of the decisions plain — forwarding is decided before the
+organisation's domain is asked, the recall before the strict mode, validity dates before the default link is chosen
+— and every step found checks that already prove it.
+
+The documents' test now keeps the map honest: a renamed function, a check that no longer exists, a new route or a
+new outcome of the request log fails it. Of ten mutations, one escaped: removing a diagram left the count above its
+floor, so the test now asks for a diagram in each of the nine stages that branch. The diagrams were drawn with
+Mermaid in Chromium before the commit; three labels with a slash or a semicolon had to be quoted, which the test
+cannot see — a residual the ADR records.
+

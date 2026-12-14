@@ -272,10 +272,24 @@
           <button type="button" id="switch-off" class="btn btn-secondary needs-editor" hidden data-i18n="switch.offButton"></button>
           <button type="button" id="recall-start" class="btn btn-danger-ghost needs-editor" hidden data-i18n="recall.startButton"></button>
           <button type="button" id="delete" class="btn btn-danger needs-editor" hidden data-i18n="delete.button"></button>
+          <button type="button" id="answer-map-toggle" class="btn btn-ghost" hidden aria-expanded="false"
+                  aria-controls="answer-map" data-i18n="map.button"></button>
           <button type="button" id="history-toggle" class="btn btn-ghost" hidden aria-expanded="false"
                   aria-controls="history-panel" data-i18n="history.button"></button>
         </div>
         <p class="field-msg read-only-note" id="read-only-note" hidden data-i18n="access.readOnly"></p>
+
+        <!-- How the resolver answers the key's saved records, one line per kind of request (ADR 0082) -->
+        <section class="answer-map" id="answer-map" hidden aria-labelledby="answer-map-title">
+          <h3 id="answer-map-title" data-i18n="map.title"></h3>
+          <p class="field-msg" id="answer-map-lead"></p>
+          <div class="map-chips" id="answer-map-chips"></div>
+          <div class="map-draw" id="answer-map-draw"></div>
+          <ol class="map-rows" id="answer-map-rows"></ol>
+          <div class="map-legend" id="answer-map-legend"></div>
+          <div class="map-unreached" id="answer-map-unreached" hidden></div>
+          <p class="field-msg" id="answer-map-note" aria-live="polite"></p>
+        </section>
 
         <!-- Versions of this record (journal), newest first; an editor can bring one back into the form -->
         <section class="history-panel" id="history-panel" hidden aria-labelledby="history-title">

@@ -9,7 +9,9 @@ tests' checks that prove it (`program`: words of a check, as in [features.md](fe
 the [inventory](test-inventory.md)). `dev-tests/docs/test_docs.py` fails when a function cited here no longer exists,
 a check cited is not in the inventory, or a route or an outcome of the resolver is missing from this page.
 
-The portal and the data entry API are out of scope: they appear only where the proxy sends their paths away. The
+The portal draws these rules for one key's records in the editor's *Answer map*
+([ADR 0082](adr/0082-answer-map.md); `portal/answers.py`, compared with the resolver's code by
+`dev-tests/resolver/test_answer_parity.py`). The portal and the data entry API are otherwise out of scope: they appear only where the proxy sends their paths away. The
 standards cited are the GS1-Conformant Resolver standard 1.2.1 (*Resolver*) and the GS1 Digital Link URI Syntax 1.7
 (*URI Syntax*).
 

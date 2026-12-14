@@ -378,6 +378,7 @@ ROUTES = [
           {"key": "01", "value": "{gtin}", "start": False}, other=REC),
     Route("POST", "/portal/api/records/fix-serials", ED, "/portal/api/records/fix-serials",
           {"key": "01", "value": "{gtin}"}, other=REC),
+    Route("GET", "/portal/api/record/answers", S, "/portal/api/record/answers?key=01&value={gtin}", other=REC),
     Route("GET", "/portal/api/history", S, "/portal/api/history?key=01&value={gtin}", other=REC),
     Route("GET", "/portal/api/qrcode", S, "/portal/api/qrcode?key=01&value={gtin}", other=REC),
     Route("GET", "/portal/api/epc", S, "/portal/api/epc?key=01&value={gtin}", other=REC),

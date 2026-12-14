@@ -34,6 +34,7 @@ from flask import Flask, Response, g, jsonify, redirect, request, send_from_dire
 from pymongo.errors import OperationFailure, PyMongoError
 
 import gs1
+import answers
 import approvals
 import details
 import jobs
@@ -2001,6 +2002,18 @@ def get_record():
             **{f: l[f] for f in linkdates.FIELDS if l.get(f)},
         } for l in shown]
     return with_etag(jsonify(result), 200, result["revision"])
+
+
+@app.get("/portal/api/record/answers")
+@require_login
+def get_record_answers():
+    """The map of a record's answers (ADR 0082): what the resolver answers to each kind of request on the key's records
+    as saved, and the links no request of the map reaches (answers.build()); for anyone who may open the record."""
+    anchor = request_key(request.args)
+    check_access(anchor)
+    pairs, _informative = request_record(request.args, anchor)
+    entries, default = read_entries(anchor)
+    return jsonify(answers.build(anchor, entries, default, pairs, strict_for(anchor)))
 
 
 def pending_view(anchor: str, pairs: list) -> dict | None:

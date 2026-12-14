@@ -1462,6 +1462,9 @@ async function openRecord() {
     $("#delete").hidden = !record.exists;
     $("#history-toggle").hidden = false;
     $("#history-panel").hidden = true;
+    $("#answer-map-toggle").hidden = !record.exists;
+    $("#answer-map").hidden = true;
+    $("#answer-map-toggle").setAttribute("aria-expanded", "false");
     $("#history-toggle").setAttribute("aria-expanded", "false");
     lockForReader();
     setPublished(record.exists);
@@ -2760,6 +2763,198 @@ function lockForReader() {
 /* ------------------------------------------------------------------ history of a record */
 function formatWhen(iso) {
   return iso ? new Intl.DateTimeFormat(I18N.locale, { dateStyle: "short", timeStyle: "short" }).format(new Date(iso)) : "—";
+}
+
+/* ------------------------------------------------------------------ the answer map (ADR 0082)
+   How the resolver answers the key's records as saved: one line per kind of request, the levels as stations, the
+   answer at the end (GET record/answers, worked out by the portal with the resolver's rules); on narrow screens each
+   line is a list of stations. */
+const MAP_COLOURS = ["#1F6FB2", "#13877A", "#6B4FBB", "#D9822B", "#2E8B57", "#8A5A00", "#3E6E8E", "#9C3D6B"];
+const MAP_TONES = {
+  redirect: ["#E8F1FB", "#0B3A66"], choice: ["#EFE9FB", "#3E2A78"], linkset: ["#E9F6EE", "#155B32"],
+  recall: ["#FDECEC", "#8C1D18"], noLink: ["#FDECEC", "#8C1D18"], withheld: ["#FDECEC", "#8C1D18"],
+  unknown: ["#FDECEC", "#8C1D18"],
+};
+const MAP_ENDS = new Set(["noLink", "withheld", "unknown"]);
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+async function toggleAnswerMap() {
+  const panel = $("#answer-map");
+  const open = panel.hidden;
+  panel.hidden = !open;
+  $("#answer-map-toggle").setAttribute("aria-expanded", String(open));
+  if (open) await loadAnswerMap();
+}
+
+async function loadAnswerMap() {
+  const g = readKey(), q = readQualifiers();
+  const note = $("#answer-map-note");
+  I18N.set(note, "map.loading");
+  try {
+    const map = await api("GET", "record/answers?" + query(g, q));
+    drawAnswerMap(map, g);
+  } catch (e) {
+    for (const id of ["#answer-map-draw", "#answer-map-rows", "#answer-map-chips", "#answer-map-legend"]) $(id).replaceChildren();
+    $("#answer-map-unreached").hidden = true;
+    I18N.set(note, e.code, e.params);
+  }
+}
+
+function mapRecord(pairs) {
+  return pairs && pairs.length ? qualText(pairs) : t("map.tier.key");
+}
+
+function mapLine(request) {
+  const type = request.linkType ? I18N.linkType(request.linkType)[0] : "";
+  const term = request.linkType ? request.linkType.replace(/^gs1:/, "") : "";
+  const record = mapRecord(request.qualifiers);
+  switch (request.kind) {
+    case "key": return [t("map.line.key"), t("map.sub.plain")];
+    case "language": return [t("map.line.language", { language: I18N.languageName(request.language) || request.language }),
+      "Accept-Language: " + request.language];
+    case "record": return [t("map.line.record", { record }), t("map.sub.plain")];
+    case "otherBatch": return [t("map.line.otherBatch"), record];
+    case "serial": return [t("map.line.serial"), record];
+    case "type": return [t("map.line.type", { type, record }), "linkType=" + term];
+    case "typeOtherBatch": return [t("map.line.typeOtherBatch", { type }), "linkType=" + term];
+    default: return [t("map.line.linkset"), "linkType=linkset"];
+  }
+}
+
+function mapAnswer(answer) {
+  const link = answer.link;
+  const host = link?.href ? (() => { try { return new URL(link.href).host; } catch { return link.href; } })() : "";
+  const match = answer.match === "walk-up" ? t("map.detail.walkUp") : answer.match === "exact" ? t("map.detail.exact") : "";
+  const parts = [];
+  let title;
+  switch (answer.kind) {
+    case "redirect":
+    case "recall":
+      title = "307 → " + (link.title || I18N.linkType(link.linkType || "")[0]);
+      parts.push(answer.kind === "recall" ? t("map.detail.recall") : host);
+      if (link.hreflang?.length) parts.push(link.hreflang.join(", "));
+      break;
+    case "choice": title = t("map.kind.choice", { count: answer.count }); break;
+    case "linkset": title = t("map.kind.linkset"); break;
+    default:
+      title = t("map.kind." + answer.kind);
+      parts.push(answer.kind === "withheld" ? t("map.detail.withheld")
+        : answer.dates ? t("map.reason." + answer.dates) : t("map.detail.none"));
+  }
+  if (match && answer.kind !== "withheld" && !MAP_ENDS.has(answer.kind)) parts.push(match);
+  if (answer.fallback?.length) parts.push(t("map.detail.fallback"));
+  return [title, parts.filter(Boolean).join(" · ")];
+}
+
+function svgNode(tag, attrs, text) {
+  const node = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs || {})) node.setAttribute(k, v);
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function drawAnswerMap(map, g) {
+  const tiers = map.tiers.map(x => x.tier);
+  const lead = $("#answer-map-lead");
+  I18N.set(lead, "map.lead", { code: `(${g.ai}) ${g.value}` });
+  // chips: the strict mode, recalls in effect, the number of records
+  const chips = [el("span", map.strict ? "is-on" : "", t(map.strict ? "map.strict.on" : "map.strict.off"))];
+  for (const r of map.recalls) chips.push(el("span", "is-recall", t("map.recall", { record: mapRecord(r.level), date: formatDay(r.since) })));
+  chips.push(el("span", "", t("map.records", { count: map.records })));
+  $("#answer-map-chips").replaceChildren(...chips);
+
+  // the drawing
+  const W = 1000, left = 230, right = 290, top = 62, gap = 52;
+  const span = (W - left - right - 30) / Math.max(tiers.length - 1, 1);
+  const x = tier => left + tiers.indexOf(tier) * span;
+  const H = top + gap * map.lines.length;
+  const svg = svgNode("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": t("map.aria") });
+  for (const column of map.tiers) {
+    const cx = x(column.tier);
+    svg.append(svgNode("line", { x1: cx, y1: top - 22, x2: cx, y2: H - 6, stroke: "#E3E8EE", "stroke-width": 2, "stroke-dasharray": "4 5" }));
+    svg.append(svgNode("text", { x: cx, y: 18, "text-anchor": "middle", "font-size": 13, "font-weight": 700, fill: "#1F2D3D" },
+      t("map.tier." + column.tier)));
+    const note = column.open ? t("map.note.open", { record: qualText(column.open) })
+      : column.records ? t("map.note.records", { count: column.records }) : t("map.note.none");
+    svg.append(svgNode("text", { x: cx, y: 35, "text-anchor": "middle", "font-size": 11.5, fill: "#5B6B7C" }, note));
+  }
+  svg.append(svgNode("text", { x: W - right + 14, y: 18, "font-size": 13, "font-weight": 700, fill: "#1F2D3D" }, t("map.answer")));
+  const rows = [];
+  map.lines.forEach((line, i) => {
+    const y = top + i * gap, colour = line.answer.kind === "recall" ? "#B3261E" : MAP_COLOURS[i % MAP_COLOURS.length];
+    const [label, sub] = mapLine(line.request);
+    const [title, detail] = mapAnswer(line.answer);
+    const stations = line.stations;
+    const first = x(stations[0].tier), last = x(stations[stations.length - 1].tier), end = W - right + 4;
+    const ends = MAP_ENDS.has(line.answer.kind);
+    const g2 = svgNode("g", { "data-kind": line.request.kind, "data-answer": line.answer.kind });
+    g2.append(svgNode("text", { x: 8, y: y - 3, "font-size": 13, "font-weight": 600, fill: "#1F2D3D" }, label));
+    g2.append(svgNode("text", { x: 8, y: y + 13, "font-size": 11.5, fill: "#5B6B7C" }, sub));
+    g2.append(svgNode("line", { x1: first, y1: y, x2: last, y2: y, stroke: colour, "stroke-width": 7, "stroke-linecap": "round" }));
+    if (!ends) g2.append(svgNode("line", { x1: last, y1: y, x2: end, y2: y, stroke: colour, "stroke-width": 7, "stroke-linecap": "round", opacity: ".35" }));
+    for (const s of stations) {
+      const sx = x(s.tier);
+      if (s.state === "pass") g2.append(svgNode("circle", { cx: sx, cy: y, r: 8, fill: "#fff", stroke: "#33475B", "stroke-width": 3 }));
+      else g2.append(svgNode("circle", { cx: sx, cy: y, r: 11, fill: "#33475B", stroke: "#fff", "stroke-width": 3, "data-state": s.state }));
+      if (s.reason) g2.append(svgNode("text", { x: sx, y: y - 15, "text-anchor": "middle", "font-size": 10.5, fill: "#5B6B7C" },
+        t("map.reason." + s.reason)));
+    }
+    if (ends) {
+      const mark = svgNode("g", { transform: `translate(${last + 24} ${y})` });
+      mark.append(svgNode("circle", { r: 10, fill: "#B3261E" }), svgNode("path", { d: "M-4.5 -4.5 4.5 4.5M4.5 -4.5-4.5 4.5", stroke: "#fff", "stroke-width": 2.4, "stroke-linecap": "round" }));
+      g2.append(mark);
+    }
+    const [bg, ink] = MAP_TONES[line.answer.kind] || MAP_TONES.noLink;
+    const bx = W - right + 14;
+    g2.append(svgNode("rect", { x: bx, y: y - 17, width: right - 18, height: 34, rx: 8, fill: bg }));
+    g2.append(svgNode("text", { x: bx + 10, y: y - 2, "font-size": 12.5, "font-weight": 700, fill: ink }, title));
+    g2.append(svgNode("text", { x: bx + 10, y: y + 12, "font-size": 11, fill: ink }, detail));
+    svg.append(g2);
+    // the same line as a list, for narrow screens
+    const li = el("li");
+    const head = el("span", "map-line");
+    const swatch = el("i", "map-swatch"); swatch.setAttribute("aria-hidden", "true");
+    swatch.dataset.colour = colour;
+    head.append(swatch, el("span", "", label));
+    const list = el("ol");
+    for (const s of stations) {
+      list.append(el("li", s.state === "pass" ? "is-pass" : "is-answer",
+        t("map.tier." + s.tier) + (s.reason ? ": " + t("map.reason." + s.reason) : "")));
+    }
+    list.append(el("li", ends ? "is-end" : "is-answer", title));
+    li.append(head, list);
+    rows.push(li);
+  });
+  $("#answer-map-draw").replaceChildren(svg);
+  $("#answer-map-rows").replaceChildren(...rows);
+  // a swatch's colour as an SVG attribute would need a style: drawn as a tiny SVG instead (no style attributes, ADR 0038)
+  for (const swatch of $("#answer-map-rows").querySelectorAll(".map-swatch")) {
+    const small = svgNode("svg", { viewBox: "0 0 14 6", width: 14, height: 6, "aria-hidden": "true" });
+    small.append(svgNode("rect", { width: 14, height: 6, rx: 3, fill: swatch.dataset.colour }));
+    swatch.replaceWith(small);
+  }
+  const legend = [["", "map.legend.pass"], ["is-answer", "map.legend.answer"], ["is-end", "map.legend.end"]].map(([cls, key]) => {
+    const item = el("span"); const dot = el("i", cls); dot.setAttribute("aria-hidden", "true");
+    item.append(dot, document.createTextNode(t(key)));
+    return item;
+  });
+  legend.push(el("span", "", t("map.legend.walkUp")));
+  $("#answer-map-legend").replaceChildren(...legend);
+  // the links no line reaches
+  const box = $("#answer-map-unreached");
+  box.hidden = !map.unreached.length;
+  if (map.unreached.length) {
+    const list = el("ul");
+    for (const u of map.unreached) {
+      const why = t("map.unreached." + u.reason, { date: formatDay(u.since) });
+      const lang = u.link.hreflang?.length ? ", " + u.link.hreflang.join(", ") : "";
+      list.append(el("li", "", t("map.unreached.item", {
+        title: u.link.title || I18N.linkType(u.link.linkType)[0], type: u.link.linkType + lang,
+        record: mapRecord(u.level), why })));
+    }
+    box.replaceChildren(el("strong", "", t("map.unreached.title")), list);
+  }
+  I18N.set($("#answer-map-note"), "map.note", { date: formatWhen(map.now) });
 }
 
 async function toggleHistory() {
@@ -6816,6 +7011,8 @@ async function save(event) {
     setPublished(true);
     showStatus("ok", result.code);
     renderWarnings(result.warnings || [], true);
+    $("#answer-map-toggle").hidden = false;
+    if (!$("#answer-map").hidden) loadAnswerMap();      // the map is of the records as saved
     checkLinks();                       // warns about targets that do not answer; never blocks the save
   } catch (e) {
     showStatus("error", e.code, pendingParams(e));
@@ -7625,6 +7822,7 @@ async function init() {
 
   $("#records-search").addEventListener("input", renderRecords);
   $("#history-toggle").addEventListener("click", toggleHistory);
+  $("#answer-map-toggle").addEventListener("click", toggleAnswerMap);
   $("#users-create").addEventListener("submit", createUser);
   $("#apikeys-create").addEventListener("submit", createApiKey);
   $("#apikey-copy").addEventListener("click", () => navigator.clipboard?.writeText($("#apikey-value").textContent));

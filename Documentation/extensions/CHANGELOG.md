@@ -2,6 +2,31 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Import of an organisation's data (session 97)
+- **Added: Import an organisation…** (backlog item 11.1, delivery 2 of 3;
+  [ADR 0085](../adr/0085-data-export-and-import.md) §5 and §13; code `0a19a70`): on the *Organisations* screen, server
+  administrators import an archive exported from an organisation — of this installation or of another one — into a new
+  organisation or into an existing one whose prefixes hold the archive's. Step 1 checks the file before anything is
+  read from it (its size, how many files it holds and where, how much each one expands, the manifest and the SHA-256
+  of every file, every line against the format's schema) and says what it holds and where it may go; step 2, the
+  preview, says for each part — records, users, domains, brands, forwarding rules, daily counts of requests — what
+  would be new, what is already identical, what differs and what would be refused and why, and what comes after; step
+  3 imports it. Nothing is written before step 3 and nothing here is overwritten, unless the administrator chooses to
+  replace the records that differ (a record changed after the preview is not). Every record goes through the editor's
+  checks; users arrive without a password (invited by e-mail, or to be reset), domains as claims to prove again, single
+  sign-on switched off until its secret is entered, API keys are not made; a new organisation gets its details and
+  settings as they were. The archive's audit trail is kept apart, read only and verifiable from its own seals: the
+  *Audit trail* offers it as an *Origin*, and its verification lists the imported chains beside the live ones. The
+  import itself is in the organisation's audit trail, with the archive's SHA-256, its origin, what was added,
+  refused and replaced, and the reason given.
+- **New setting `PORTAL_IMPORT_MAX_MB`**: the largest archive an import takes, **50** MB when empty or absent (1 to
+  1,000). The file is sent in parts of 512 kB, so no proxy's limit changes.
+- **Operators:** a backup first (`sudo scripts/resolver-backup.sh`: the journal's database gains the collection
+  `journal_imported`, and `portal-db-init` widens the portal's journal role to it), then `git pull` and
+  `docker compose up -d --build`; nothing to add to `.env` unless another maximum is wanted
+  (`grep -q '^PORTAL_IMPORT_MAX_MB=' .env || printf 'PORTAL_IMPORT_MAX_MB=100\n' >> .env`). The user guide's and the
+  operator's guide's pages on the import come with delivery 3.
+
 ### Export of an organisation's and an account's data (session 96)
 - **Added: an organisation's archive** (backlog item 11.1, delivery 1 of 3;
   [ADR 0085](../adr/0085-data-export-and-import.md); code `15559f9`): the organisation's page has a new tab, **Export

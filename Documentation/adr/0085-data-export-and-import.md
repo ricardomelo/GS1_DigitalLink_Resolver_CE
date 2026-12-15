@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Decided** (15 December 2026); three deliveries (§10): 1 **delivered** (session 96, code `15559f9`), 2 and 3 to come |
+| Status | **Decided** (15 December 2026); three deliveries (§10): 1 **delivered** (session 96, code `15559f9`), 2 **delivered** (session 97, code `0a19a70`), 3 to come |
 | Backlog item | 11.1, *Export and import of an account's and an organisation's data* |
 | Decided by | the owner's item of 27 November 2026 and standing decision of 7 December 2026 (the recommended option on every question); mock-ups 62 to 65 (Drive folder *Mock-ups 11.1 data export and import (session 95)*, with the script that drew them on the real portal) taken as approved: (1) two archives — **an organisation's** (everything it owns, for a move to another installation or a restore into this one) and **an account's** (a person's own data, a copy for them, not imported); (2) one documented format: a ZIP of JSON Lines files with a manifest naming its format, version, contents and their SHA-256, described in `Documentation/export-format.md` with a JSON Schema per file; (3) **no secret ever leaves**: password hashes, second factors, API keys' hashes, sessions, single-use tokens, the single sign-on client secret, domain proof tokens; (4) an organisation's archive is made by its administrators or a server administrator (support access, recorded and told to its administrators), an account's by the person alone; (5) **import by server administrators only**, always through a preview, into a new organisation or into an existing one; it **adds, and never overwrites** unless the administrator chooses to replace records that differ; every value passes the checks it would pass when typed; (6) users arrive without a password (an invitation or a link to set one), API keys and the single sign-on secret are made again, domains are proved again; (7) the journal travels with the organisation as a **read-only archive chain**, verifiable but never merged into the live one. Not taken: §9 |
 | Related | [ADR 0002](0002-tenants.md) (organisations), [ADR 0012](0012-single-sign-on.md) §8 (limits on exports), [ADR 0026](0026-journal-integrity.md) (the journal's chains and seals), [ADR 0035](0035-domain-claims-and-lapsed-proofs.md) (domain proofs), [ADR 0044](0044-encrypted-backups-and-sealed-secrets.md) (sealed secrets), [ADR 0058](0058-record-revision.md) (revisions), [ADR 0079](0079-organisation-details.md) (an organisation's details) |
@@ -136,7 +136,7 @@ As decided, with these details settled in the code:
   version, a missing file and a wrong SHA-256 are refused; the journal's hashes and links checked from the archive alone.
 
 
-## 13. Delivery 2
+## 13. Delivery 2 (session 97, code `0a19a70`)
 
 As decided, with these details settled in the code (the owner's standing decision: the recommended option each time):
 

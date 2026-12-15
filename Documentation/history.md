@@ -2775,3 +2775,17 @@ import (delivery 2) will do. A server administrator may export any organisation,
 trail and told to its administrators. 43 mutations of the code and the screen were all caught, two after a check was
 added (an archive past its day while MongoDB has not yet removed it; a person's own record change).
 
+## Session 97 — import of an organisation's data; item 11.1, delivery 2
+
+The second delivery of [ADR 0085](adr/0085-data-export-and-import.md) (`0a19a70`): *Organisations → Import an
+organisation…*, drawn as mock-ups 64 and 65. The archive travels in parts of 512 kB, so that no proxy of any
+installation needs a new limit, and is checked before anything is read from it; the preview and the import run in the
+worker. The preview and the import walk the same rules, so the preview's numbers are what the import does; a record is
+replaced only when asked and only if nobody changed it since the preview. The schemas of the format are checked by a
+small checker in the portal, compared in the test with the `jsonschema` library on more than 500 sound and broken lines,
+rather than a new dependency in the image. The archive's audit trail does not join the live chains: it is kept apart, in
+a collection of the journal's database the portal may only read and insert, and each import is an *Origin* of the
+*Audit trail*. The test imports an organisation into itself (everything identical), into an installation emptied after
+the export (everything as it was, the records' authors kept) and with crafted archives (a ZIP bomb, a path outside the
+archive, a changed file, a line with a password hash, a later version).
+

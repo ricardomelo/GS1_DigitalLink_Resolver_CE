@@ -2,6 +2,16 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.8.0 — 15 December 2026
+
+Two installations from one repository (backlog item 8.3, session 95, [ADR 0084](../adr/0084-installation-profiles.md)):
+the whole Suite, as before, or the resolver alone — the resolver, the data entry API, the proxy and the database, as the
+official project offers them, with this Suite's corrections and hardening and no portal. A minor release: nothing to
+migrate and nothing to add to `.env`; an installation that does not choose the resolver alone runs as before. The
+development tests of the request log no longer depend on the hour they run at. **Operators:** a backup first
+(`sudo scripts/resolver-backup.sh`), then `git pull` and `docker compose up -d --build`; the installer's first
+question is now the installation (`full` by default), so answers given by script start one line later.
+
 ### Two installations: the whole Suite or the resolver alone (session 95)
 - **Added: the resolver alone** (backlog item 8.3; [ADR 0084](../adr/0084-installation-profiles.md); code `b816713`):
   an installation is the whole Suite (`full`, as before) or the resolver alone (`core`): the resolver, the data entry

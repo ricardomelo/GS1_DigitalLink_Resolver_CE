@@ -2721,3 +2721,10 @@ owner chose to keep the one pull request, #134, and to describe its improvements
 drafted in ten blocks, from the resolver's corrections to the optional portal, each naming its files and decision
 records, with the resolver alone as the part that maps onto the official repository.
 
+## Session 95 — release 3.8.0
+
+The owner asked for the release, so that the pull request #134 would carry the resolver alone its new description
+presents as the part of the Suite that maps onto the official repository. The changelog's unreleased section became
+**3.8.0** (15 December): the two installations of item 8.3. A minor release: nothing to migrate, nothing to add to
+`.env`; only scripted answers to the installer move one line, behind its new first question.
+

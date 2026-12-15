@@ -2754,3 +2754,9 @@ in the Suite and carried to the official project in the pull request #134, so no
 
 The owner took the independent penetration test out of item 10.5, which keeps the dynamic tests on staging that the
 owner runs with the steps given; ADR 0020's phase 4 records the change.
+
+## Session 96 — item 7.2 leaves the backlog
+
+The owner took item 7.2, production readiness on the servers, out of the backlog. The items that waited for it (10.5,
+the dynamic tests on staging; 7.4, the load tests; 7.5, service levels and runbooks) no longer depend on it; the
+production checklist stays in the operator's guide for whoever installs the Suite.

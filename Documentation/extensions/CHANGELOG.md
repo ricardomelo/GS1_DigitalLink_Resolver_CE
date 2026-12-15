@@ -2,6 +2,12 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### The GS1 Barcode Syntax releases in the README (session 97)
+- **Added: badges of the GS1 Barcode Syntax Engine 1.4.1, Dictionary 2026-01-27 and Tests 2026-01-27** at the top of
+  the README, the releases the Suite validates with (the engine's latest; its Dictionary and its linter routines, the
+  GS1 Barcode Syntax Tests, are of the release it carries), and the same in *Why it stands out*. `test_docs.py` fails
+  when they no longer match the release pinned in `docker-compose.yml` and `portal/gs1_dictionary.json`.
+
 ### Import of an organisation's data (session 97)
 - **Added: Import an organisation…** (backlog item 11.1, delivery 2 of 3;
   [ADR 0085](../adr/0085-data-export-and-import.md) §5 and §13; code `0a19a70`): on the *Organisations* screen, server

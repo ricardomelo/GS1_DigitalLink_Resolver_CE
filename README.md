@@ -4,6 +4,9 @@
 ![GS1-Conformant Resolver 1.2.1](https://img.shields.io/badge/GS1--Conformant%20Resolver-1.2.1-002c6c)
 ![GS1 Digital Link URI Syntax 1.7.0](https://img.shields.io/badge/GS1%20Digital%20Link%20URI%20Syntax-1.7.0-002c6c)
 ![GS1 Digital Link Test Suite 1.2.1: 31 of 31](https://img.shields.io/badge/GS1%20Digital%20Link%20Test%20Suite%201.2.1-31%20of%2031-2e7d32)
+[![GS1 Barcode Syntax Engine 1.4.1](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Engine-1.4.1-002c6c)](https://github.com/gs1/gs1-syntax-engine)
+[![GS1 Barcode Syntax Dictionary 2026-01-27](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Dictionary-2026--01--27-002c6c)](https://ref.gs1.org/tools/gs1-barcode-syntax-resource/)
+[![GS1 Barcode Syntax Tests 2026-01-27](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Tests-2026--01--27-002c6c)](https://ref.gs1.org/tools/gs1-barcode-syntax-resource/syntax-tests/)
 ![Languages: 12](https://img.shields.io/badge/languages-12-f26334)
 ![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
 
@@ -54,7 +57,10 @@ operation tools a production service needs. Free and open source, installed with
   its current version (**3.0.0** with the updates of March 2026, commit
   [`bf885fd`](https://github.com/gs1/GS1_DigitalLink_Resolver_CE/commit/bf885fdf4888f0395229478bf6b50342c1f761a8)).
 - **Every GS1 key, every qualifier, every data attribute** of GS1 Digital Link URI Syntax 1.7.0, validated by the GS1
-  Barcode Syntax Engine itself.
+  Barcode Syntax Engine itself: release **1.4.1**, the latest (a weekly check of the repository's CI opens an issue
+  when GS1 publishes another), with the **GS1 Barcode Syntax Dictionary** and the **GS1 Barcode Syntax Tests** (its
+  linter routines) of release **2026-01-27**, the ones that engine release carries; the same release in every
+  service ([ADR 0003](Documentation/adr/0003-gs1-rules-from-the-dictionary.md)).
 - **Nothing to code.** Records, labels, imports, domains, brands and users are managed in a web portal; systems that
   prefer an API have one, with keys of their own.
 - **Part of the GS1 network, not an island.** **Forwarding by prefix** sends every code of a GS1 Company Prefix, a

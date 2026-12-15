@@ -2097,9 +2097,9 @@
   "docs": {
    "area": "The documents",
    "checks": [
-    "features.md: every table has a Checks column (302 features)",
+    "features.md: every table has a Checks column (303 features)",
     "…every feature cites at least one check",
-    "…each reference names a program of the inventory (897 references)",
+    "…each reference names a program of the inventory (904 references)",
     "…and words found in one of its checks",
     "every test program is in the inventory (123)",
     "…and the inventory holds no program that no longer exists",
@@ -2116,9 +2116,11 @@
     "…every route of the resolver (8)",
     "…every outcome of the request log (13)",
     "…and a diagram in each stage that branches (9)",
+    "README: the badges of the GS1 Barcode Syntax Engine 1.4.1 and its Dictionary and Tests 2026-01-27, as pinned",
+    "README: …and its sentence names the same releases",
     "every relative link of the documents leads to a file (104 documents)"
    ],
-   "count": 20,
+   "count": 22,
    "ciOnly": false
   },
   "domains": {

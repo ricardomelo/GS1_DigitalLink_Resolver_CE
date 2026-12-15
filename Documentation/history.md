@@ -2789,3 +2789,11 @@ a collection of the journal's database the portal may only read and insert, and 
 the export (everything as it was, the records' authors kept) and with crafted archives (a ZIP bomb, a path outside the
 archive, a changed file, a line with a password hash, a later version).
 
+## Session 97 — the GS1 Barcode Syntax releases in the README
+
+The owner asked for the README's badges to say which GS1 Barcode Syntax Engine, Dictionary and Tests the Suite uses and
+conforms to. The engine is 1.4.1, the latest (the weekly check of the CI found no newer one that morning); the Dictionary
+and the Tests (the linter routines published with it, in the same GS1 repository) are those of release 2026-01-27, which
+that engine carries and compiles into every service. The documents' test keeps the badges and the sentence in step with
+the release pinned in `docker-compose.yml`, so the next update of the engine cannot leave them behind.
+

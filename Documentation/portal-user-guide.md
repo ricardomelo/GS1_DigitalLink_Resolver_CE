@@ -540,6 +540,13 @@ waits for another editor or administrator to approve it, as a save does (section
 
 ### Switching a record off
 
+> [!CAUTION]
+> **Not validated for healthcare.** Switching a record off and recalls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
+
 A product that leaves the market need not be deleted. **Switch off…** (shown for an existing record that is on,
 editors and administrators) asks first and shows what will still answer: the record's **safety-critical targets**
 (recall status, safety information, leaflet, SmPC, instructions for use) go on answering, so that people who still hold
@@ -555,6 +562,13 @@ in the record's history. Switching off does not change a safety-critical target,
 Records switched off have their own filter in the list (section 11), and the overview counts them (section 17).
 
 ### Starting a recall
+
+> [!CAUTION]
+> **Not validated for healthcare.** Recalls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 **Start a recall…** (editors and administrators) is offered on the code's own record — the whole product, every batch
 and serial number — and on a batch's record; a serial number cannot be recalled on its own. On the code's own record
@@ -1211,6 +1225,13 @@ a maximum lowered later says that the maximum applies. **Save limits** records t
 exports are there too (*Export refused*). On the operator's page the same tab limits the operator's users, without a
 maximum above them; server administrators have no limit. In support access the tab is read only.
 
+> [!CAUTION]
+> **Not validated for healthcare.** The strict mode, the checks of safety-critical links and the alert on recall walk-ups help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
+
 **Resolution** holds the **strict mode for safety-critical link types**, also changed on the tab itself
 ([ADR 0022](adr/0022-answering-level.md)). Five link types are safety-critical: *Recall status*, *Safety information*,
 the patient leaflet (`gs1:epil`), the summary of product characteristics (`gs1:smpc`) and the electronic instructions
@@ -1229,6 +1250,13 @@ strict mode*. On the operator's page the same tab sets it for the codes no organ
 only in support access. Under the table the tab counts the **batch or serial records that lack a safety-critical
 link** a broader record of their identifier holds, and lists the first ten with the types each lacks: those are the
 requests the strict mode would withhold, and the records to open in the editor before switching it on.
+
+> [!CAUTION]
+> **Not validated for healthcare.** These controls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 **Security** holds **Require two-step verification of editors and administrators**, changed on the tab itself
 ([ADR 0072](adr/0072-second-factor.md)): once it is on and saved, each editor and administrator of the organisation who
@@ -1334,6 +1362,13 @@ to its administrators by e-mail. The file's format is described for other softwa
 [the export format](export-format.md); importing it is the next part of this work.
 
 ### Approvals (editors and administrators)
+
+> [!CAUTION]
+> **Not validated for healthcare.** Approval by a second person, a reason for change and electronic signatures help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 When the organisation requires approval of changes to safety-critical links (*Security*, above), its editors and
 administrators find **Approvals** in the menu ([ADR 0073](adr/0073-safety-critical-links.md) §4). The screen lists the

@@ -40,7 +40,9 @@ another, a user beyond their role, wrong data registered, wrong routing, and the
 
 **What it is not.** It is a review by the maintainers with an AI reviewer, not an independent penetration test; a
 validation for healthcare will ask for one, before production ([ADR 0020](adr/0020-security-assessment.md), phase 4).
-It reduces what such a test should find; it does not replace it.
+It reduces what such a test should find; it does not replace it. Nor is it a validation of the Suite as a
+computerised system for healthcare: the Suite has not undergone any such validation or certification, and an operator
+who serves healthcare checks the regulations that apply and validates the installation as they require.
 
 ## 3. Findings fixed
 

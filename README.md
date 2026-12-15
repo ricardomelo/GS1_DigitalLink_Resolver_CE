@@ -7,6 +7,29 @@
 ![Languages: 12](https://img.shields.io/badge/languages-12-f26334)
 ![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
 
+> [!CAUTION]
+> **Not validated for healthcare.** This software has not undergone any formal validation or certification as a
+> computerised system for healthcare — such as the validation of a GxP computerised system, or certification as a
+> medical device or as health software. Check the regulations that apply to you before using it for medicines,
+> medical devices or any other healthcare purpose. Neither GS1, nor any GS1 Member Organisation, nor the people who
+> have contributed to this software accept any responsibility for its use: you use it at your own risk. Its features
+> for patient safety (recalls, safety-critical links, approval by a second person, electronic signatures) are tools an
+> operator may build a validated service on, not a validation in themselves.
+
+> [!IMPORTANT]
+> **Important notice and disclaimer (from the official project).** This freely licensed open source
+> software is not maintained by GS1. Issues raised here may be answered by the community but will not be
+> handled by GS1 itself. Users of this software should not assume that it conforms fully to the published
+> [GS1-Conformant Resolver standard](https://ref.gs1.org/standards/resolver/).
+
+> [!NOTE]
+> **Community software; the operator is responsible.** Both the official GS1 Resolver Community Edition
+> and this fork are maintained by their communities of contributors, not by GS1 or any GS1 Member
+> Organisation. The software is provided "as is", without warranties or conditions of any kind (Apache
+> License 2.0, sections 7 and 8).
+> Whoever installs and operates an installation is solely responsible for it and for its use: its security
+> and availability, the records and links it serves, and their conformance to the GS1 standards.
+
 **Run your own GS1 Digital Link resolver — and everything around it.** The official GS1 Resolver Community Edition
 resolves QR codes; this suite, built on it under the Apache License 2.0, turns it into a complete platform that any organisation can put in front of its
 members, its brands and its partners: a portal where people register links without writing a line of JSON, labels
@@ -55,6 +78,12 @@ Small features, each one tested, that make the difference once codes are on pack
 where the user guide explains it.
 
 **Patient and consumer safety** — for medicines and medical devices, and just as useful for food, cosmetics or toys
+
+> [!CAUTION]
+> **Not validated for healthcare.** The features below help an operator run a safer service, but the Suite has not
+> undergone any formal validation or certification for healthcare (GxP computerised system, medical device or health
+> software). Before using them for medicines or medical devices, check the regulations that apply to you and validate
+> your installation as they require; you use the software at your own risk (the full notice is at the top of this page).
 
 - **Recalls in two clicks.** *Start a recall…* on a product or on one batch: from that moment every scan of it opens
   the recall notice, and an app asking for `gs1:recallStatus` receives it too; the organisation's administrators are
@@ -139,18 +168,6 @@ exists in these languages, chosen from the browser and switched at any time:
 
 Portuguese and English are reviewed; the other ten are drafts written with a
 [glossary](Documentation/translation-glossary.md) until a native speaker reviews them — corrections are welcome.
-
-> **Important notice and disclaimer (from the official project).** This freely licensed open source
-> software is not maintained by GS1. Issues raised here may be answered by the community but will not be
-> handled by GS1 itself. Users of this software should not assume that it conforms fully to the published
-> [GS1-Conformant Resolver standard](https://ref.gs1.org/standards/resolver/).
-
-> **Community software; the operator is responsible.** Both the official GS1 Resolver Community Edition
-> and this fork are maintained by their communities of contributors, not by GS1 or any GS1 Member
-> Organisation. The software is provided "as is", without warranties or conditions of any kind (Apache
-> License 2.0, sections 7 and 8).
-> Whoever installs and operates an installation is solely responsible for it and for its use: its security
-> and availability, the records and links it serves, and their conformance to the GS1 standards.
 
 This repository is a fork of the official
 [**GS1 Resolver Community Edition v3**](https://github.com/gs1/GS1_DigitalLink_Resolver_CE) (based on commit

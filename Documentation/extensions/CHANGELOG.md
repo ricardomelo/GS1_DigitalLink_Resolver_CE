@@ -21,6 +21,17 @@
 - **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`, no backup needed (no stored
   data changes; archives live a day in the new collection `export_files`). Importing an archive is delivery 2.
 
+### Not validated for healthcare (session 96)
+- **Added: a notice that the Suite is not validated for healthcare** (code `7a25917`), at the owner's request: it has not undergone
+  any formal validation or certification as a computerised system for healthcare (GxP, medical device or health
+  software), so an operator checks the regulations that apply before using it for medicines or medical devices;
+  neither GS1, nor any GS1 Member Organisation, nor the contributors accept any responsibility for its use. It heads
+  the README, before the official project's disclaimer and the community notice, and stands beside its patient-safety
+  features; the footer of the portal and the home page says it in twelve languages; the recall dialog and the tabs
+  *Resolution* and *Security* of an organisation's page carry it beside the controls a healthcare operator may rely
+  on; the user guide's sections on switching off, recalls, approvals, the strict mode and the security settings, the
+  operator's guide (*Going to production*) and the security assessment say it too.
+
 ### Fixed (session 96)
 - **The tab icon shows the whole GS1 logo** (code `a44ed48`): the portal's and the home page's icon was a crop of the
   logo's circle, which left out the "1"; both are now the whole logo on a square. Browsers keep icons for a while: a

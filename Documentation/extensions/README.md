@@ -590,8 +590,8 @@ the checker cannot be used to probe the server's own network.
   `PORTAL_COOKIE_SECURE` (default: on when the public address is `https://`, off for plain-HTTP
   development). `PORTAL_SESSION_HOURS`, the former sliding limit, is ignored with a warning in the log.
 - The sign-in page and the portal end with a notice in the footer: the software is maintained by its
-  community, not by GS1 or any GS1 Member Organisation, and whoever operates the installation is
-  responsible for its use (`footer.notice`).
+  community, not by GS1 or any GS1 Member Organisation, whoever operates the installation is
+  responsible for its use, and it has not been validated or certified for use in healthcare (`footer.notice`).
 - The audit trail records `login`, `login-failed`, `logout` and `password-change` alongside the record
   changes.
 
@@ -1106,7 +1106,8 @@ docker compose exec database-service sh -c 'mongosh -u "$MONGO_INITDB_ROOT_USERN
 Below the menu: a card for the portal, and GS1 references (the menu entry and the card for the data entry API's
 documentation were removed when `/api` was closed by default, ADR 0021). The footer names the
 operator and carries the community notice (the software is maintained by its community, not by GS1 or any
-GS1 Member Organisation; whoever operates the installation is responsible for its use). The box that
+GS1 Member Organisation; whoever operates the installation is responsible for its use; it has not been validated or
+certified for use in healthcare). The box that
 showed the shape of a GS1 Digital Link was removed in session 8.
 
 **Way back.** The GS1 logo on the portal and on the resolver's pages, and the portal's user menu ("Home
@@ -1892,7 +1893,15 @@ nginx with HTTPS in front (or your own proxy: the installer's HTTPS mode `extern
 
 ## Going to production
 
-A checklist for an installation that will be printed on products (item 7.2):
+A checklist for an installation that will be printed on products.
+
+> [!CAUTION]
+> **Not validated for healthcare.** The Suite has not undergone any formal validation or certification as a
+> computerised system for healthcare (GxP, medical device or health software). An operator who serves medicines,
+> medical devices or any other healthcare purpose checks the regulations that apply and validates the installation
+> as those regulations require; neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
+
 
 - [ ] **Domain**: the production name (`FQDN`) is final — it goes into every QR code printed — and its DNS points at
   the server; `www.` or other names redirect to it if wanted. Organisations' own domains: ADR 0009.

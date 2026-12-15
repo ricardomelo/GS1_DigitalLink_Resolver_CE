@@ -424,7 +424,7 @@ How to use the portal: [portal user guide](portal-user-guide.md). How each featu
 | Feature | What it does | Since | Checks |
 |---|---|---|---|
 | Home page at `/` | What the resolver is, how to use it, links to the portal; operator from the description file (the GS1 Digital Link syntax box was removed in `1a1ca59`; the links to the data entry API's documentation in `8405225`, ADR 0021) | `ec1f1d7` | `home` |
-| Community notice | Footer of the home page, the sign-in page and the portal, and the README: maintained by the community, not by GS1 or any GS1 Member Organisation; the operator is responsible for the use | `1a1ca59` | `home`: community software |
+| Community notice | Footer of the home page, the sign-in page and the portal, and the README: maintained by the community, not by GS1 or any GS1 Member Organisation; the operator is responsible for the use; not validated or certified for use in healthcare (the README says it in full) | `1a1ca59` | `home`: community software |
 | Operator link | The operator's name links to `RESOLVER_ORG_URL` | `cc72145` | `home`: operator |
 | Navigation | Logo → home page; *Home page* in the portal's user menu | `a49f24d` | `home`: language menu |
 

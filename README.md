@@ -687,6 +687,7 @@ The script asks, validating each answer:
 
 | Question | Notes |
 |---|---|
+| Installation | `full`, the whole Suite (the default), or `core`, the resolver alone as the official project offers it — the resolver, the data entry API and the proxy, no portal ([ADR 0084](Documentation/adr/0084-installation-profiles.md), [the guide](Documentation/extensions/README.md#the-resolver-alone)); `INSTALL_PROFILE` without questions; run the installer again to change it |
 | Domain name | Without `https://` |
 | HTTPS mode | `letsencrypt` (nginx + free certificate, renewed automatically), `certificate` (your PEM files), `external` (TLS on a load balancer or another proxy) |
 | E-mail / certificate files | Let's Encrypt notices, or the paths of your certificate and key |
@@ -787,6 +788,7 @@ never committed).
 | `MONGO_INITDB_ROOT_USERNAME`, `MONGO_INITDB_ROOT_PASSWORD` | MongoDB root user (applied when the database volume is created) |
 | `MONGO_URI` | MongoDB's root connection string, given to `portal-db-init` only ([ADR 0030](Documentation/adr/0030-least-privilege-services.md)) |
 | `RESOLVER_DB_USERNAME`, `RESOLVER_DB_PASSWORD`, `DATA_ENTRY_DB_USERNAME`, `DATA_ENTRY_DB_PASSWORD` | The database users of the resolver and of the data entry API (created by `portal-db-init`); the installer generates the passwords, and the services refuse to start on a real domain with the examples of `.env.example` |
+| `COMPOSE_FILE` | Optional, read by Docker Compose: `docker-compose.yml:docker-compose.core.yml` is the resolver alone, without the portal ([ADR 0084](Documentation/adr/0084-installation-profiles.md)); the installer writes it |
 | `DB_BACKEND`, `DATABASE_URL`, `POSTGRES_*` | Optional: the records in PostgreSQL instead of MongoDB (`postgres`, with `docker-compose.postgres.yml`; [ADR 0083](Documentation/adr/0083-official-postgresql-backend.md), [the guide](Documentation/extensions/README.md#records-in-postgresql)); MongoDB stays required for the portal |
 | `SESSION_TOKEN` | Bearer token of the data entry API (also used by the portal) |
 | `FQDN` | Domain of the resolver; the resolver root is `https://FQDN` |

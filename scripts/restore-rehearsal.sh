@@ -101,7 +101,8 @@ need() {   # database.collection that must hold documents (unless the live one h
   fi
 }
 need "$records_db.gs1resolver"
-need "$portal_db.users"
+# the portal's users, unless the installation is the resolver alone (Documentation/adr/0084-installation-profiles.md)
+grep -Eq '^COMPOSE_FILE=.*docker-compose\.core\.yml' .env 2>/dev/null || need "$portal_db.users"
 echo
 if (( problems )); then
   echo "$(date -Is) FAILED: the archive restored but lacks what the installation needs"; exit 1

@@ -132,6 +132,10 @@ flowchart LR
    the data entry API connect with `DATABASE_URL` (one user by default, as in the official project; the operator may
    give each its own), the resolver creates nothing and its reads keep the time budget; the example password is
    refused outside development. The installer, the secret rotation and the backups do not cover that store.
+   **The resolver alone** (`SUITE_PROFILE=core`, [ADR 0084](adr/0084-installation-profiles.md)): no portal and no
+   worker run, so their routes, users, sessions, keys, e-mail and outbound requests are absent; the proxy answers 404
+   under `/portal` on every name before any location; `portal-db-init` makes only the resolver's and the data entry
+   API's users; the request log is off unless the operator sets its days. Monitoring and alerts are then the operator's.
 5. **Organisation ↔ organisation.** Separation is derived at query time from GS1 Company Prefixes
    (`portal/tenants.py:69-78`), not stored on the records.
 6. **Operator ↔ organisation.** Server administrators see an organisation's data only through support access.

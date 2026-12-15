@@ -26,7 +26,8 @@
 #   --help              show this text
 #
 # Settings (environment variables, also used as defaults in interactive mode):
-#   FQDN, TLS_MODE (letsencrypt | certificate | external), CERTBOT_EMAIL, TLS_CERT_FILE,
+#   INSTALL_PROFILE (full: the whole Suite, the default | core: the resolver alone, no portal;
+#   Documentation/adr/0084-installation-profiles.md), FQDN, TLS_MODE (letsencrypt | certificate | external), CERTBOT_EMAIL, TLS_CERT_FILE,
 #   TLS_KEY_FILE, PROXY_BIND_ADDRESS, RESOLVER_ORG_NAME, RESOLVER_ORG_URL, RESOLVER_CONTACT_STREET,
 #   RESOLVER_CONTACT_LOCALITY, RESOLVER_CONTACT_REGION, RESOLVER_CONTACT_POSTCODE,
 #   RESOLVER_CONTACT_COUNTRY, RESOLVER_CONTACT_TELEPHONE, PORTAL_ADMIN_USERNAME,
@@ -208,6 +209,7 @@ valid_bind_address() {
 valid_replicas() {
   { [[ $1 =~ ^[1-9][0-9]?$ ]] && (( $1 <= MAX_REPLICAS )); } || { warn "Enter a number of replicas from 1 to $MAX_REPLICAS."; return 1; }
 }
+valid_profile() { [[ $1 == full || $1 == core ]] || { warn "Answer full or core."; return 1; }; }
 valid_yes_no() { [[ $1 == yes || $1 == no ]] || { warn "Answer yes or no."; return 1; }; }
 valid_time_zone() { [[ $1 =~ ^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$ ]]; }
 
@@ -246,7 +248,7 @@ MANAGED_KEYS=" MONGO_INITDB_ROOT_USERNAME MONGO_INITDB_ROOT_PASSWORD MONGO_URI S
   PORTAL_ADMIN_PASSWORD PORTAL_DB_PASSWORD RESOLVER_DB_PASSWORD DATA_ENTRY_DB_PASSWORD PORTAL_SECRET_KEY PORTAL_JOURNAL_KEY PORTAL_DATA_KEY PROXY_BIND_ADDRESS DATABASE_BIND_ADDRESS TLS_MODE
   CERTBOT_EMAIL TLS_CERT_FILE TLS_KEY_FILE WEB_SERVICE_REPLICAS DATA_ENTRY_SERVICE_REPLICAS
   PORTAL_SERVICE_REPLICAS PORTAL_WORKER_REPLICAS PORTAL_MAIL_HOST PORTAL_MAIL_PORT PORTAL_MAIL_SECURITY
-  PORTAL_MAIL_USERNAME PORTAL_MAIL_PASSWORD PORTAL_MAIL_FROM PORTAL_TIME_ZONE PORTAL_ORIGIN "
+  PORTAL_MAIL_USERNAME PORTAL_MAIL_PASSWORD PORTAL_MAIL_FROM PORTAL_TIME_ZONE PORTAL_ORIGIN COMPOSE_FILE "
 
 # Reads KEY=VALUE lines of an existing .env (quotes removed) into EXISTING.
 load_existing_env() {
@@ -270,6 +272,22 @@ preset() { local var=$1; [[ -n ${!var-} ]] || printf -v "$var" '%s' "$(existing 
 random_secret() { openssl rand -hex "${1:-24}"; }
 
 env_line() { printf "%s='%s'\n" "$1" "$2"; }
+
+# The installation (Documentation/adr/0084-installation-profiles.md): core when the existing .env names the resolver
+# alone's override in COMPOSE_FILE, else full.
+existing_profile() { [[ $(existing COMPOSE_FILE) == *docker-compose.core.yml* ]] && echo core || echo full; }
+core() { [[ ${INSTALL_PROFILE-} == core ]]; }
+# COMPOSE_FILE for .env: the whole Suite, the resolver alone's override in core, then any other file the existing .env
+# listed (the records in PostgreSQL, an operator's own override), in its order. Empty for the whole Suite alone.
+compose_files() {
+  local files=docker-compose.yml entry
+  core && files+=":docker-compose.core.yml"
+  local IFS=:
+  for entry in $(existing COMPOSE_FILE); do
+    [[ -z $entry || $entry == docker-compose.yml || $entry == docker-compose.core.yml ]] || files+=":$entry"
+  done
+  [[ $files == docker-compose.yml ]] || printf '%s' "$files"
+}
 
 write_env() {
   local tmp owner
@@ -323,6 +341,13 @@ write_env() {
     printf '\n# Portal: time zone of the daily counts of resolver requests (Documentation/adr/0006-resolver-request-log.md)\n'
     env_line PORTAL_TIME_ZONE "$PORTAL_TIME_ZONE"
     printf '\n# Read by Docker Compose itself\n'
+    local files
+    files=$(compose_files)
+    if [[ -n $files ]]; then
+      printf '# The files of the installation%s (Documentation/adr/0084-installation-profiles.md)\n' \
+        "$(core && echo ': the resolver alone, no portal')"
+      env_line COMPOSE_FILE "$files"
+    fi
     env_line PROXY_BIND_ADDRESS "$PROXY_BIND_ADDRESS"
     env_line DATABASE_BIND_ADDRESS "127.0.0.1"
     printf '# Containers of each service; change a number and run "docker compose up -d" (see the README).\n'
@@ -490,6 +515,12 @@ portal_health() {
   local host=()
   [[ -n ${PORTAL_HOST-} ]] && host=(-H "Host: $PORTAL_HOST")
   curl -fsS --max-time 5 "${host[@]}" "http://127.0.0.1:$PROXY_PORT/portal/healthz" 2>/dev/null
+}
+
+# The resolver's description file through the installation's proxy on this machine: the resolver alone has no portal
+# health check (Documentation/adr/0084-installation-profiles.md)
+resolver_health() {
+  curl -fsS --max-time 5 "http://127.0.0.1:$PROXY_PORT/.well-known/gs1resolver" 2>/dev/null
 }
 
 site_has_certificate() {
@@ -707,10 +738,17 @@ collect_settings() {
   valid_time_zone "$PORTAL_TIME_ZONE" \
     || die "PORTAL_TIME_ZONE: invalid value '$PORTAL_TIME_ZONE' (an IANA time zone name, e.g. America/Sao_Paulo)."
 
+  printf '\n    %sInstallation%s\n' "$C_BOLD" "$C_OFF"
+  info "full  the whole Suite: the resolver, the data entry API and the link management portal (recommended)"
+  info "core  the resolver alone, as the official project: the resolver and the data entry API, no portal"
+  [[ -n ${INSTALL_PROFILE-} ]] || INSTALL_PROFILE=$(existing_profile)
+  ask INSTALL_PROFILE "Installation (full or core)" "full" valid_profile
+
   printf '\n    %sResolver address%s\n' "$C_BOLD" "$C_OFF"
   ask FQDN "Domain name of the resolver (e.g. id.example.org)" "" valid_fqdn
-  # the portal's own host name: not asked (ADR 0057)
-  PORTAL_HOST=$(portal_host) || exit 1
+  # the portal's own host name: not asked (ADR 0057); none without a portal
+  PORTAL_HOST=""
+  core || PORTAL_HOST=$(portal_host) || exit 1
 
   printf '\n    %sHTTPS%s\n' "$C_DIM" "$C_OFF"
   info "letsencrypt  nginx on this server with a free Let's Encrypt certificate (recommended)"
@@ -742,29 +780,41 @@ collect_settings() {
   ask RESOLVER_CONTACT_COUNTRY "Country (optional)" "" valid_optional_text
   ask RESOLVER_CONTACT_TELEPHONE "Telephone, international format (optional)" "" valid_optional_text
 
-  printf '\n    %sLink management portal%s\n' "$C_BOLD" "$C_OFF"
   PORTAL_HAS_USERS=0
-  if command -v docker >/dev/null 2>&1 && volume_exists resolver-portal-config; then
-    PORTAL_HAS_USERS=1
-    info "The portal already has its user store: existing users are kept, no first user is created."
-    PORTAL_ADMIN_USERNAME=${PORTAL_ADMIN_USERNAME:-admin}
-    PORTAL_ADMIN_PASSWORD=""
+  if core; then
+    # no portal: no first user, no e-mail, no request log to locate; the portal's settings of an earlier .env (its
+    # e-mail relay included) are kept for a later change to the whole Suite, and its users stay in the database
+    PORTAL_ADMIN_USERNAME=${PORTAL_ADMIN_USERNAME:-admin}; PORTAL_ADMIN_PASSWORD=""
+    PORTAL_MAIL_PASSWORD=${PORTAL_MAIL_PASSWORD:-$(existing PORTAL_MAIL_PASSWORD)}
+    local mail_var
+    for mail_var in PORTAL_MAIL_HOST PORTAL_MAIL_PORT PORTAL_MAIL_SECURITY PORTAL_MAIL_USERNAME PORTAL_MAIL_FROM; do
+      [[ -n ${!mail_var-} ]] || printf -v "$mail_var" '%s' ""
+    done
+    INSTALL_GEOIP=no
   else
-    ask PORTAL_ADMIN_USERNAME "First portal user" "admin" valid_username
-    ask_password PORTAL_ADMIN_PASSWORD "Password for $PORTAL_ADMIN_USERNAME"
-    if [[ -z ${PORTAL_ADMIN_PASSWORD-} ]]; then
-      GENERATED_ADMIN_PASSWORD=$(random_secret 10)
-      PORTAL_ADMIN_PASSWORD=$GENERATED_ADMIN_PASSWORD
+    printf '\n    %sLink management portal%s\n' "$C_BOLD" "$C_OFF"
+    if command -v docker >/dev/null 2>&1 && volume_exists resolver-portal-config; then
+      PORTAL_HAS_USERS=1
+      info "The portal already has its user store: existing users are kept, no first user is created."
+      PORTAL_ADMIN_USERNAME=${PORTAL_ADMIN_USERNAME:-admin}
+      PORTAL_ADMIN_PASSWORD=""
+    else
+      ask PORTAL_ADMIN_USERNAME "First portal user" "admin" valid_username
+      ask_password PORTAL_ADMIN_PASSWORD "Password for $PORTAL_ADMIN_USERNAME"
+      if [[ -z ${PORTAL_ADMIN_PASSWORD-} ]]; then
+        GENERATED_ADMIN_PASSWORD=$(random_secret 10)
+        PORTAL_ADMIN_PASSWORD=$GENERATED_ADMIN_PASSWORD
+      fi
     fi
-  fi
 
-  collect_mail
+    collect_mail
+  fi
 
   printf '\n    %sOperation%s\n' "$C_BOLD" "$C_OFF"
   INSTALL_BACKUP_CRON=${INSTALL_BACKUP_CRON:-yes}
   ask INSTALL_BACKUP_CRON "Schedule the daily backup at 02:30 (yes/no)" "yes" valid_yes_no
   INSTALL_GEOIP=${INSTALL_GEOIP:-yes}
-  ask INSTALL_GEOIP "Record the approximate location of scans (city; DB-IP's free database, updated monthly) (yes/no)" \
+  core || ask INSTALL_GEOIP "Record the approximate location of scans (city; DB-IP's free database, updated monthly) (yes/no)" \
     "yes" valid_yes_no
   if [[ -z ${INSTALL_DOCKER_GROUP_USER+x} ]]; then INSTALL_DOCKER_GROUP_USER=${SUDO_USER:-}; fi
   [[ $INSTALL_DOCKER_GROUP_USER == root ]] && INSTALL_DOCKER_GROUP_USER=""
@@ -895,11 +945,18 @@ secrets() {
 
 summary_before() {
   printf '\n    %sSummary%s\n' "$C_BOLD" "$C_OFF"
+  printf '      Installation     %s\n' "$(core && echo 'core: the resolver alone (no portal)' || echo 'full: the whole Suite')"
   printf '      Resolver         https://%s\n' "$FQDN"
   [[ -z ${PORTAL_HOST-} ]] || printf '      Portal           https://%s/portal/ (a host name of its own)\n' "$PORTAL_HOST"
   printf '      HTTPS            %s\n' "$TLS_MODE"
   printf '      Port %s        published on %s\n' "$PROXY_PORT" "$PROXY_BIND_ADDRESS"
   printf '      Operator         %s\n' "$RESOLVER_ORG_NAME"
+  if core; then
+    printf '      Replicas         resolver %s, data entry API %s\n' "$WEB_SERVICE_REPLICAS" "$DATA_ENTRY_SERVICE_REPLICAS"
+    printf '      Daily backup     %s\n\n' "$INSTALL_BACKUP_CRON"
+    confirm "Proceed with the installation?" y || die "Nothing was changed."
+    return
+  fi
   printf '      Replicas         resolver %s, data entry API %s, portal %s, job worker %s\n' \
     "$WEB_SERVICE_REPLICAS" "$DATA_ENTRY_SERVICE_REPLICAS" "$PORTAL_SERVICE_REPLICAS" "$PORTAL_WORKER_REPLICAS"
   if (( PORTAL_HAS_USERS )); then
@@ -935,6 +992,10 @@ install_prerequisites() {
     docker_ready || die "Docker was installed but Compose $MIN_COMPOSE_VERSION or later is not available."
     ok "Docker installed"
   fi
+  # the resolver alone's override replaces a list (depends_on: !override), which Compose reads from 2.24.4
+  if core && ! version_at_least "$(docker compose version --short)" 2.24.4; then
+    die "The resolver alone (core) needs Docker Compose 2.24.4 or later (this one: $(docker compose version --short))."
+  fi
   local packages=()
   if [[ $TLS_MODE != external ]]; then
     packages+=(nginx)
@@ -964,10 +1025,14 @@ start_services() {
   run compose config --quiet || die "docker compose rejected the configuration; see $LOG_FILE."
   info "Building and starting the services (the first build takes a few minutes)…"
   run compose up -d --build --remove-orphans
-  info "Waiting for the resolver and the portal to answer…"
   local waited=0 answer="" proxy_restarted=0
-  until answer=$(portal_health) \
-        && [[ $answer == *'"portal":"ok"'* && $answer == *'"resolver":"ok"'* ]]; do
+  if core; then
+    info "Waiting for the resolver to answer…"
+  else
+    info "Waiting for the resolver and the portal to answer…"
+  fi
+  until if core; then answer=$(resolver_health) && [[ $answer == *'"resolverRoot"'* ]]
+        else answer=$(portal_health) && [[ $answer == *'"portal":"ok"'* && $answer == *'"resolver":"ok"'* ]]; fi; do
     (( waited >= HEALTH_TIMEOUT )) && die "The services did not become healthy in ${HEALTH_TIMEOUT}s. See: docker compose logs"
     if (( waited >= PROXY_RESTART_AFTER && ! proxy_restarted )); then
       # A proxy that kept running while the services behind it were recreated still points to their
@@ -979,6 +1044,7 @@ start_services() {
     sleep 5; waited=$(( waited + 5 ))
   done
   ok "Services running"
+  core && return 0            # no portal: no job worker, no first user
   # The portal answers without its job worker, but imports and link checks would wait in the queue.
   local worker_waited=0
   until [[ $answer == *'"worker":"ok"'* ]]; do
@@ -1098,6 +1164,11 @@ schedule_logs() {
 # the host's nginx, Certbot and CERTBOT_EMAIL.
 schedule_domains() {
   step "Organisations' own domains"
+  if core; then
+    [[ -e $DOMAINS_CRON_FILE ]] && rm -f -- "$DOMAINS_CRON_FILE"
+    info "Not scheduled: the resolver alone has no portal, where organisations prove their domains."
+    return
+  fi
   if [[ $TLS_MODE != letsencrypt ]]; then
     [[ -e $DOMAINS_CRON_FILE ]] && rm -f -- "$DOMAINS_CRON_FILE"
     info "Not scheduled (the server's certificates are not Let's Encrypt's): with Certbot and CERTBOT_EMAIL in .env, install scripts/custom-domains.cron as $DOMAINS_CRON_FILE."
@@ -1129,6 +1200,11 @@ final_checks() {
     307|300|200|404) ok "$base$CHECK_CODE → $code (a scan reaches the resolver and its database)" ;;
     *) warn "$base$CHECK_CODE → ${code:-no answer}: a scan does not reach the resolver (see: docker compose logs web-service)" ;;
   esac
+  if core; then
+    code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$base/portal/" || true)
+    if [[ $code == 404 ]]; then ok "$base/portal/ → 404 (the resolver alone: no portal)"; else warn "$base/portal/ → ${code:-no answer} (404 expected without a portal)"; fi
+    return 0
+  fi
   # on the portal's own name when it has one (ADR 0057); behind an external proxy, through the port with that name
   local portal_url=$base host_header=()
   if [[ -n ${PORTAL_HOST-} ]]; then
@@ -1144,8 +1220,13 @@ final_checks() {
 summary_after() {
   step "Done"
   printf '      Home page        https://%s/\n' "$FQDN"
-  printf '      Portal           https://%s/portal/\n' "${PORTAL_HOST:-$FQDN}"
-  printf '      Tenant API       https://%s/portal/api/v1  (API keys: created in the portal)\n' "${PORTAL_HOST:-$FQDN}"
+  if core; then
+    printf '      Installation     the resolver alone: records through the data entry API; no portal\n'
+    printf '                       (the whole Suite later: sudo INSTALL_PROFILE=full scripts/install.sh)\n'
+  else
+    printf '      Portal           https://%s/portal/\n' "${PORTAL_HOST:-$FQDN}"
+    printf '      Tenant API       https://%s/portal/api/v1  (API keys: created in the portal)\n' "${PORTAL_HOST:-$FQDN}"
+  fi
   if grep -q '^DATA_ENTRY_API_ALLOW=..*' "$ENV_FILE" 2>/dev/null; then
     printf '      Data entry API   https://%s/api/docs  (token: SESSION_TOKEN; open to DATA_ENTRY_API_ALLOW in %s)\n' "$FQDN" "$ENV_FILE"
   else
@@ -1154,14 +1235,14 @@ summary_after() {
   if [[ -n $GENERATED_ADMIN_PASSWORD ]]; then
     printf '\n      %sFirst portal user:  %s  /  %s%s\n' "$C_BOLD" "$PORTAL_ADMIN_USERNAME" "$GENERATED_ADMIN_PASSWORD" "$C_OFF"
     printf '      This password is shown only now. Sign in and change it under Options.\n'
-  elif (( ! PORTAL_HAS_USERS )); then
+  elif (( ! PORTAL_HAS_USERS )) && ! core; then
     printf '\n      First portal user: %s (password as typed). Change it under Options if others saw it.\n' "$PORTAL_ADMIN_USERNAME"
   fi
   if [[ -n $BACKUP_KEY_SHOWN ]]; then
     printf '\n      %sBackup key:  %s%s\n' "$C_BOLD" "$BACKUP_KEY_SHOWN" "$C_OFF"
     printf '      Keep a copy off this server (a password manager): without it no backup can be restored.\n'
   fi
-  printf '\n      More users:  docker compose exec portal-service python create_user.py <name>\n'
+  core || printf '\n      More users:  docker compose exec portal-service python create_user.py <name>\n'
   printf '      Update:      git pull && docker compose up -d --build\n'
   printf '      Log:         %s\n\n' "$LOG_FILE"
   log "---- installer finished"

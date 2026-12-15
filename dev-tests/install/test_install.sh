@@ -81,6 +81,7 @@ case $args in
              if [[ -e STATE/worker-down ]]; then echo '{"portal":"ok","resolver":"ok","worker":"unavailable"}'
              else echo '{"portal":"ok","resolver":"ok","worker":"ok"}'; fi ;;
   *http_code*/01/*) if [[ -e STATE/resolver-down ]]; then printf 502; else printf 404; fi ;;
+  *http_code*/portal/*) if [[ -e STATE/core ]]; then printf 404; else printf 200; fi ;;
   *http_code*) printf 200 ;;
   *gs1resolver*) echo '{"resolverRoot": "https://x"}' ;;
   *) exit 22 ;;
@@ -298,6 +299,7 @@ check "E: age installed without nginx; the backup key made though the backup is 
 echo "--- F. interactive answers"
 new_sandbox
 answers=$(printf '%s\n' \
+  "" \
   "not a domain" "id.example.org" \
   "" "ops@example.org" \
   "Example Org" "ftp://bad" "https://www.example.org" "" "Rio de Janeiro" "RJ" "" "Brazil" "" \
@@ -438,6 +440,32 @@ rm -f "$SB/repo/scripts/access-log-off.awk"
 : > "$SB/state/calls"
 run_installer "${BASE[@]}"; rc2=$?
 check "O: the site is never replaced (no empty site), a warning, the run goes on" "[[ $rc == 0 && $rc2 == 0 ]] && cmp -s $SB/state/o-site $SB/nginx/sites-available/gs1resolver && grep -q 'Could not read the site' $SB/state/out && ! grep -q 'none of its servers keeps an access log now' $SB/state/out"
+
+# ------------------------------------------------------------------------------ P. the resolver alone (core)
+echo "--- P. the resolver alone (INSTALL_PROFILE=core; ADR 0084)"
+new_sandbox
+touch "$SB/state/core"
+run_installer "${BASE[@]}" INSTALL_PROFILE=core PORTAL_ORIGIN=https://portal.example.org; rc=$?
+check "P: exit status 0" "[[ $rc == 0 ]]"
+check "P: .env names the resolver alone's override in COMPOSE_FILE, and no SUITE_PROFILE" "[[ \$(envval COMPOSE_FILE) == docker-compose.yml:docker-compose.core.yml ]] && ! grep -q '^SUITE_PROFILE=' $SB/repo/.env"
+check "P: docker compose (no -f) runs the resolver alone: no portal, no worker" "compose_cfg | grep -q '^  web-service:' && ! compose_cfg | grep -Eq '^  portal-(service|worker):'"
+check "P: no question about the portal's first user or e-mail, no first-user password in .env" "! grep -Eq 'First portal user|E-mail of the portal' $SB/state/out && [[ -z \$(envval PORTAL_ADMIN_PASSWORD) ]]"
+check "P: waits for the resolver's description file, not the portal's health" "grep -q 'gs1resolver' $SB/state/curl-calls && ! grep -q 'healthz' $SB/state/curl-calls"
+check "P: no schedule for organisations' domains nor for scan locations" "[[ ! -e $SB/state/domains-cron && ! -e $SB/state/geoip-cron ]] && grep -q 'the resolver alone has no portal' $SB/state/out"
+check "P: the backup still scheduled, its key made" "[[ -e $SB/state/cron && -e $SB/state/keys/backup.key ]]"
+check "P: /portal/ checked to answer 404; the summary says the resolver alone, no portal user" "grep -q '/portal/ → 404 (the resolver alone' $SB/state/out && grep -q 'Installation     the resolver alone' $SB/state/out && ! grep -q 'More users' $SB/state/out"
+check "P: the nginx site serves the resolver's name only (PORTAL_ORIGIN unused)" "grep -q 'server_name id.example.org;' $SB/nginx/sites-available/gs1resolver && ! grep -q 'portal.example.org' $SB/nginx/sites-available/gs1resolver"
+run_installer FQDN=id.example.org CERTBOT_EMAIL=ops@example.org; rc=$?
+check "P: run again without INSTALL_PROFILE: still the resolver alone (read from .env)" "[[ $rc == 0 && \$(envval COMPOSE_FILE) == docker-compose.yml:docker-compose.core.yml ]]"
+sed -i "s|^COMPOSE_FILE=.*|COMPOSE_FILE='docker-compose.yml:docker-compose.core.yml:docker-compose.postgres.yml'|" "$SB/repo/.env"
+rm -f "$SB/state/core"
+run_installer FQDN=id.example.org CERTBOT_EMAIL=ops@example.org INSTALL_PROFILE=full PORTAL_ADMIN_PASSWORD=long-enough-password-1; rc=$?
+check "P: INSTALL_PROFILE=full: the whole Suite again, the other overrides of COMPOSE_FILE kept" "[[ $rc == 0 && \$(envval COMPOSE_FILE) == docker-compose.yml:docker-compose.postgres.yml ]] && compose_cfg | grep -q '^  portal-service:'"
+sed -i '/^COMPOSE_FILE=/d' "$SB/repo/.env"
+run_installer FQDN=id.example.org CERTBOT_EMAIL=ops@example.org; rc=$?
+check "P: the whole Suite alone writes no COMPOSE_FILE (as every installation before)" "[[ $rc == 0 ]] && ! grep -q '^COMPOSE_FILE=' $SB/repo/.env"
+run_installer FQDN=id.example.org CERTBOT_EMAIL=ops@example.org INSTALL_PROFILE=lite; rc=$?
+check "P: INSTALL_PROFILE other than full or core refused" "[[ $rc != 0 ]] && grep -q 'INSTALL_PROFILE: invalid or missing value' $SB/state/out"
 
 # ------------------------------------------------------------------------------ L. the host's nginx versions
 echo "--- L. which nginx packages carry the security fixes of November 2026 (ADR 0042)"

@@ -30,6 +30,11 @@ Reads MONGO_URI (the root connection; since ADR 0030 this service alone receives
 PORTAL_DB_USERNAME, PORTAL_DB_PASSWORD, RESOLVER_DB_USERNAME, RESOLVER_DB_PASSWORD, DATA_ENTRY_DB_USERNAME and
 DATA_ENTRY_DB_PASSWORD (a service whose password is empty is left as it is, with a warning). Prints what it did, never a password. Exit status 0 on success.
 
+With SUITE_PROFILE=core, the resolver alone (Documentation/adr/0084-installation-profiles.md), only the users of the
+resolver and the data entry API are made or brought up to date: no portal, so neither its user nor the journal is
+touched and PORTAL_DB_PASSWORD is not needed. The resolver's role stays the same, so a later change to the whole Suite
+needs only the portal's user, made at the next start. Another value of SUITE_PROFILE is read as full, with a warning.
+
   docker compose run --rm portal-db-init          # by hand, e.g. after changing PORTAL_DB_PASSWORD
 """
 import os
@@ -246,7 +251,17 @@ def record_examples(database, names: list[str]) -> None:
                                     {"$set": {"value": {"names": list(names), "at": now}, "updatedAt": now}}, upsert=True)
 
 
+def suite_profile() -> str:
+    """full (the whole Suite, the default) or core (the resolver alone; ADR 0084)."""
+    value = os.environ.get("SUITE_PROFILE", "").strip().lower() or "full"
+    if value not in ("full", "core"):
+        print(f"portal-db-init: WARNING: SUITE_PROFILE {value!r} is neither full nor core; read as full.")
+        return "full"
+    return value
+
+
 def main() -> int:
+    core = suite_profile() == "core"
     root_uri = os.environ.get("MONGO_URI", "").strip()
     name = os.environ.get("PORTAL_DB_NAME", "").strip() or "resolver_portal"
     username = os.environ.get("PORTAL_DB_USERNAME", "").strip() or "resolver_portal"
@@ -254,7 +269,7 @@ def main() -> int:
     if not root_uri:
         print("portal-db-init: MONGO_URI is not set.", file=sys.stderr)
         return 1
-    if not password:
+    if not password and not core:
         print("portal-db-init: PORTAL_DB_PASSWORD is not set.", file=sys.stderr)
         return 1
     examples = [] if example_secrets.development() else example_secrets.in_use(["MONGO_URI"])
@@ -269,6 +284,11 @@ def main() -> int:
              {"role": JOURNAL_ROLE, "db": journal_db}]
     timeout = int(os.environ.get("PORTAL_DB_INIT_TIMEOUT_MS", "60000"))   # the database may still be starting
     try:
+        if core:
+            with MongoClient(root_uri, serverSelectionTimeoutMS=timeout, appname="portal-db-init") as client:
+                service_users(client, name)
+            print("portal-db-init: the resolver alone (SUITE_PROFILE=core): the portal's user and journal left as they are.")
+            return 0
         with MongoClient(root_uri, serverSelectionTimeoutMS=timeout, appname="portal-db-init") as client:
             ensure_role(client[LOG_DB], PRUNE_ROLE, PRUNE_PRIVILEGES)
             ensure_role(client[journal_db], JOURNAL_ROLE, journal_privileges(journal_db))

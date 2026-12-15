@@ -47,6 +47,7 @@ import branding  # noqa: E402
 import domains  # noqa: E402
 import gs1  # noqa: E402
 import requestlog  # noqa: E402
+import today  # noqa: E402
 import sheet  # noqa: E402
 import tenants  # noqa: E402
 
@@ -441,7 +442,7 @@ check("the check of every record leaves the pages out (the resolver's own)", job
 # ================================================================== the overview: page views and clicks apart
 EVENTS = requestlog.events()
 EVENTS.delete_many({})
-now = store.now() - timedelta(minutes=5)
+now = today.moment(minutes=5)      # always today: the page counts today's requests (dev-tests/portal/today.py)
 
 
 def event(o, dev="mobile", f="uri", n=1):

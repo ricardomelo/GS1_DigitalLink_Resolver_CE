@@ -39,6 +39,7 @@ import app as portal  # noqa: E402
 import second_factor_off  # noqa: E402,F401 — server administrators without a second factor (ADR 0072)
 import forwarding  # noqa: E402
 import requestlog  # noqa: E402
+import today  # noqa: E402
 
 users.create("root", "root-password-long", "admin", must_change=False)
 acme = tenants.create("Acme Foods", ["7891234"], "root")
@@ -46,7 +47,7 @@ users.create("ana", "ana-password-long", "admin", tenant=acme["id"], must_change
 for application, port in [(mock_data_entry.app, DATA_ENTRY_PORT), (portal.app, PORT)]:
     threading.Thread(target=make_server("127.0.0.1", port, application, threaded=True).serve_forever, daemon=True).start()
 BASE = f"http://127.0.0.1:{PORT}/portal/"
-NOW = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=3)
+NOW = today.moment(minutes=3)      # always today: the overview counts today from the events (dev-tests/portal/today.py)
 for value, outcome, n, to in (("09521234000019", "forwarded", 3, "other.example.net"),
                               ("09506000134376", "fallback", 5, "id.gs1.org"),
                               ("07891234500014", "fallback", 2, "id.gs1.org")):

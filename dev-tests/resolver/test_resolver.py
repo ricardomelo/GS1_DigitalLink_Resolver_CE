@@ -225,6 +225,13 @@ check("HTML pages: logo links to the home page", '<a class="brand" href="/" titl
 embedded = re.search(r'<img src="data:image/svg\+xml;base64,([A-Za-z0-9+/=]+)"', html)
 check("…the footer links to the installation's privacy notice, in the page's language (ADR 0017)",
       '<a href="/portal/privacy">Aviso de privacidade</a>' in html)
+# the resolver alone (SUITE_PROFILE=core, ADR 0084): no portal, so no link to its privacy notice; the rest of the footer
+# stays. PORTAL is read from SUITE_PROFILE at import (dev-tests/install/test_profiles.py checks that).
+sys.modules["web_pages"].PORTAL = False
+core_html = get(G + "?linkType=linkset", "text/html").get_data(as_text=True)
+sys.modules["web_pages"].PORTAL = True
+check("…in the resolver alone (core), the pages link no privacy notice of a portal, the operator still named",
+      "/portal/" not in core_html and "Example Org" in core_html.split("<footer>")[1], core_html.split("<footer>")[-1][:300])
 check("…the project's logo embedded as SVG, not GS1's", embedded is not None and 'alt="GS1"' not in html
       and base64.b64decode(embedded.group(1)).startswith(b"<svg") and b"Digital Link Resolver" in base64.b64decode(embedded.group(1)))
 check("CORS exposes Link", "Link" in (get(G).headers.get("Access-Control-Expose-Headers") or ""))

@@ -2,6 +2,30 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.8.0 — 15 December 2026
+
+Two installations from one repository (backlog item 8.3, session 95, [ADR 0084](../adr/0084-installation-profiles.md)):
+the whole Suite, as before, or the resolver alone — the resolver, the data entry API, the proxy and the database, as the
+official project offers them, with this Suite's corrections and hardening and no portal. A minor release: nothing to
+migrate and nothing to add to `.env`; an installation that does not choose the resolver alone runs as before. The
+development tests of the request log no longer depend on the hour they run at. **Operators:** a backup first
+(`sudo scripts/resolver-backup.sh`), then `git pull` and `docker compose up -d --build`; the installer's first
+question is now the installation (`full` by default), so answers given by script start one line later.
+
+### Two installations: the whole Suite or the resolver alone (session 95)
+- **Added: the resolver alone** (backlog item 8.3; [ADR 0084](../adr/0084-installation-profiles.md); code `b816713`):
+  an installation is the whole Suite (`full`, as before) or the resolver alone (`core`): the resolver, the data entry
+  API, the proxy and the database, as the official project offers them, with this Suite's corrections and hardening,
+  and no portal. The installer asks which first (`INSTALL_PROFILE` without questions) and writes one line to `.env`,
+  `COMPOSE_FILE=docker-compose.yml:docker-compose.core.yml`, so every `docker compose` command follows it. In `core`
+  the portal and its worker do not run, `/portal` answers 404, the home page and the resolver's pages leave the portal
+  out, the request log is off unless `RESOLVER_LOG_DAYS` is set, and monitoring is the operator's; the backup, the
+  restore rehearsal and the secret rotation follow it. A change either way is a re-run of the installer with
+  `INSTALL_PROFILE`; no data move ([the guide](README.md#the-resolver-alone)).
+- **Changed:** the installer's first question is the installation (`full` by default); interactive answers start one
+  line later. **Operators:** `git pull`, then `docker compose up -d --build`; nothing changes for an installation that
+  does not choose `core`.
+
 ## 3.7.0 — 14 December 2026
 
 What a link says over time, and the product described for people and applications (sessions 90 to 95): validity

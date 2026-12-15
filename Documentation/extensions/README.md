@@ -53,6 +53,7 @@ British English, for operators and developers. People who register records read 
 - [Operations](#operations)
 - [Hardening](#hardening)
 - [Daily backup](#daily-backup)
+- [The resolver alone](#the-resolver-alone)
 - [Records in PostgreSQL](#records-in-postgresql)
 - [Secret rotation](#secret-rotation)
 - [Upgrading from the official resolver](#upgrading-from-the-official-resolver)
@@ -1776,6 +1777,38 @@ sudo scripts/restore-rehearsal.sh
 # …
 # 2026-10-14T03:10:00+00:00 OK: the archive restores; differences from the live counts are the changes made since it was taken
 ```
+
+## The resolver alone
+
+An installation is the whole Suite (`full`, the default) or **the resolver alone** (`core`): what the official project
+offers — the resolver, the data entry API, the proxy and the database — with this Suite's corrections and hardening,
+but no portal ([ADR 0084](../adr/0084-installation-profiles.md)). Records come in through the data entry API, from the
+operator's own systems.
+
+- **Install**: answer `core` to the installer's first question, or `sudo INSTALL_PROFILE=core scripts/install.sh`. It
+  writes one line to `.env`, read by every `docker compose` command, so no `-f` is needed afterwards:
+
+  ```
+  COMPOSE_FILE='docker-compose.yml:docker-compose.core.yml'
+  ```
+
+  With the records in PostgreSQL too, `:docker-compose.postgres.yml` follows ([Records in PostgreSQL](#records-in-postgresql)).
+  Never add `SUITE_PROFILE` to `.env`: the override gives it to the services.
+- **What is not there**: the portal and its job worker are neither built nor started; `/portal` and every path under
+  it answer 404; the home page leaves the portal out; the resolver's pages link no privacy notice (publish the
+  operator's own, if the law asks for one); organisations' domains, forwarding rules, the strict mode, brands and the
+  appearance keep their defaults; the request log is off (`RESOLVER_LOG_DAYS` in `.env` switches it on, with nobody to
+  read it but the database); monitoring and alerts by e-mail are the portal worker's, so watch the containers and
+  `/.well-known/gs1resolver` with your own monitoring.
+- **Backups, restore rehearsal, secret rotation**: as in the whole Suite; the backup records nothing for a portal, the
+  rehearsal looks for no portal users, and `rotate-secrets.sh` leaves the portal's secrets out (asking for one by name
+  says so and changes nothing).
+- **To the whole Suite later**: `sudo INSTALL_PROFILE=full scripts/install.sh` (it asks for the portal's first user;
+  the records stay where they are). By hand: delete the `COMPOSE_FILE` line (or its `docker-compose.core.yml` part),
+  then `docker compose up -d --build`.
+- **From the whole Suite to the resolver alone**: `sudo INSTALL_PROFILE=core scripts/install.sh`; it runs
+  `docker compose up -d --build --remove-orphans`, which removes the portal's containers. The portal's data and its
+  settings in `.env` stay, for a return to the whole Suite.
 
 ## Records in PostgreSQL
 

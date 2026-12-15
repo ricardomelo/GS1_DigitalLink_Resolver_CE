@@ -439,7 +439,8 @@ def rehearsal_checks() -> None:
                                          ("restore fails", restored_ok, 1), ("no archive", restored_ok, 0),
                                          ("encrypted", restored_ok, 0), ("encrypted, no key", restored_ok, 0),
                                          ("encrypted, another key", restored_ok, 0),
-                                         ("encrypted, former key", restored_ok, 0)):
+                                         ("encrypted, former key", restored_ok, 0),
+                                         ("core, no users", "resolver_ce.gs1resolver 120", 0)):
         work = Path(tempfile.mkdtemp(prefix="rehearsal-test-"))
         bin_dir, backups, calls, given = work / "bin", work / "backups", work / "calls", work / "stdin"
         bin_dir.mkdir()
@@ -466,6 +467,8 @@ esac
                                input=b"NEWEST-ENCRYPTED", capture_output=True)
             else:
                 (backups / "resolver-2026-10-14_0230.archive.gz").write_text("NEWEST-ARCHIVE")
+        if case == "core, no users":            # the resolver alone (ADR 0084): no portal, so no users to look for
+            (work / ".env").write_text("COMPOSE_FILE='docker-compose.yml:docker-compose.core.yml'\n")
         if case == "encrypted, former key":     # rotated since (ADR 0044 §2.5): the archive's key in <file>.previous
             shutil.copy(other, work / "current.key")
             (work / "current.key.previous").write_text("# former backup key\n" + key.read_text())
@@ -490,6 +493,11 @@ esac
         elif case == "no users":
             check(run.returncode == 1 and "MISSING: resolver_portal.users" in run.stdout,
                   "rehearsal: an archive without the portal's users fails", (run.returncode, run.stdout[-300:]))
+        elif case == "core, no users":
+            check(run.returncode == 0 and "OK: the archive restores" in run.stdout and "resolver_portal.users" not in
+                  run.stdout.split("Archive:")[-1].split("OK:")[-1],
+                  "rehearsal: the resolver alone (core) has no portal users to look for: its archive restores",
+                  (run.returncode, run.stdout[-300:]))
         elif case == "restore fails":
             check(run.returncode == 1 and "ERROR: the archive could not be restored" in run.stdout
                   and "rm -f resolver-restore-rehearsal" in log.strip().splitlines()[-1],
@@ -682,6 +690,51 @@ esac
           and "mongorestore" in run.stdout, "upgrade: fewer records afterwards: status 1 and the way back",
           (run.returncode, run.stdout[-500:]))
     shutil.rmtree(work, ignore_errors=True)
+
+
+def core_script_checks() -> None:
+    """The resolver alone (COMPOSE_FILE naming docker-compose.core.yml; Documentation/adr/0084-installation-profiles.md):
+    the backup writes its archive but records nothing in the portal's database; the rotation leaves the portal's
+    secrets out and refuses to rotate one by name."""
+    core_line = "COMPOSE_FILE='docker-compose.yml:docker-compose.core.yml'\n"
+    work = Path(tempfile.mkdtemp(prefix="backup-core-"))
+    (work / ".env").write_text(core_line)
+    bin_dir = backup_stand_ins(work, portal=False)
+    run = subprocess.run(["bash", str(REPO / "scripts" / "resolver-backup.sh")], capture_output=True, text=True,
+                         timeout=60, env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", "RESOLVER_DIR": str(work),
+                                          "BACKUP_DIR": str(work / "backups"), "BACKUP_KEY_FILE": str(work / "backup.key")})
+    archives = sorted(p.name for p in (work / "backups").glob("*.archive.gz.age")) if (work / "backups").exists() else []
+    check(run.returncode == 0 and " OK " in run.stdout and len(archives) == 1 and not (work / "recorded").exists()
+          and "not recorded" not in run.stdout,
+          "core: the backup writes its archive and records nothing in a portal's database",
+          (run.returncode, run.stdout[-300:], archives))
+    shutil.rmtree(work, ignore_errors=True)
+
+    env_text = (core_line + "MONGO_INITDB_ROOT_USERNAME=resolveradmin\nMONGO_INITDB_ROOT_PASSWORD='r00tpass'\n"
+                "MONGO_URI='mongodb://resolveradmin:r00tpass@database-service:27017'\nSESSION_TOKEN='" + "a" * 64 + "'\n"
+                "PORTAL_SECRET_KEY='" + "b" * 64 + "'\nPORTAL_DB_PASSWORD='" + "c" * 48 + "'\n"
+                "RESOLVER_DB_PASSWORD='" + "d" * 48 + "'\nDATA_ENTRY_DB_PASSWORD='" + "e" * 48 + "'\n")
+    for args in ([], ["session"], ["portal-db"]):
+        work = Path(tempfile.mkdtemp(prefix="rotate-core-"))
+        bin_dir = work / "bin"
+        bin_dir.mkdir()
+        (bin_dir / "docker").write_text("#!/bin/bash\ncase \"$*\" in *changeUserPassword*) cat > /dev/null ;; esac\nexit 0\n")
+        (bin_dir / "docker").chmod(0o755)
+        (work / ".env").write_text(env_text)
+        run = subprocess.run(["bash", str(REPO / "scripts" / "rotate-secrets.sh"), *args], capture_output=True,
+                             text=True, timeout=60, env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}",
+                                                         "RESOLVER_DIR": str(work)})
+        new = (work / ".env").read_text()
+        if not args:
+            check(run.returncode == 0 and "b" * 64 in new and "c" * 48 in new and "a" * 64 not in new
+                  and "d" * 48 not in new and "e" * 48 not in new and "r00tpass" not in new,
+                  "core: the rotation's default list leaves the portal's secrets out, rotates the others",
+                  (run.returncode, run.stdout[-300:]))
+        else:
+            check(run.returncode == 2 and "the resolver alone (no portal): nothing to rotate" in run.stdout
+                  and new == env_text and not list(work.glob(".env.bak-*")),
+                  f"core: rotating the portal's {args[0]} is refused, .env untouched", (run.returncode, run.stdout[-200:]))
+        shutil.rmtree(work, ignore_errors=True)
 
 
 def rotation_checks() -> None:
@@ -1859,6 +1912,7 @@ def main() -> int:
     rehearsal_checks()
     upgrade_checks()
     rotation_checks()
+    core_script_checks()
     domains_script_checks()
     domain_rule_checks()
     release_checks()

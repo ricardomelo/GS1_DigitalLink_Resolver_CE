@@ -5,6 +5,8 @@
 #
 #   sudo scripts/rotate-secrets.sh                 # every secret below but journal
 #   sudo scripts/rotate-secrets.sh token session   # only those named
+#   (the resolver alone, COMPOSE_FILE naming docker-compose.core.yml: no portal, so session, portal-db, journal and
+#   data are neither in the default list nor accepted; Documentation/adr/0084-installation-profiles.md)
 #
 #   token       SESSION_TOKEN               the data entry API's bearer token: systems that call /api need the new one
 #   session     PORTAL_SECRET_KEY           signs the portal's sessions: everyone is signed out
@@ -34,8 +36,19 @@ ENV_FILE=.env
 ALL=(token session portal-db resolver-db data-entry-db mongo)
 KNOWN=("${ALL[@]}" journal data backup-key)
 
+# The resolver alone (COMPOSE_FILE naming docker-compose.core.yml; Documentation/adr/0084-installation-profiles.md):
+# no portal, so its secrets are left out of the default list, and asking for one says so and changes nothing
+CORE=0
+grep -Eq '^COMPOSE_FILE=.*docker-compose\.core\.yml' .env 2>/dev/null && CORE=1
+PORTAL_ONLY=" session portal-db journal data "
+(( CORE )) && ALL=(token resolver-db data-entry-db mongo)
 asked=("$@")
 (( ${#asked[@]} )) || asked=("${ALL[@]}")
+if (( CORE )); then
+  for name in "${asked[@]}"; do
+    [[ $PORTAL_ONLY == *" $name "* ]] && { echo "$name: the portal's secret, and this installation is the resolver alone (no portal): nothing to rotate"; exit 2; }
+  done
+fi
 for name in "${asked[@]}"; do
   [[ " ${KNOWN[*]} " == *" $name "* ]] || { echo "Unknown secret: $name (one of: ${KNOWN[*]})"; exit 2; }
 done

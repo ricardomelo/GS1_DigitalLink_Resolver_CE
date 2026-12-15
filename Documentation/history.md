@@ -2805,3 +2805,18 @@ one, import on the new, then the invitations, the domains' proofs and certificat
 API keys), and the format's page on what a reader checks. The item leaves the backlog; 11.2, deleting one's own account,
 no longer waits for it.
 
+## Session 98 — deleting one's own account; item 11.2, its record and delivery 1
+
+Item 11.2 began with its record, [ADR 0086](adr/0086-account-and-organisation-deletion.md), and five mock-ups drawn on the
+real portal. The record had to say what deletion cannot reach: the audit trail is sealed and the portal may only add to
+it, so the events a person made stay for the installation's retention, and the nightly backups keep everything for
+their days. It also had to decide what happens to the records printed on packs when an organisation leaves (deleted, or
+left to the installation; a recall always stays) and how a mistake or a stolen session is undone: a password, an
+e-mailed link and thirty days in which the account is closed but can be restored.
+
+The first delivery (`0cdf9e4`) covers a person's own account: *Options → Delete my account…*, the e-mailed link
+confirmed on the sign-in page, the closed account's page with *Cancel the deletion*, the day shown in *Users* with an
+administrator's cancel, and the worker deleting the account when its days are over with everything it leaves behind.
+The single-use links had never needed a purpose check, since both kinds set a password; a deletion link would have been
+accepted by that page, so every link is now accepted only for its own purpose, and a test proves it both ways.
+

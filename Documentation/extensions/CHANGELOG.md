@@ -2,6 +2,30 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Deleting one's own account (session 98)
+- **Added: Delete my account…** (backlog item 11.2, delivery 1 of 3;
+  [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `0cdf9e4`): at the end of *Options*, below *Your
+  data*, anyone signed in deletes their own account. The dialog says what goes (the account with its preferences,
+  second factor and single sign-on, sessions, links, exported archives, and the API keys the person created, revoked)
+  and what stays (the sealed audit trail for the installation's retention, the nightly backups for a few days), offers
+  *Download my data*, and asks for the user name typed and the password (and the app's code with two-step
+  verification); an account that signs in only by single sign-on confirms with a sign-in of the last 15 minutes. With
+  mail on and an address, a link valid for 24 hours confirms it from the sign-in page; otherwise the account closes at
+  once. A closed account stays so for **30 days**: its sessions end, and signing in shows only a page with the day,
+  *Download my data*, *Cancel the deletion* and *Sign out*; its organisation's administrators see *Deletion on <day>* in
+  *Users* and can cancel it too. Then the worker deletes it, with what it leaves behind, and sends a last message. Every
+  step is in the audit trail (`deletion-request`, `deletion-scheduled`, `deletion-cancel`, `account-delete`) and told
+  by e-mail, in the twelve languages. An organisation's last administrator, and the last server administrator, cannot
+  delete their accounts (the organisation with its last administrator is delivery 2).
+- **Changed:** an administrator's *Remove* in *Users* now also removes the person's archives, unfinished jobs and
+  pending changes awaiting approval at once (the API keys they created stay: the organisation decides); a link of one
+  purpose (choosing a password, confirming a deletion) is never accepted for another.
+- **New setting `PORTAL_DELETION_GRACE_DAYS`**: the days a closed account can still be restored, **30** when empty or
+  absent (0 to 90; 0: deleted at the worker's next hourly round).
+- **Operators:** nothing to do in `.env`; `git pull` and `docker compose up -d --build`. A backup restored after a
+  deletion brings the account back: the portal's log (`deletion: account <name> deleted`) and the journal's
+  `account-delete` events say which to delete again.
+
 ### The GS1 Barcode Syntax releases in the README (session 97)
 - **Added: badges of the GS1 Barcode Syntax Engine 1.4.1, Dictionary 2026-01-27 and Tests 2026-01-27** at the top of
   the README, the releases the Suite validates with (the engine's latest; its Dictionary and its linter routines, the

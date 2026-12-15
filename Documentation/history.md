@@ -2728,3 +2728,10 @@ presents as the part of the Suite that maps onto the official repository. The ch
 **3.8.0** (15 December): the two installations of item 8.3. A minor release: nothing to migrate, nothing to add to
 `.env`; only scripted answers to the installer move one line, behind its new first question.
 
+## Session 95 — master and upstream at 3.8.0
+
+`master` was fast-forwarded to `8d1b6a2` and its CI passed; the tag `v3.8.0` and its GitHub release are the owner's.
+`upstream` merged the release without the fork's own files, its inventory regenerated from a complete run there (9,287
+checks in 119 programs), and was pushed (`3eb4fba`): the pull request #134 now carries the resolver alone, as its new
+description says.
+

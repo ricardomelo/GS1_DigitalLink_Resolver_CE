@@ -2760,3 +2760,18 @@ owner runs with the steps given; ADR 0020's phase 4 records the change.
 The owner took item 7.2, production readiness on the servers, out of the backlog. The items that waited for it (10.5,
 the dynamic tests on staging; 7.4, the load tests; 7.5, service levels and runbooks) no longer depend on it; the
 production checklist stays in the operator's guide for whoever installs the Suite.
+
+## Session 96 — export of an organisation's and an account's data; item 11.1, delivery 1
+
+The first delivery of [ADR 0085](adr/0085-data-export-and-import.md) (`15559f9`): an organisation's page gained the tab
+*Export everything*, where its administrators ask for an archive of everything the organisation has — records with
+their authorship and revisions, settings, users, domains, brands and logos, forwarding rules, the description of its
+API keys and single sign-on, daily counts and the audit trail with its seals — and *Options* gained *Your data*, a
+person's own copy. The format is documented for other software ([export-format.md](export-format.md)), with a JSON
+Schema per file. Every file is written from a list of allowed fields, so no secret can slip in when the portal stores
+something new; the test looks for every password hash, second factor, session, token, key and secret in every byte of
+the archives. The journal travels with its seals, and its hashes can be checked from the archive alone, which the
+import (delivery 2) will do. A server administrator may export any organisation, as support access, recorded in its
+trail and told to its administrators. 43 mutations of the code and the screen were all caught, two after a check was
+added (an archive past its day while MongoDB has not yet removed it; a person's own record change).
+

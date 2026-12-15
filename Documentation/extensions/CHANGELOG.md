@@ -2,6 +2,30 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Export of an organisation's and an account's data (session 96)
+- **Added: an organisation's archive** (backlog item 11.1, delivery 1 of 3;
+  [ADR 0085](../adr/0085-data-export-and-import.md); code `15559f9`): the organisation's page has a new tab, **Export
+  everything**, where its administrators ask for a ZIP of everything the organisation has in the installation — its
+  records with their authorship and revisions, its details, prefixes and settings, users and roles, domains, brands and
+  logos, forwarding rules, the description of its API keys and single sign-on, the daily counts of requests and its
+  audit trail with its seals — in a documented format ([export-format.md](../export-format.md), a JSON Schema per file
+  in `portal/export_schema/v1/`). No secret ever leaves: passwords, second factors, sessions, single-use tokens, API
+  keys' secrets, the single sign-on secret and domain proof codes are never read into an archive. The worker prepares
+  it; the person who asked receives an e-mail and downloads it for 24 hours; the tab lists the exports of the last 30
+  days. A server administrator may export any organisation (and the operator's codes): it is support access, recorded
+  in the organisation's audit trail and told to its administrators by e-mail. Every export and download is in the
+  audit trail.
+- **Added: Your data** in **Options**: anyone signed in downloads a copy of what the installation keeps about them —
+  profile and preferences, open sessions, the API keys they created (without secrets) and what they did according to
+  the audit trail.
+- **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`, no backup needed (no stored
+  data changes; archives live a day in the new collection `export_files`). Importing an archive is delivery 2.
+
+### Fixed (session 96)
+- **The tab icon shows the whole GS1 logo** (code `a44ed48`): the portal's and the home page's icon was a crop of the
+  logo's circle, which left out the "1"; both are now the whole logo on a square. Browsers keep icons for a while: a
+  forced reload shows the new one.
+
 ## 3.8.0 — 15 December 2026
 
 Two installations from one repository (backlog item 8.3, session 95, [ADR 0084](../adr/0084-installation-profiles.md)):

@@ -207,6 +207,13 @@ them but this one, and says how many; a spreadsheet import still running that wa
 too. If you do not recognise a session, end it and change your password. To end the
 session of this browser, use **Sign out** in the user menu.
 
+### Your data
+
+**Options** ends with **Your data**: **Download my data** saves a ZIP file with a copy of what the installation keeps
+about you — your profile and preferences, your open sessions, the API keys you created (never their secrets) and what
+you did according to the audit trail ([ADR 0085](adr/0085-data-export-and-import.md)). The file follows the Suite's
+documented format ([the export format](export-format.md)); the download is recorded in your audit trail.
+
 ### Two-step verification
 
 **Options** also holds **Two-step verification**: besides the password, signing in then asks for the 6-digit code that
@@ -1176,7 +1183,7 @@ without changing them, only through support access.
 **Organisation management** (user menu; the page is titled with the organisation's name) gathers an organisation's
 settings in one place, each in a tab: its **Details**, its **Prefixes**, its
 **Users** with their prefixes, its **Domains**, its **Item page** brands, its **Organisation sign-in**, its **API
-keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets** and its **Security**. Each tab links to the screen that changes it. An organisation's
+keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets**, its **Security** and **Export everything**. Each tab links to the screen that changes it. An organisation's
 administrators see their own; the server administrator opens any organisation from **Organisations** (**Open**),
 changes its prefixes on the **Prefixes** tab, and reaches another organisation's brands and API keys through support
 access; without choosing an organisation, the page shows the operator's own settings.
@@ -1310,6 +1317,21 @@ organisation has none yet*).
 
 ![The Targets tab with the list for the safety-critical links only](images/guide/targets-scope.png)
  The server's older data entry API, when the operator opens it to a system, refuses the same addresses for every new link ([ADR 0048](adr/0048-data-entry-target-rule.md)).
+
+**Export everything**, the last tab, prepares a ZIP file with everything the organisation has in the installation, to
+take it to another installation or keep a copy ([ADR 0085](adr/0085-data-export-and-import.md)): its records with who
+made them and their revisions, its details, prefixes and settings, its users and roles, domains, brands and logos,
+forwarding rules, the description of its API keys and organisation sign-in, the daily counts of requests and its audit
+trail with its seals. The tab lists what goes in and what never leaves: passwords, second factors and sessions, the
+secrets of API keys and of organisation sign-in, domains' proof codes, and single requests (only the daily counts).
+**Export the organisation's data** starts it in the background; the list below, **Latest exports**, shows it
+*Queued*, then *Preparing… n%*, then *Ready* with **Download** and the hours it lasts (24); you also receive an e-mail
+when it is ready. Only the person who asked downloads it; the other administrators see it listed. One export at a time:
+a second waits until the first is done (*An export of this organisation is already being prepared*). After 24 hours the
+file is deleted (*Expired*); the list keeps 30 days. A server administrator may export any organisation, and the
+operator's codes: for an organisation it is support access, marked so in the list, recorded in its audit trail and told
+to its administrators by e-mail. The file's format is described for other software in
+[the export format](export-format.md); importing it is the next part of this work.
 
 ### Approvals (editors and administrators)
 

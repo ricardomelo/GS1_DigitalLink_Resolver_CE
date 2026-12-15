@@ -2745,3 +2745,7 @@ never overwrites unless asked; users arrive without passwords, domains are prove
 read-only imported chain. The new tab of the organisation's page is *Export everything*: the name *Data* was already
 its details' tab.
 
+## Session 96 — item 8.1 closed
+
+The owner closed item 8.1, the errata and Work Requests to GS1 drafted in October: what they reported has been corrected
+in the Suite and carried to the official project in the pull request #134, so nothing remains to send separately.

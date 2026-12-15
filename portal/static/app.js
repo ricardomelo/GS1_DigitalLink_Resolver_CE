@@ -2528,9 +2528,18 @@ function orgExports(d) {
 /* The strict mode for safety-critical link types (ADR 0022, section 2.4): set by the organisation's administrators and
    the server administrators (the operator's for the keys no organisation holds); off by default, read only in support
    access. The table shows what a request receives with the mode off and on. */
+/* The notice beside the controls a healthcare operator may rely on (recalls, the strict mode, approval, reason,
+   signature): the Suite has not been validated or certified for healthcare. */
+function healthNote(id) {
+  const note = el("p", "status is-warn health-note", t("health.notValidated"));
+  note.id = id;
+  return note;
+}
+
 function orgResolution(d) {
   const r = d.resolution;
-  const out = [el("h3", "", t("resolution.title")), el("p", "field-msg", t("resolution.intro"))];
+  const out = [healthNote("org-resolution-health"), el("h3", "", t("resolution.title")),
+               el("p", "field-msg", t("resolution.intro"))];
   const types = el("ul", "resolution-types");
   types.id = "org-resolution-types";
   r.types.forEach(code => {
@@ -2687,7 +2696,8 @@ async function saveOrgSafetyChecks() {
    access. Lists who has not set it up yet. */
 function orgSecurity(d) {
   const x = d.secondFactor;
-  const out = [el("h3", "", t("tf.title")), el("p", "field-msg", t(d.operator ? "tf.orgIntroOperator" : "tf.orgIntro"))];
+  const out = [healthNote("org-security-health"), el("h3", "", t("tf.title")),
+               el("p", "field-msg", t(d.operator ? "tf.orgIntroOperator" : "tf.orgIntro"))];
   const label = el("label", "choice");
   const box = el("input");
   Object.assign(box, { type: "checkbox", id: "org-tf-required", checked: x.required, disabled: !x.editable });

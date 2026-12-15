@@ -652,6 +652,7 @@
     "before the setting, the menu has no Approvals item",
     "the Security tab: the section, its explanation, off, and how many people can approve",
     "…switched on and saved; the state says who and when",
+    "the Security tab says the Suite is not validated for healthcare",
     "the Approvals item is in the menu of the organisation's editors",
     "…not of its readers",
     "a record without a pending change shows no notice",
@@ -689,7 +690,7 @@
     "…signed: approved and written, the author's signature then the approver's",
     "…the audit trail shows both signatures in its Detail column"
    ],
-   "count": 39,
+   "count": 40,
    "ciOnly": false
   },
   "authz_matrix": {
@@ -1966,9 +1967,9 @@
   "docs": {
    "area": "The documents",
    "checks": [
-    "features.md: every table has a Checks column (300 features)",
+    "features.md: every table has a Checks column (302 features)",
     "…every feature cites at least one check",
-    "…each reference names a program of the inventory (882 references)",
+    "…each reference names a program of the inventory (897 references)",
     "…and words found in one of its checks",
     "every test program is in the inventory (121)",
     "…and the inventory holds no program that no longer exists",
@@ -7174,6 +7175,7 @@
     "the dialog opens, titled, naming the product and its code",
     "…offering the whole product (its 3 records), chosen, or one batch",
     "…prefilled with the record's recall status link and its language",
+    "…saying that the Suite is not validated for healthcare",
     "…saying what every scan of the product will open",
     "one batch without its value: Type the batch., nothing written, the dialog open",
     "…a batch with a record says so, and what a scan of it will open",
@@ -7193,7 +7195,7 @@
     "the Requests screen offers the filter Recall notice",
     "…and marks the request a batch's notice answered"
    ],
-   "count": 24,
+   "count": 25,
    "ciOnly": false
   },
   "recalls_portal": {
@@ -8384,6 +8386,7 @@
     "the import's preview: the row marked with what LOTD lacks",
     "…the warnings counted above the table",
     "the Resolution tab (Portuguese): one batch lacks safety-critical links, named with its types",
+    "the Resolution tab (Portuguese) says the Suite is not validated for healthcare",
     "the Resolution tab (Portuguese): the scheduled checks of the safety-critical links, daily, not run yet (ADR 0073)",
     "…set to weekly and saved",
     "the Resolution tab (Portuguese): the daily check of recall walk-ups, not run yet, nothing to set",
@@ -8398,7 +8401,7 @@
     "…switched on and saved",
     "…the operator's Targets tab, without a list, warns that safety-critical links cannot be saved"
    ],
-   "count": 23,
+   "count": 24,
    "ciOnly": false
   },
   "scan_search": {
@@ -9940,16 +9943,16 @@
    "count": 8,
    "ciOnly": false
   },
-  "postgres_backend": {
-   "area": "Data store, installation and operation",
-   "checks": [],
-   "count": 19,
-   "ciOnly": true
-  },
   "store_mongodb": {
    "area": "Data store, installation and operation",
    "checks": [],
    "count": 285,
+   "ciOnly": true
+  },
+  "postgres_backend": {
+   "area": "Data store, installation and operation",
+   "checks": [],
+   "count": 19,
    "ciOnly": true
   }
  }

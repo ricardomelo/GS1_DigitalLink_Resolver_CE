@@ -205,7 +205,8 @@ and reads the API token from `SESSION_TOKEN` (default `secret`, as in `.env.exam
 `docs/screenshots.py` is not a test: it produces the screenshots of the top-level README
 (`Documentation/images/*.png`) and of the portal user guide (`Documentation/images/guide/*.png`)
 from the real portal and home page with example data, hiding the GS1 logo; run it again after visual changes
-(`pip install pillow playwright`) and commit only the images that really changed.
+(`pip install pillow playwright`) and commit only the images that really changed. `docs/highlights.py`, likewise not a test, takes
+the README's *Features at a glance* pictures that show a screen in English (`Documentation/images/highlights/`).
 
 **GS1 Barcode Syntax Engine for data attributes.** The portal validates GS1 Digital Link data attributes
 with the engine's native library, built by `portal/tools/build-syntax-engine.sh` (needs `curl`, `sha256sum`, `make` and

@@ -2674,3 +2674,15 @@ project's changes with its PostgreSQL back end (8.2). A minor release: nothing t
 `.env`. After the tag, the official `master` and the tag are merged into `upstream`, which brings the pull request #134
 up to date.
 
+## Session 95 — master, upstream and the official history
+
+The owner authorised the release: `master` was fast-forwarded to `d16b1d0` (the tag `v3.7.0` and its GitHub release are
+the owner's). Its first CI run failed once in the portal's browser tests: `forwarding_e2e` waited thirty seconds for the
+overview's forwarding tiles; the same tree had passed on `gs1br/develop`, and the failed job passed when run again — a
+slow runner, noted to watch. `upstream` then merged the release, without the fork's own files, and the official
+`master`: every conflict kept upstream's side and the merge changed no file, which shows that the release already held
+every official change since `bf885fd`. Upstream's inventory was regenerated from a complete run there (9,195 checks in
+118 programs) and the branch pushed (`a89bbed`), so the pull request #134 can be merged again; item 8.2 is done. The
+owner then asked whether the Suite should come in two installations, the resolver alone or everything, and whether the
+contribution to GS1 should be one pull request or several: both became backlog items 8.3 and 8.4.
+

@@ -2735,3 +2735,13 @@ presents as the part of the Suite that maps onto the official repository. The ch
 checks in 119 programs), and was pushed (`3eb4fba`): the pull request #134 now carries the resolver alone, as its new
 description says.
 
+## Session 95 — export and import of an organisation's data: the decision
+
+Item 11.1 began with its record, [ADR 0085](adr/0085-data-export-and-import.md), and four mock-ups drawn on the real
+portal, saved to the Drive and taken as approved under the owner's standing decision. Two archives: an organisation's,
+for a move or a restore, and a person's own copy. One documented format, a ZIP of JSON Lines files with a manifest and
+the SHA-256 of each; no secret ever leaves. Import is a server administrator's, always through a preview, adds and
+never overwrites unless asked; users arrive without passwords, domains are proved again, and the journal travels as a
+read-only imported chain. The new tab of the organisation's page is *Export everything*: the name *Data* was already
+its details' tab.
+

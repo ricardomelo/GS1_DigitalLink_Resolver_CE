@@ -2820,3 +2820,10 @@ administrator's cancel, and the worker deleting the account when its days are ov
 The single-use links had never needed a purpose check, since both kinds set a password; a deletion link would have been
 accepted by that page, so every link is now accepted only for its own purpose, and a test proves it both ways.
 
+## Session 98 — release 3.9.0
+
+At the owner's request, before the next session, every branch was brought up to date: the CHANGELOG's Unreleased
+sections since 3.8.0 (export and import of an organisation's data, the notice that the Suite is not validated for
+healthcare, the GS1 Barcode Syntax badges, the fixed tab icon, deleting one's own account) became release 3.9.0, `master`
+moved to it, and the release was merged into `upstream`, which pull request #134 to the official project follows.
+

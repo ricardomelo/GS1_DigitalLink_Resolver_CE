@@ -2,6 +2,19 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.9.0 — 15 December 2026
+
+An organisation's data moves with it, and people can leave (backlog items 11.1 and 11.2, sessions 96 to 98,
+[ADR 0085](../adr/0085-data-export-and-import.md) and [ADR 0086](../adr/0086-account-and-organisation-deletion.md)):
+an organisation's administrators export everything it has in one documented archive, server administrators import such
+an archive into this or another installation through a preview, anyone downloads what the installation keeps about them,
+and anyone deletes their own account after thirty days in which it can be restored (deleting an organisation with its
+last administrator comes next). The Suite now says plainly that it is not validated for healthcare. A minor release:
+nothing to migrate and nothing to add to `.env` (two new settings, `PORTAL_IMPORT_MAX_MB` and
+`PORTAL_DELETION_GRACE_DAYS`, have their defaults). **Operators:** a backup first (`sudo scripts/resolver-backup.sh`:
+`portal-db-init` gives the portal's database user the new collection `journal_imported`), then `git pull` and
+`docker compose up -d --build`.
+
 ### Deleting one's own account (session 98)
 - **Added: Delete my account…** (backlog item 11.2, delivery 1 of 3;
   [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `0cdf9e4`): at the end of *Options*, below *Your

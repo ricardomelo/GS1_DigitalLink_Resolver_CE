@@ -1158,6 +1158,39 @@ belong to no organisation (the operator's).
   page compresses it, the portal checks it (a refused file names the problem, and the list in use stays) and replaces
   the list in use at once. The panel shows the list's date, its number of prefixes and who uploaded it when; a list older
   than the one in use is asked about first. Upload each new version GS1 publishes; nothing is downloaded automatically.
+- **Import an organisation…** brings in an archive made with an organisation's **Export everything** (below), from this
+  installation or from another one ([ADR 0085](adr/0085-data-export-and-import.md) §5). It takes three steps, and
+  nothing is written before the third:
+  1. **File**: choose the `.gs1suite.zip`. It is sent in parts (*Sending the file… n%*) and checked before anything is
+     read from it: its size (at most 50 MB unless the operator chose another limit), the files it holds and where, how
+     much each one expands, and the fingerprint (SHA-256) of every file against its manifest; a file changed or damaged
+     after the export, an archive of a later version or a person's own archive is refused, saying why. The dialog then
+     shows its **format** (*checked*), its **origin** (the installation, the Suite's version, who exported it and
+     when), the **organisation** and its prefixes, and its **content**. Choose **Into**: **A new organisation** — with
+     the archive's prefixes, under the name shown or another one; not offered while one of those prefixes belongs to an
+     organisation here — or **An existing organisation**, one whose prefixes hold the archive's (to restore an
+     organisation, or bring in what it did elsewhere). The operator's archive goes into **The operator's records**.
+  2. **Preview**, prepared in the background: a table of the parts — records, users, domains, brands, forwarding rules,
+     daily counts of requests — with how many are **New**, **Identical**, **Different** and **Refused**, each refusal
+     with its reason (*user name already used here*, *target outside the rules*, *domain verified by another
+     organisation*…; **Items refused or different** names them). The audit trail's events are counted apart.
+     **After the import** says what remains to do: users with an e-mail address are invited and choose their own
+     password; users without one arrive without a password you know (reset it in **Users** to give them one); new
+     domains must be proved again by their DNS record; API keys do not come (the organisation makes new ones); single
+     sign-on arrives switched off until its secret is entered; a new organisation keeps its details and settings as they
+     were, an existing one keeps its own. When records differ, **Replace the records that differ** takes the archive's
+     version (one changed here after the preview stays as it is). Give a **reason for change** if you wish; an
+     organisation that requires one, or a signature, asks for it. When the records to write hold safety-critical
+     links, the notice that the Suite is not validated for healthcare is shown.
+  3. **Apply the import**, also in the background, then its results: the organisation created (or the existing one),
+     the parts' numbers, who was invited and who needs a reset. **Back** returns to step 1 to choose another
+     destination; a preview can be applied once, within 30 minutes.
+
+  Nothing already here is overwritten unless you chose to replace records that differ; every record goes through the
+  same checks as the editor. The archive's audit trail does not join this installation's: it is kept apart, read
+  only, and offered in the organisation's **Audit trail** as an **Origin** (section 15). The import itself is in the
+  organisation's audit trail (*Organisation imported*), with the archive's fingerprint, its origin, the numbers and the
+  reason.
   When GS1's date on the list in use is 90 days old or more (`PORTAL_MONITOR_GCP_DAYS`), the panel says so under it and
   the server administrators receive an alert by e-mail, repeated weekly until a newer list is uploaded.
   With a list, an organisation's prefix that disagrees with it is pointed out under its prefixes — longer than GS1's
@@ -1359,7 +1392,8 @@ a second waits until the first is done (*An export of this organisation is alrea
 file is deleted (*Expired*); the list keeps 30 days. A server administrator may export any organisation, and the
 operator's codes: for an organisation it is support access, marked so in the list, recorded in its audit trail and told
 to its administrators by e-mail. The file's format is described for other software in
-[the export format](export-format.md); importing it is the next part of this work.
+[the export format](export-format.md); a server administrator imports it with **Organisations → Import an
+organisation…** (above).
 
 ### Approvals (editors and administrators)
 
@@ -1596,6 +1630,13 @@ A change to a record is written to the audit trail before it is made. If the tra
 database is unavailable), the portal refuses the change — *The audit journal could not be written* — and nothing is
 changed; try again in a moment. When the resolver then refuses a change, the trail shows *Change not completed* after
 the attempt, and the record's history leaves the attempt out.
+
+**Origin.** When an organisation came from an archive (**Organisations → Import an organisation…**), its trail also
+holds the audit trail of the installation it came from, kept apart and read only. **Origin** (shown only then) chooses
+between **This installation** and each import (*Imported from id.old.example on … (events: n)*); the imported events
+are marked *imported from …* in the *Organisation* column and filtered the same way. **Verify integrity** lists the
+imported chains too (*Imported from … · Records*), each checked from its own seals: they show that the history is the
+one its origin wrote, not that it happened here.
 
 **Verify integrity.** Every event is sealed in a chain: one per organisation and kind of event (*Sign-ins*, *Records*,
 *Administration*), each event bound to the one before it with a key that is not kept in the database, so an event

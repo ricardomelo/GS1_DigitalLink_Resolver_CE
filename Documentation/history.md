@@ -2797,3 +2797,11 @@ and the Tests (the linter routines published with it, in the same GS1 repository
 that engine carries and compiles into every service. The documents' test keeps the badges and the sentence in step with
 the release pinned in `docker-compose.yml`, so the next update of the engine cannot leave them behind.
 
+## Session 97 — export and import of an organisation's data: the documents; item 11.1 done
+
+The third delivery of [ADR 0085](adr/0085-data-export-and-import.md): the user guide's *Import an organisation…* and
+the audit trail's *Origin*, the operator's guide's move of an organisation between installations (export on the old
+one, import on the new, then the invitations, the domains' proofs and certificates, the single sign-on secret and new
+API keys), and the format's page on what a reader checks. The item leaves the backlog; 11.2, deleting one's own account,
+no longer waits for it.
+

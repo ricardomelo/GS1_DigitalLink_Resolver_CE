@@ -100,7 +100,25 @@ the archives until this page and the schemas list it.
 | `api-keys.jsonl` | an API key the person created, as in §3 | `api-keys.schema.json` |
 | `journal.jsonl` | an event the person made, as the audit trail shows it: `at`, `user`, `action`, `tenant`, `byOperator`, `anchor`, `qpath`, `detail`, `reason`, `signatures` (no record's content, no seal) | `account-journal.schema.json` |
 
-## 7. Versions
+## 7. Reading an archive
+
+What the Suite checks before it imports an archive (ADR 0085 §5.2), and what another reader should check too:
+
+- the archive is a ZIP of at most the reader's limit (the Suite's `PORTAL_IMPORT_MAX_MB`, 50 MB by default), with at
+  most 50,000 entries, each a relative path inside the archive (no `..`, no drive, no backslash, never twice), none
+  expanding more than 100 times once larger than 64 kB;
+- `manifest.json` names the format `gs1-resolver-suite-export` and a version the reader knows; every file it lists is
+  there, with the SHA-256 and, for JSON Lines, the number of lines it gives; an organisation's archive lists every file
+  of §3 and no other (logos under `brands/`);
+- every file holds to its JSON Schema (a JSON Lines file line by line); the schemas refuse the fields of secrets
+  (`hash`, `token`, `totp`…), so an archive that carries one is refused;
+- the journal's chains are checked from their own hashes (§4); the HMAC (`mac`) can only be checked with the source's
+  key, which never leaves it.
+
+The Suite then previews and imports it as ADR 0085 §5 and §13 describe; an account's archive is a copy for its person
+and is not imported.
+
+## 8. Versions
 
 Version 1 is the first. A later version adds fields freely (a reader of version 1 ignores them); a change that a
 reader of version 1 would misread (a field renamed, a meaning changed, a file removed) makes the next version, with its

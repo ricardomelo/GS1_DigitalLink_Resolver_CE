@@ -358,6 +358,21 @@ Rules, checked on the server:
 - a spreadsheet import checks each record again when it is written, so a prefix that changed hands since the
   preview is not written (`access.prefix` in the result).
 
+**Moving an organisation between installations** ([ADR 0085](../adr/0085-data-export-and-import.md)): on the old
+installation its administrators (or a server administrator) use **Export everything** on the organisation's page; on
+the new one a server administrator uses **Organisations → Import an organisation…** with that file. The archive
+arrives in parts of 512 kB, so no proxy's limit changes; `PORTAL_IMPORT_MAX_MB` (50) bounds its size. It is checked
+before anything is read (entries, paths, expansion, the SHA-256 of every file, each line against the format's schemas,
+[export-format.md](../export-format.md)), previewed and imported by the worker, and never overwrites what is there
+unless the records that differ are replaced. Afterwards: users with an address receive an invitation (mail must be
+on); users without one are reset in **Users**; each domain is proved again by its DNS record and gets its site and
+certificate on the new host (`scripts/custom-domains.sh`, section *Organisations' own domains*); the single sign-on
+secret is entered again; API keys are made again and given to the systems that use them; the old installation's
+printed codes keep pointing at it until its name moves. The organisation's old audit trail lives apart, read only, in
+the collection `journal_imported` of the journal's database (the portal's role may read and insert there only;
+`portal-db-init` sets it); it is in the daily backup with the rest. Back up before a large import: it adds records,
+users and settings in one job.
+
 Upgrading changes nothing until the first tenant is created: every existing user becomes a user of the operator.
 **Creating a tenant takes its records away from the operator's users, server administrators included.** Each
 tenant's last "check every record" result is its own. The record list shows who created or changed a record

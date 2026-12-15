@@ -30,8 +30,10 @@
 - **Operators:** a backup first (`sudo scripts/resolver-backup.sh`: the journal's database gains the collection
   `journal_imported`, and `portal-db-init` widens the portal's journal role to it), then `git pull` and
   `docker compose up -d --build`; nothing to add to `.env` unless another maximum is wanted
-  (`grep -q '^PORTAL_IMPORT_MAX_MB=' .env || printf 'PORTAL_IMPORT_MAX_MB=100\n' >> .env`). The user guide's and the
-  operator's guide's pages on the import come with delivery 3.
+  (`grep -q '^PORTAL_IMPORT_MAX_MB=' .env || printf 'PORTAL_IMPORT_MAX_MB=100\n' >> .env`).
+- **Documents** (delivery 3; item 11.1 done): the user guide describes the import's three steps and the audit trail's
+  *Origin*; the operator's guide, moving an organisation between installations and what to do afterwards; the export
+  format, what a reader checks before it imports an archive.
 
 ### Export of an organisation's and an account's data (session 96)
 - **Added: an organisation's archive** (backlog item 11.1, delivery 1 of 3;

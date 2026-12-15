@@ -2320,8 +2320,7 @@ async function startDataExport() {
 }
 
 /* Options → Your data (ADR 0085 §2): the archive of what the installation keeps about the signed-in person. */
-async function downloadMyData() {
-  const button = $("#your-data-download"), box = $("#your-data-status");
+async function downloadMyData(event, button = $("#your-data-download"), box = $("#your-data-status")) {
   button.disabled = true;
   box.hidden = true;
   const fail = (key, params) => {
@@ -3804,6 +3803,9 @@ function userRow(u) {
   cell("users.email", email);
   const state = cell("users.state", t(u.disabled ? "users.disabled" : u.invited ? "users.invitedState"
                                       : u.mustChange ? "users.mustChange" : "users.active"));
+  if (u.deletionAt) {                                // the person asked for their account's deletion (ADR 0086 §4.4)
+    state.replaceChildren(el("span", "user-deletion", t("users.deletionOn", { day: formatDay(u.deletionAt) })));
+  }
   const tf = document.createElement("div");           // the second factor (ADR 0072)
   tf.className = "user-tf";
   const badge = el("span", "tf-badge " + (u.secondFactor ? "tf-on" : u.secondFactorRequired ? "tf-missing" : "tf-off"),
@@ -3827,6 +3829,7 @@ function userRow(u) {
   };
   button("users.save", () => saveUser(u.username, { role: role.value, prefixes: prefixes.getValues(),
                                                     email: email.value.trim() }), "btn-secondary");
+  if (u.deletionAt) button("users.cancelDeletion", () => cancelUserDeletion(u.username), "btn-secondary");
   if (u.username !== CONFIG.user) {                // your own password: user menu → Options
     button(mailLink(u) && u.invited ? "users.resendInvite" : "users.resetPassword", () => resetUser(u));
     button(u.disabled ? "users.enable" : "users.disable", () => saveUser(u.username, { disabled: !u.disabled }));
@@ -3898,6 +3901,16 @@ async function resetUser(u) {
     const result = await api("POST", `users/${encodeURIComponent(username)}/reset`, {});
     usersStatus("ok", result.code, result.params);
     if (result.password) showTemporaryPassword("users.tempPasswordReset", username, result.password);
+    loadUsers();
+  } catch (e) {
+    usersStatus("error", e.code, e.params);
+  }
+}
+
+async function cancelUserDeletion(username) {
+  try {
+    const result = await api("DELETE", "users/" + encodeURIComponent(username) + "/deletion");
+    usersStatus("ok", result.code, result.params);
     loadUsers();
   } catch (e) {
     usersStatus("error", e.code, e.params);
@@ -8187,7 +8200,111 @@ function setupOptions() {
   $("#prefs-form").addEventListener("submit", savePreferences);
   $("#sessions-end-others").addEventListener("click", endOtherSessions);
   $("#your-data-download").addEventListener("click", downloadMyData);
+  $("#account-deletion-open").addEventListener("click", openDeletion);
+  $("#deletion-form").addEventListener("submit", askDeletion);
+  $("#deletion-cancel").addEventListener("click", () => $("#deletion-dialog").close());
+  $("#deletion-close").addEventListener("click", () => $("#deletion-dialog").close());
+  $("#deletion-download").addEventListener("click", e => downloadMyData(e, e.currentTarget, $("#deletion-status")));
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });   // click on the backdrop
+}
+
+/* ------------------------------------------------------------------ deleting one's own account (ADR 0086)
+   Options → Delete my account… opens a dialog saying what goes and what stays, offering the archive, and asking the
+   user name typed and the password (and a code of the app); with mail, a link confirms it. A closed account sees only
+   its page (showClosing()) until the grace period ends. */
+function deletionStatus(kind, key, params) {
+  const box = $("#deletion-status");
+  box.hidden = !key;
+  box.className = "status" + (kind ? " is-" + kind : "");
+  if (key) I18N.set(box, key, params);
+}
+
+/* A day the server gives as YYYY-MM-DD (the installation's time zone), in the reader's language. */
+function deletionDay(day) {
+  return day ? new Intl.DateTimeFormat(I18N.locale, { dateStyle: "long", timeZone: "UTC" }).format(new Date(day + "T12:00:00Z"))
+             : "—";
+}
+
+async function openDeletion() {
+  $("#deletion-form").reset();
+  deletionStatus();
+  $("#deletion-content").hidden = true;
+  $("#deletion-submit").hidden = true;
+  $("#options-dialog").close();
+  $("#deletion-dialog").showModal();
+  let plan;
+  try {
+    plan = await api("GET", "account/deletion");
+  } catch (e) {
+    deletionStatus("error", e.code, e.params);
+    return;
+  }
+  if (plan.support) return deletionStatus("error", "deletion.readOnly");
+  if (plan.lastServerAdmin) return deletionStatus("error", "users.lastAdmin");
+  if (plan.lastAdmin) return deletionStatus("error", "deletion.lastAdmin", { organisation: plan.organisation?.name || "" });
+  I18N.set($("#deletion-goes-title"), "deletion.goesTitle", { days: plan.graceDays });
+  I18N.set($("#deletion-keys"), "deletion.goesKeys", { count: plan.apiKeys });
+  $("#deletion-keys").hidden = !plan.apiKeys;
+  const sso = plan.confirm === "sso";
+  $("#deletion-password-field").hidden = sso;
+  $("#deletion-code-field").hidden = sso || !plan.withCode;
+  I18N.set($("#deletion-note"), plan.mail ? "deletion.noteMail" : "deletion.noteNow", { days: plan.graceDays });
+  I18N.set($("#deletion-submit"), plan.mail ? "deletion.submitMail" : "deletion.submit");
+  $("#deletion-content").hidden = false;
+  if (sso && !plan.ssoRecent) return deletionStatus("error", "deletion.signInAgain");
+  $("#deletion-submit").hidden = false;
+  $("#deletion-username").focus();
+}
+
+async function askDeletion(event) {
+  event.preventDefault();
+  const button = $("#deletion-submit");
+  button.disabled = true;
+  try {
+    const result = await api("POST", "account/deletion", {
+      username: $("#deletion-username").value.trim(), password: $("#deletion-password").value,
+      code: $("#deletion-code").value.replace(/\s+/g, ""),
+    });
+    if (result.code === "deletion.scheduled") {        // without mail: closed at once, its sessions ended
+      location.replace("login?reason=deletionScheduled");
+      return;
+    }
+    $("#deletion-content").hidden = true;
+    button.hidden = true;
+    I18N.set($("#deletion-cancel"), "options.close");
+    deletionStatus("ok", result.code, result.params);
+  } catch (e) {
+    $("#deletion-password").value = "";
+    $("#deletion-code").value = "";
+    deletionStatus("error", e.code, e.params);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+function showClosing() {
+  const dialog = $("#closing-dialog");
+  const render = () => {
+    I18N.set($("#closing-text"), "deletion.closedText", { day: deletionDay(CONFIG.deletion.day) });
+    $("#closing-day").textContent = deletionDay(CONFIG.deletion.day);
+  };
+  render();
+  document.addEventListener("localechange", render);
+  dialog.addEventListener("cancel", e => e.preventDefault());          // no way round it but its buttons
+  $("#closing-signout").addEventListener("click", signOut);
+  $("#closing-download").addEventListener("click", e => downloadMyData(e, e.currentTarget, $("#closing-status")));
+  $("#closing-cancel").addEventListener("click", async () => {
+    const box = $("#closing-status");
+    try {
+      await api("DELETE", "account/deletion");
+      location.reload();
+    } catch (e) {
+      box.hidden = false;
+      box.className = "status is-error";
+      I18N.set(box, e.code, e.params);
+    }
+  });
+  dialog.showModal();
 }
 
 /* ------------------------------------------------------------------ language menu */
@@ -8209,7 +8326,7 @@ document.addEventListener("localechange", () => {
 async function init() {
   // An invitation or recovery link opened while someone is signed in in this browser: the sign-in page redirected
   // here, keeping the fragment. The link is for choosing a password, so this session ends and the page goes back.
-  if (/^#(invite|reset)=/.test(location.hash)) {
+  if (/^#(invite|reset|delete)=/.test(location.hash)) {
     try { await api("POST", "logout", {}); } catch { /* signed out locally anyway */ }
     location.replace("login" + location.hash);
     return;
@@ -8400,6 +8517,11 @@ async function init() {
     CONFIG = await api("GET", "config");
   } catch (e) {
     showStatus("error", "error.config", { detail: t(e.code, e.params) });
+    return;
+  }
+  if (CONFIG.deletion) {                         // an account closed for its deletion: only its page (ADR 0086 §4.2)
+    $("#user-name").textContent = CONFIG.user;
+    showClosing();
     return;
   }
   document.body.dataset.role = CONFIG.role;

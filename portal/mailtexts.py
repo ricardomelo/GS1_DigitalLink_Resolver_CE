@@ -513,6 +513,30 @@ TEXTS = {
                   "{link}\n\n"
                   "O arquivo traz os cadastros, os usuários, as configurações e a trilha de auditoria da organização, mas nenhuma senha nem outro segredo. Guarde-o onde só quem precisa possa lê-lo."),
     },
+    "deletion-confirm": {
+        "en-GB": ("Confirm the deletion of your account",
+                  "Hello,\n\nSomeone signed in as {user} asked, in the link management portal of {operator}, for this account to be deleted. If it was you, confirm it by opening this link within {hours} hours:\n\n{link}\n\nThe account is then closed for {days} days, in which you can still sign in and cancel the deletion; after that it is deleted. What you did stays in the audit trail for the installation's retention. If you did not ask for it, ignore this message and change your password: nothing happens without the link."),
+        "pt-BR": ("Confirme a exclusão da sua conta",
+                  "Olá,\n\nAlguém conectado como {user} pediu, no portal de gestão de links de {operator}, a exclusão desta conta. Se foi você, confirme abrindo este link em até {hours} horas:\n\n{link}\n\nA conta fica então encerrada por {days} dias, em que você ainda pode entrar e cancelar a exclusão; depois disso ela é excluída. O que você fez continua na trilha de auditoria pelo prazo de retenção da instalação. Se não foi você, ignore esta mensagem e troque a sua senha: nada acontece sem o link."),
+    },
+    "deletion-scheduled": {
+        "en-GB": ("Your account will be deleted on {day}",
+                  "Hello,\n\nThe deletion of your account {user} in the link management portal was confirmed. The account is closed: no one can use it, and it will be deleted on {day}.\n\nUntil then you can sign in, download a copy of your data and cancel the deletion:\n\n{link}\n\nThe audit trail keeps what you did for the installation's retention, and the nightly backups keep a copy for a few days more."),
+        "pt-BR": ("Sua conta será excluída em {day}",
+                  "Olá,\n\nA exclusão da sua conta {user} no portal de gestão de links foi confirmada. A conta está encerrada: ninguém pode usá-la, e ela será excluída em {day}.\n\nAté lá você pode entrar, baixar uma cópia dos seus dados e cancelar a exclusão:\n\n{link}\n\nA trilha de auditoria guarda o que você fez pelo prazo de retenção da instalação, e as cópias de segurança diárias guardam uma cópia por mais alguns dias."),
+    },
+    "deletion-cancelled": {
+        "en-GB": ("The deletion of your account was cancelled",
+                  "Hello,\n\nThe deletion of your account {user} in the link management portal was cancelled by {by} on {when} (UTC). The account works again as before. If you did not expect this, contact your administrator."),
+        "pt-BR": ("A exclusão da sua conta foi cancelada",
+                  "Olá,\n\nA exclusão da sua conta {user} no portal de gestão de links foi cancelada por {by} em {when} (UTC). A conta volta a funcionar como antes. Se não esperava isso, fale com o seu administrador."),
+    },
+    "deletion-done": {
+        "en-GB": ("Your account was deleted",
+                  "Hello,\n\nYour account {user} in the link management portal of {operator} was deleted on {when} (UTC), with its preferences, sessions and the API keys you created. This is the last message sent to this address. The audit trail keeps what you did for the installation's retention."),
+        "pt-BR": ("Sua conta foi excluída",
+                  "Olá,\n\nSua conta {user} no portal de gestão de links de {operator} foi excluída em {when} (UTC), com as suas preferências, sessões e as chaves de API que você criou. Esta é a última mensagem enviada a este endereço. A trilha de auditoria guarda o que você fez pelo prazo de retenção da instalação."),
+    },
     "data-export-support": {
         "en-GB": ("A server administrator exported the data of {organisation}",
                   "Hello,\n\n"

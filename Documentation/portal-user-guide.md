@@ -214,6 +214,31 @@ about you — your profile and preferences, your open sessions, the API keys you
 you did according to the audit trail ([ADR 0085](adr/0085-data-export-and-import.md)). The file follows the Suite's
 documented format ([the export format](export-format.md)); the download is recorded in your audit trail.
 
+### Deleting your account
+
+Below *Your data*, **Delete my account…** deletes your account
+([ADR 0086](adr/0086-account-and-organisation-deletion.md)). The dialog says what goes — your account with its
+preferences, second factor and single sign-on, your sessions, the links sent to you and the archives you exported, and
+the API keys you created, which are revoked — and what stays: the audit trail keeps what you did for the installation's
+retention (it is sealed and cannot be changed), and the nightly backups keep a copy for a few days. Download your data
+first if you want a copy.
+
+Type your user name and your password (and the code of your app if you use two-step verification). If you sign in only
+through your organisation's single sign-on, sign out and in again first: the deletion is accepted within 15 minutes of
+that sign-in. When the installation sends e-mail and your account has an address, a link goes to it, valid for 24
+hours: nothing happens until you open it and press **Confirm the deletion**. Otherwise the account closes at once.
+
+Once confirmed, the account is **closed for 30 days** (the installation may choose another number): no one can use it,
+and its sessions end. If you sign in during that time you see only a page with the day it will be deleted,
+**Download my data**, **Cancel the deletion** and **Sign out**; cancelling puts everything back as it was. Your
+organisation's administrators can cancel it too, in *Users*. When the days are over the account is deleted and a last
+message says so.
+
+> [!NOTE]
+> An organisation's last administrator cannot delete their account yet: make someone else administrator first, in
+> *Users*. Deleting an organisation together with its last administrator comes with a later version. The last server
+> administrator of an installation cannot delete their account either.
+
 ### Two-step verification
 
 **Options** also holds **Two-step verification**: besides the password, signing in then asks for the 6-digit code that

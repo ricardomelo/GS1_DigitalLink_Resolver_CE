@@ -866,6 +866,82 @@
         <button type="button" class="btn btn-secondary" id="your-data-download" data-i18n="yourData.download"></button>
       </div>
     </section>
+    <!-- Deleting one's own account (ADR 0086) -->
+    <section class="dialog-body" id="account-deletion" aria-labelledby="account-deletion-title">
+      <div class="deletion-zone">
+        <h3 id="account-deletion-title" data-i18n="deletion.title"></h3>
+        <p class="field-msg" id="account-deletion-intro" data-i18n="deletion.intro" data-i18n-params='{"days":30}'></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-delete" id="account-deletion-open" data-i18n="deletion.open"></button>
+        </div>
+      </div>
+    </section>
+  </dialog>
+
+  <!-- Deleting one's own account: what goes, what stays, the confirmation (ADR 0086 §3, mock-up 66) -->
+  <dialog id="deletion-dialog" aria-labelledby="deletion-dialog-title">
+    <div class="dialog-head">
+      <h2 id="deletion-dialog-title" data-i18n="deletion.dialogTitle"></h2>
+      <button type="button" class="dialog-close" id="deletion-close" data-i18n-attr="aria-label:options.close">×</button>
+    </div>
+    <form class="dialog-body" id="deletion-form" novalidate>
+      <div id="deletion-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div id="deletion-content" hidden>
+        <div class="deletion-boxes">
+          <div class="deletion-box gone">
+            <h3 id="deletion-goes-title" data-i18n="deletion.goesTitle"></h3>
+            <ul>
+              <li data-i18n="deletion.goesAccount"></li>
+              <li data-i18n="deletion.goesSessions"></li>
+              <li id="deletion-keys" data-i18n="deletion.goesKeys" data-i18n-params='{"count":0}'></li>
+            </ul>
+          </div>
+          <div class="deletion-box stays">
+            <h3 data-i18n="deletion.staysTitle"></h3>
+            <ul>
+              <li data-i18n="deletion.staysJournal"></li>
+              <li data-i18n="deletion.staysBackups"></li>
+            </ul>
+          </div>
+        </div>
+        <p><button type="button" class="link-button" id="deletion-download" data-i18n="yourData.download"></button></p>
+        <h3 data-i18n="deletion.confirmTitle"></h3>
+        <div class="deletion-fields">
+          <div>
+            <label for="deletion-username" data-i18n="deletion.username"></label>
+            <input id="deletion-username" type="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="deletion-password-field">
+            <label for="deletion-password" data-i18n="login.password"></label>
+            <input id="deletion-password" type="password" autocomplete="current-password">
+          </div>
+          <div id="deletion-code-field" hidden>
+            <label for="deletion-code" data-i18n="deletion.code"></label>
+            <input id="deletion-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+          </div>
+        </div>
+        <p class="field-msg" id="deletion-note"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="deletion-cancel" data-i18n="options.cancel"></button>
+        <button type="submit" class="btn btn-delete" id="deletion-submit" data-i18n="deletion.submit" hidden></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- An account closed for its deletion: only this page until the grace period ends (ADR 0086 §4.2, mock-up 68) -->
+  <dialog id="closing-dialog" aria-labelledby="closing-title">
+    <div class="dialog-body closing-page">
+      <h2 id="closing-title" data-i18n="deletion.closedTitle"></h2>
+      <p id="closing-text" data-i18n="deletion.closedText"></p>
+      <p class="closing-day" id="closing-day"></p>
+      <div id="closing-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" id="closing-cancel" data-i18n="deletion.cancel"></button>
+        <button type="button" class="btn btn-secondary" id="closing-download" data-i18n="yourData.download"></button>
+        <button type="button" class="btn btn-ghost" id="closing-signout" data-i18n="menu.logout"></button>
+      </div>
+    </div>
   </dialog>
 
   <!-- User administration (administrators) -->

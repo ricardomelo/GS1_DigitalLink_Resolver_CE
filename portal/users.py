@@ -55,13 +55,13 @@ EMAIL = re.compile(r"^[^@\s\x00-\x1f\x7f]{1,64}@[A-Za-z0-9](?:[A-Za-z0-9-]{0,61}
 EMAIL_MAX = 254
 FIELDS = ("hash", "role", "prefixes", "tenant", "email", "disabled", "mustChange", "created", "lastLogin",
           "invited", "language", "languageChosen", "notify", "sso", "uid", "sessionsEnded", "totp", "totpPending",
-          "mustChangeReason")
-# absent when empty; uid: a random id given at creation (an account removed and made again has another, ADR 0041 §2.4);
+          "mustChangeReason", "deletion")
+# absent when empty; deletion: a deletion the person asked for (deletion.py, ADR 0086); uid: a random id given at creation (an account removed and made again has another, ADR 0041 §2.4);
 # sessionsEnded: when its sessions were ended other than by signing out (sessions._record_end()); totp, totpPending:
 # the second factor and a set-up not yet confirmed (secondfactor.py, ADR 0072); mustChangeReason: "breached" when the
 # password must be changed because it is in the list of breached passwords (mark_breached(), ADR 0076 §2.3)
 OPTIONAL_FIELDS = ("tenant", "email", "invited", "language", "languageChosen", "notify", "sso", "uid", "sessionsEnded",
-                   "totp", "totpPending", "mustChangeReason")
+                   "totp", "totpPending", "mustChangeReason", "deletion")
 # The languages of the interface and the e-mails (Documentation/adr/0014-interface-languages.md)
 LANGUAGES = ("en-GB", "pt-BR", "es", "fr", "de", "it", "tr", "zh-Hans", "ja", "ko", "hi", "ar")
 # Hash of a random password, checked when the username does not exist so that response
@@ -94,7 +94,8 @@ def _account(value) -> dict:
     account = {"hash": "", "role": "admin", "prefixes": [], "tenant": None, "email": None, "disabled": False,
                "mustChange": False, "created": None, "lastLogin": None, "invited": None, "language": None,
                "languageChosen": False, "notify": {}, "sso": None, "uid": None, "sessionsEnded": None,
-               "totp": None, "totpPending": None, "mustChangeReason": None}
+               "totp": None, "totpPending": None, "mustChangeReason": None,
+               "deletion": None}
     account.update({k: v for k, v in value.items() if k in FIELDS})
     if account["role"] not in ROLES:
         account["role"] = "reader"
@@ -398,6 +399,13 @@ def remove(username: str) -> None:
     sessions.end_user(username)
 
 
+def set_deletion(username: str, value: dict | None) -> bool:
+    """Stores the account's scheduled deletion (ADR 0086; deletion.py), or removes it (None); whether the account
+    exists."""
+    change = {"$set": {"deletion": value}} if value else {"$unset": {"deletion": ""}}
+    return _users().update_one({"_id": username}, change).matched_count == 1
+
+
 def touch_login(username: str) -> None:
     """Records the time of a successful sign-in (best effort)."""
     try:
@@ -436,4 +444,6 @@ def public(username: str, account: dict) -> dict:
                                      ("role", "prefixes", "tenant", "email", "disabled", "mustChange", "created",
                                       "lastLogin", "invited")},
             "sso": {"issuer": bound.get("iss"), "subject": bound.get("sub"), "at": bound.get("at")} if bound else None,
-            "secondFactor": bool(isinstance(account.get("totp"), dict) and account["totp"].get("secret"))}
+            "secondFactor": bool(isinstance(account.get("totp"), dict) and account["totp"].get("secret")),
+            # the day a deletion asked by the person takes effect (ADR 0086 §4.4), or None
+            "deletionAt": (account.get("deletion") or {}).get("at")}

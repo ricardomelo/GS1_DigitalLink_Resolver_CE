@@ -233,6 +233,22 @@
    "data-export-support": [
     "Un administrador del servidor exportó los datos de {organisation}",
     "Hola:\n\nEl {at}, {admin}, administrador del servidor de {operator}, exportó los datos de {organisation} del portal de gestión de enlaces: los registros, los usuarios, la configuración y la pista de auditoría, sin ninguna contraseña ni otro secreto. La exportación figura en su pista de auditoría. Si no lo esperaban, contacten con el operador del portal.\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
+   ],
+   "deletion-confirm": [
+    "Confirme la eliminación de su cuenta",
+    "Hola:\n\nAlguien que inició sesión como {user} ha pedido, en el portal de gestión de enlaces de {operator}, que se elimine esta cuenta. Si ha sido usted, confírmelo abriendo este enlace en un plazo de {hours} horas:\n\n{link}\n\nLa cuenta queda entonces cerrada durante {days} días, en los que aún puede iniciar sesión y cancelar la eliminación; después se elimina. Lo que hizo permanece en la pista de auditoría durante el plazo de conservación de la instalación. Si no lo ha pedido, ignore este mensaje y cambie su contraseña: no ocurre nada sin el enlace."
+   ],
+   "deletion-scheduled": [
+    "Su cuenta se eliminará el {day}",
+    "Hola:\n\nSe ha confirmado la eliminación de su cuenta {user} en el portal de gestión de enlaces. La cuenta está cerrada: nadie puede usarla, y se eliminará el {day}.\n\nHasta entonces puede iniciar sesión, descargar una copia de sus datos y cancelar la eliminación:\n\n{link}\n\nLa pista de auditoría conserva lo que hizo durante el plazo de conservación de la instalación, y las copias de seguridad diarias guardan una copia unos días más."
+   ],
+   "deletion-cancelled": [
+    "Se ha cancelado la eliminación de su cuenta",
+    "Hola:\n\n{by} canceló la eliminación de su cuenta {user} en el portal de gestión de enlaces el {when} (UTC). La cuenta vuelve a funcionar como antes. Si no lo esperaba, contacte con su administrador."
+   ],
+   "deletion-done": [
+    "Su cuenta se ha eliminado",
+    "Hola:\n\nSu cuenta {user} en el portal de gestión de enlaces de {operator} se eliminó el {when} (UTC), con sus preferencias, sesiones y las claves de API que creó. Este es el último mensaje enviado a esta dirección. La pista de auditoría conserva lo que hizo durante el plazo de conservación de la instalación."
    ]
   }
  },
@@ -470,6 +486,22 @@
    "data-export-support": [
     "Un administrateur du serveur a exporté les données de {organisation}",
     "Bonjour,\n\nLe {at}, {admin}, administrateur du serveur de {operator}, a exporté les données de {organisation} depuis le portail de gestion des liens : les enregistrements, les utilisateurs, les réglages et le journal d’audit, sans aucun mot de passe ni autre secret. L’export figure dans votre journal d’audit. Si vous ne vous y attendiez pas, contactez l’opérateur du portail.\n\nVous recevez ce message en tant qu’administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
+   ],
+   "deletion-confirm": [
+    "Confirmez la suppression de votre compte",
+    "Bonjour,\n\nUne personne connectée en tant que {user} a demandé, dans le portail de gestion des liens de {operator}, la suppression de ce compte. Si c’était vous, confirmez-la en ouvrant ce lien dans les {hours} heures :\n\n{link}\n\nLe compte est alors fermé pendant {days} jours, pendant lesquels vous pouvez encore vous connecter et annuler la suppression ; il est ensuite supprimé. Ce que vous avez fait reste dans la piste d’audit pendant la durée de conservation de l’installation. Si vous ne l’avez pas demandé, ignorez ce message et changez votre mot de passe : rien ne se passe sans le lien."
+   ],
+   "deletion-scheduled": [
+    "Votre compte sera supprimé le {day}",
+    "Bonjour,\n\nLa suppression de votre compte {user} dans le portail de gestion des liens a été confirmée. Le compte est fermé : personne ne peut l’utiliser, et il sera supprimé le {day}.\n\nD’ici là, vous pouvez vous connecter, télécharger une copie de vos données et annuler la suppression :\n\n{link}\n\nLa piste d’audit conserve ce que vous avez fait pendant la durée de conservation de l’installation, et les sauvegardes quotidiennes en gardent une copie quelques jours de plus."
+   ],
+   "deletion-cancelled": [
+    "La suppression de votre compte a été annulée",
+    "Bonjour,\n\nLa suppression de votre compte {user} dans le portail de gestion des liens a été annulée par {by} le {when} (UTC). Le compte fonctionne de nouveau comme avant. Si vous ne vous y attendiez pas, contactez votre administrateur."
+   ],
+   "deletion-done": [
+    "Votre compte a été supprimé",
+    "Bonjour,\n\nVotre compte {user} dans le portail de gestion des liens de {operator} a été supprimé le {when} (UTC), avec vos préférences, vos sessions et les clés d’API que vous avez créées. Ceci est le dernier message envoyé à cette adresse. La piste d’audit conserve ce que vous avez fait pendant la durée de conservation de l’installation."
    ]
   }
  },
@@ -707,6 +739,22 @@
    "data-export-support": [
     "Ein Serveradministrator hat die Daten von {organisation} exportiert",
     "Hallo,\n\nam {at} hat {admin}, Serveradministrator von {operator}, die Daten von {organisation} aus dem Linkverwaltungsportal exportiert: die Einträge, Benutzer, Einstellungen und das Aktivitätsprotokoll, ohne Passwörter und andere Geheimnisse. Der Export steht in Ihrem Aktivitätsprotokoll. Falls Sie das nicht erwartet haben, wenden Sie sich an den Betreiber des Portals.\n\nSie erhalten diese Nachricht als Administrator; Sie können Warnungen unter Optionen → E-Mail ausschalten."
+   ],
+   "deletion-confirm": [
+    "Bestätigen Sie die Löschung Ihres Kontos",
+    "Hallo,\n\njemand, der als {user} angemeldet war, hat im Linkverwaltungsportal von {operator} die Löschung dieses Kontos beantragt. Wenn Sie es waren, bestätigen Sie sie, indem Sie diesen Link innerhalb von {hours} Stunden öffnen:\n\n{link}\n\nDas Konto ist dann {days} Tage lang geschlossen; in dieser Zeit können Sie sich noch anmelden und die Löschung abbrechen. Danach wird es gelöscht. Was Sie getan haben, bleibt für die Aufbewahrungsfrist der Installation im Prüfprotokoll. Wenn Sie es nicht beantragt haben, ignorieren Sie diese Nachricht und ändern Sie Ihr Passwort: Ohne den Link geschieht nichts."
+   ],
+   "deletion-scheduled": [
+    "Ihr Konto wird am {day} gelöscht",
+    "Hallo,\n\ndie Löschung Ihres Kontos {user} im Linkverwaltungsportal wurde bestätigt. Das Konto ist geschlossen: Niemand kann es benutzen, und es wird am {day} gelöscht.\n\nBis dahin können Sie sich anmelden, eine Kopie Ihrer Daten herunterladen und die Löschung abbrechen:\n\n{link}\n\nDas Prüfprotokoll bewahrt auf, was Sie getan haben, solange die Aufbewahrungsfrist der Installation läuft, und die täglichen Sicherungen behalten noch einige Tage lang eine Kopie."
+   ],
+   "deletion-cancelled": [
+    "Die Löschung Ihres Kontos wurde abgebrochen",
+    "Hallo,\n\ndie Löschung Ihres Kontos {user} im Linkverwaltungsportal wurde am {when} (UTC) von {by} abgebrochen. Das Konto funktioniert wieder wie zuvor. Wenn Sie das nicht erwartet haben, wenden Sie sich an Ihre Administration."
+   ],
+   "deletion-done": [
+    "Ihr Konto wurde gelöscht",
+    "Hallo,\n\nIhr Konto {user} im Linkverwaltungsportal von {operator} wurde am {when} (UTC) gelöscht, mit Ihren Einstellungen, Sitzungen und den API-Schlüsseln, die Sie erstellt haben. Dies ist die letzte Nachricht an diese Adresse. Das Prüfprotokoll bewahrt auf, was Sie getan haben, solange die Aufbewahrungsfrist der Installation läuft."
    ]
   }
  },
@@ -944,6 +992,22 @@
    "data-export-support": [
     "Un amministratore del server ha esportato i dati di {organisation}",
     "Buongiorno,\n\nil {at} {admin}, amministratore del server di {operator}, ha esportato i dati di {organisation} dal portale di gestione dei link: i record, gli utenti, le impostazioni e il registro di audit, senza alcuna password né altro segreto. L’esportazione è nel vostro registro di audit. Se non ve lo aspettavate, contattate l’operatore del portale.\n\nRiceve questo messaggio in qualità di amministratore; può disattivare gli avvisi in Opzioni → E-mail."
+   ],
+   "deletion-confirm": [
+    "Confermi l’eliminazione del suo account",
+    "Buongiorno,\n\nqualcuno che ha effettuato l’accesso come {user} ha chiesto, nel portale di gestione dei link di {operator}, l’eliminazione di questo account. Se è stato lei, la confermi aprendo questo link entro {hours} ore:\n\n{link}\n\nL’account resta quindi chiuso per {days} giorni, durante i quali può ancora accedere e annullare l’eliminazione; poi viene eliminato. Ciò che ha fatto resta nella traccia di controllo per il periodo di conservazione dell’installazione. Se non l’ha chiesto, ignori questo messaggio e cambi la password: senza il link non succede nulla."
+   ],
+   "deletion-scheduled": [
+    "Il suo account sarà eliminato il {day}",
+    "Buongiorno,\n\nl’eliminazione del suo account {user} nel portale di gestione dei link è stata confermata. L’account è chiuso: nessuno può usarlo, e sarà eliminato il {day}.\n\nFino ad allora può accedere, scaricare una copia dei suoi dati e annullare l’eliminazione:\n\n{link}\n\nLa traccia di controllo conserva ciò che ha fatto per il periodo di conservazione dell’installazione, e i backup giornalieri ne tengono una copia per qualche giorno in più."
+   ],
+   "deletion-cancelled": [
+    "L’eliminazione del suo account è stata annullata",
+    "Buongiorno,\n\nl’eliminazione del suo account {user} nel portale di gestione dei link è stata annullata da {by} il {when} (UTC). L’account funziona di nuovo come prima. Se non se lo aspettava, contatti il suo amministratore."
+   ],
+   "deletion-done": [
+    "Il suo account è stato eliminato",
+    "Buongiorno,\n\nil suo account {user} nel portale di gestione dei link di {operator} è stato eliminato il {when} (UTC), con le sue preferenze, le sessioni e le chiavi API che ha creato. Questo è l’ultimo messaggio inviato a questo indirizzo. La traccia di controllo conserva ciò che ha fatto per il periodo di conservazione dell’installazione."
    ]
   }
  },
@@ -1181,6 +1245,22 @@
    "data-export-support": [
     "Bir sunucu yöneticisi {organisation} verilerini dışa aktardı",
     "Merhaba,\n\n{at} tarihinde {operator} sunucu yöneticisi {admin}, {organisation} verilerini bağlantı yönetim portalından dışa aktardı: kayıtlar, kullanıcılar, ayarlar ve denetim kaydı; hiçbir parola veya başka bir gizli bilgi olmadan. Dışa aktarım denetim kaydınızda yer alıyor. Bunu beklemiyorduysanız portalın işletmecisiyle iletişime geçin.\n\nBu iletiyi yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta'dan kapatabilirsiniz."
+   ],
+   "deletion-confirm": [
+    "Hesabınızın silinmesini onaylayın",
+    "Merhaba,\n\n{user} olarak oturum açmış biri, {operator} bağlantı yönetim portalında bu hesabın silinmesini istedi. Siz istediyseniz, bu bağlantıyı {hours} saat içinde açarak onaylayın:\n\n{link}\n\nHesap bundan sonra {days} gün kapalı kalır; bu sürede yine oturum açıp silmeyi iptal edebilirsiniz. Ardından hesap silinir. Yaptıklarınız kurulumun saklama süresi boyunca denetim izinde kalır. Siz istemediyseniz bu mesajı yok sayın ve parolanızı değiştirin: bağlantı olmadan hiçbir şey olmaz."
+   ],
+   "deletion-scheduled": [
+    "Hesabınız {day} tarihinde silinecek",
+    "Merhaba,\n\nBağlantı yönetim portalındaki {user} hesabınızın silinmesi onaylandı. Hesap kapatıldı: kimse kullanamaz ve {day} tarihinde silinecek.\n\nO zamana kadar oturum açabilir, verilerinizin bir kopyasını indirebilir ve silmeyi iptal edebilirsiniz:\n\n{link}\n\nDenetim izi yaptıklarınızı kurulumun saklama süresi boyunca tutar; günlük yedekler de birkaç gün daha bir kopya saklar."
+   ],
+   "deletion-cancelled": [
+    "Hesabınızın silinmesi iptal edildi",
+    "Merhaba,\n\nBağlantı yönetim portalındaki {user} hesabınızın silinmesi {when} (UTC) tarihinde {by} tarafından iptal edildi. Hesap eskisi gibi yeniden çalışıyor. Bunu beklemiyorduysanız yöneticinize başvurun."
+   ],
+   "deletion-done": [
+    "Hesabınız silindi",
+    "Merhaba,\n\n{operator} bağlantı yönetim portalındaki {user} hesabınız {when} (UTC) tarihinde tercihleriniz, oturumlarınız ve oluşturduğunuz API anahtarlarıyla birlikte silindi. Bu, bu adrese gönderilen son mesajdır. Denetim izi yaptıklarınızı kurulumun saklama süresi boyunca tutar."
    ]
   }
  },
@@ -1418,6 +1498,22 @@
    "data-export-support": [
     "服务器管理员导出了 {organisation} 的数据",
     "您好：\n\n{at}，{operator} 的服务器管理员 {admin} 从链接管理门户导出了 {organisation} 的数据：记录、用户、设置和审计日志，不含任何密码或其他机密。此次导出已记入您的审计日志。如果这并非您所预期，请联系门户的运营方。\n\n您以管理员身份收到此邮件；可以在“选项 → 电子邮件”中关闭告警。"
+   ],
+   "deletion-confirm": [
+    "确认删除您的账户",
+    "您好：\n\n有人以 {user} 身份登录 {operator} 的链接管理门户，请求删除此账户。如果是您本人，请在 {hours} 小时内打开以下链接确认：\n\n{link}\n\n之后账户将关闭 {days} 天，在此期间您仍可登录并取消删除；之后账户将被删除。您所做的操作会按本安装的保留期限保留在审计日志中。如果不是您本人请求，请忽略此邮件并更改密码：没有该链接，什么也不会发生。"
+   ],
+   "deletion-scheduled": [
+    "您的账户将于 {day} 删除",
+    "您好：\n\n您在链接管理门户中的账户 {user} 的删除已确认。账户已关闭：任何人都无法使用，并将于 {day} 删除。\n\n在此之前，您可以登录、下载您的数据副本并取消删除：\n\n{link}\n\n审计日志会按本安装的保留期限保留您所做的操作，每日备份还会多保留几天副本。"
+   ],
+   "deletion-cancelled": [
+    "您的账户删除已取消",
+    "您好：\n\n{by} 已于 {when}（UTC）取消删除您在链接管理门户中的账户 {user}。账户恢复正常使用。如果您没有预料到这一点，请联系您的管理员。"
+   ],
+   "deletion-done": [
+    "您的账户已删除",
+    "您好：\n\n您在 {operator} 链接管理门户中的账户 {user} 已于 {when}（UTC）删除，包括您的偏好设置、会话以及您创建的 API 密钥。这是发送到此地址的最后一封邮件。审计日志会按本安装的保留期限保留您所做的操作。"
    ]
   }
  },
@@ -1655,6 +1751,22 @@
    "data-export-support": [
     "サーバー管理者が {organisation} のデータをエクスポートしました",
     "こんにちは。\n\n{at}、{operator} のサーバー管理者 {admin} が、リンク管理ポータルから {organisation} のデータ（レコード、ユーザー、設定、監査証跡。パスワードやその他の秘密情報は含みません）をエクスポートしました。このエクスポートは監査証跡に記録されています。想定外の場合は、ポータルの運営者にご連絡ください。\n\nこのメッセージは管理者としてお送りしています。アラートは「オプション → メール」で無効にできます。"
+   ],
+   "deletion-confirm": [
+    "アカウント削除の確認",
+    "こんにちは。\n\n{user} としてサインインした人が、{operator} のリンク管理ポータルでこのアカウントの削除を依頼しました。ご本人の場合は、{hours} 時間以内に次のリンクを開いて確認してください。\n\n{link}\n\nその後、アカウントは {days} 日間閉鎖されます。この間はサインインして削除を取り消すことができます。その後、アカウントは削除されます。あなたの操作は、インストールの保存期間のあいだ監査証跡に残ります。依頼していない場合は、このメッセージを無視してパスワードを変更してください。リンクがなければ何も起こりません。"
+   ],
+   "deletion-scheduled": [
+    "アカウントは {day} に削除されます",
+    "こんにちは。\n\nリンク管理ポータルのアカウント {user} の削除が確認されました。アカウントは閉鎖され、誰も使用できません。{day} に削除されます。\n\nそれまでは、サインインしてデータのコピーをダウンロードし、削除を取り消すことができます。\n\n{link}\n\n監査証跡はインストールの保存期間のあいだあなたの操作を保持し、毎日のバックアップもさらに数日間コピーを保持します。"
+   ],
+   "deletion-cancelled": [
+    "アカウントの削除が取り消されました",
+    "こんにちは。\n\nリンク管理ポータルのアカウント {user} の削除は、{when}（UTC）に {by} によって取り消されました。アカウントは以前と同じように使えます。心当たりがない場合は、管理者に連絡してください。"
+   ],
+   "deletion-done": [
+    "アカウントが削除されました",
+    "こんにちは。\n\n{operator} のリンク管理ポータルのアカウント {user} は、{when}（UTC）に、設定、セッション、作成した API キーとともに削除されました。これはこのアドレスに送られる最後のメッセージです。監査証跡はインストールの保存期間のあいだあなたの操作を保持します。"
    ]
   }
  },
@@ -1892,6 +2004,22 @@
    "data-export-support": [
     "서버 관리자가 {organisation} 데이터를 내보냈습니다",
     "안녕하세요.\n\n{at}에 {operator}의 서버 관리자 {admin}님이 링크 관리 포털에서 {organisation} 데이터를 내보냈습니다. 레코드, 사용자, 설정, 감사 기록이며 비밀번호나 다른 비밀 정보는 포함되지 않습니다. 이 내보내기는 감사 기록에 남아 있습니다. 예상하지 못한 일이라면 포털 운영자에게 문의하십시오.\n\n관리자이시므로 이 메시지가 발송되었습니다. 옵션 → 이메일에서 알림을 끌 수 있습니다."
+   ],
+   "deletion-confirm": [
+    "계정 삭제를 확인하십시오",
+    "안녕하세요.\n\n{user}(으)로 로그인한 누군가가 {operator}의 링크 관리 포털에서 이 계정의 삭제를 요청했습니다. 본인이라면 {hours}시간 안에 이 링크를 열어 확인하십시오.\n\n{link}\n\n그러면 계정은 {days}일 동안 닫히며, 그동안 로그인하여 삭제를 취소할 수 있습니다. 그 후 계정이 삭제됩니다. 수행한 작업은 설치의 보존 기간 동안 감사 기록에 남습니다. 요청하지 않았다면 이 메시지를 무시하고 비밀번호를 변경하십시오. 링크 없이는 아무 일도 일어나지 않습니다."
+   ],
+   "deletion-scheduled": [
+    "계정이 {day}에 삭제됩니다",
+    "안녕하세요.\n\n링크 관리 포털의 {user} 계정 삭제가 확인되었습니다. 계정은 닫혔으며 아무도 사용할 수 없고, {day}에 삭제됩니다.\n\n그때까지 로그인하여 데이터 사본을 내려받고 삭제를 취소할 수 있습니다.\n\n{link}\n\n감사 기록은 설치의 보존 기간 동안 수행한 작업을 보관하며, 매일의 백업도 며칠 더 사본을 보관합니다."
+   ],
+   "deletion-cancelled": [
+    "계정 삭제가 취소되었습니다",
+    "안녕하세요.\n\n링크 관리 포털의 {user} 계정 삭제가 {when}(UTC)에 {by}에 의해 취소되었습니다. 계정은 이전처럼 다시 작동합니다. 예상하지 못한 일이라면 관리자에게 문의하십시오."
+   ],
+   "deletion-done": [
+    "계정이 삭제되었습니다",
+    "안녕하세요.\n\n{operator} 링크 관리 포털의 {user} 계정이 {when}(UTC)에 환경 설정, 세션, 만든 API 키와 함께 삭제되었습니다. 이 메시지가 이 주소로 보내는 마지막 메시지입니다. 감사 기록은 설치의 보존 기간 동안 수행한 작업을 보관합니다."
    ]
   }
  },
@@ -2129,6 +2257,22 @@
    "data-export-support": [
     "एक सर्वर व्यवस्थापक ने {organisation} का डेटा निर्यात किया",
     "नमस्ते,\n\n{at} को {operator} के सर्वर व्यवस्थापक {admin} ने लिंक प्रबंधन पोर्टल से {organisation} का डेटा निर्यात किया: रिकॉर्ड, उपयोगकर्ता, सेटिंग्स और ऑडिट ट्रेल, बिना किसी पासवर्ड या अन्य गोपनीय जानकारी के। यह निर्यात आपके ऑडिट ट्रेल में दर्ज है। यदि आपको इसकी अपेक्षा नहीं थी, तो पोर्टल के संचालक से संपर्क करें।\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ईमेल में अलर्ट बंद कर सकते हैं।"
+   ],
+   "deletion-confirm": [
+    "अपने खाते को हटाने की पुष्टि करें",
+    "नमस्ते,\n\n{user} के रूप में साइन इन किसी व्यक्ति ने {operator} के लिंक प्रबंधन पोर्टल में इस खाते को हटाने का अनुरोध किया। यदि यह आप थे, तो {hours} घंटों के भीतर यह लिंक खोलकर पुष्टि करें:\n\n{link}\n\nइसके बाद खाता {days} दिनों के लिए बंद रहता है, जिनमें आप अभी भी साइन इन करके हटाना रद्द कर सकते हैं; उसके बाद इसे हटा दिया जाता है। आपने जो किया वह इंस्टॉलेशन की प्रतिधारण अवधि तक ऑडिट ट्रेल में रहता है। यदि आपने अनुरोध नहीं किया, तो इस संदेश को अनदेखा करें और अपना पासवर्ड बदलें: लिंक के बिना कुछ नहीं होता।"
+   ],
+   "deletion-scheduled": [
+    "आपका खाता {day} को हटा दिया जाएगा",
+    "नमस्ते,\n\nलिंक प्रबंधन पोर्टल में आपके खाते {user} को हटाने की पुष्टि हो गई है। खाता बंद है: कोई उसका उपयोग नहीं कर सकता, और उसे {day} को हटा दिया जाएगा।\n\nतब तक आप साइन इन करके अपने डेटा की प्रति डाउनलोड कर सकते हैं और हटाना रद्द कर सकते हैं:\n\n{link}\n\nऑडिट ट्रेल इंस्टॉलेशन की प्रतिधारण अवधि तक आपके कार्य रखता है, और दैनिक बैकअप कुछ और दिनों तक एक प्रति रखते हैं।"
+   ],
+   "deletion-cancelled": [
+    "आपके खाते को हटाना रद्द कर दिया गया",
+    "नमस्ते,\n\nलिंक प्रबंधन पोर्टल में आपके खाते {user} को हटाना {by} ने {when} (UTC) को रद्द कर दिया। खाता पहले की तरह फिर से काम करता है। यदि आपको इसकी अपेक्षा नहीं थी, तो अपने व्यवस्थापक से संपर्क करें।"
+   ],
+   "deletion-done": [
+    "आपका खाता हटा दिया गया",
+    "नमस्ते,\n\n{operator} के लिंक प्रबंधन पोर्टल में आपका खाता {user} {when} (UTC) को आपकी प्राथमिकताओं, सत्रों और आपके बनाए API कुंजियों के साथ हटा दिया गया। यह इस पते पर भेजा गया अंतिम संदेश है। ऑडिट ट्रेल इंस्टॉलेशन की प्रतिधारण अवधि तक आपके कार्य रखता है।"
    ]
   }
  },
@@ -2366,6 +2510,22 @@
    "data-export-support": [
     "صدّر أحد مسؤولي الخادم بيانات {organisation}",
     "مرحبًا،\n\nفي {at}، صدّر {admin}، أحد مسؤولي خادم {operator}، بيانات {organisation} من بوابة إدارة الروابط: السجلات والمستخدمين والإعدادات وسجل التدقيق، دون أي كلمة مرور أو سر آخر. هذا التصدير مُسجَّل في سجل التدقيق لديكم. إذا لم تكونوا تتوقعون ذلك، فتواصلوا مع مشغّل البوابة.\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ ويمكنك إيقاف التنبيهات في الخيارات ← البريد الإلكتروني."
+   ],
+   "deletion-confirm": [
+    "أكّد حذف حسابك",
+    "مرحبًا،\n\nطلب شخص سجّل الدخول باسم {user} في بوابة إدارة الروابط لدى {operator} حذف هذا الحساب. إن كنت أنت، فأكّد ذلك بفتح هذا الرابط خلال {hours} ساعة:\n\n{link}\n\nبعد ذلك يُغلق الحساب مدة {days} يومًا، يمكنك خلالها تسجيل الدخول وإلغاء الحذف؛ ثم يُحذف. يبقى ما قمت به في سجل التدقيق طوال مدة الاحتفاظ في هذا التثبيت. إن لم تطلب ذلك، فتجاهل هذه الرسالة وغيّر كلمة المرور: لا يحدث شيء دون الرابط."
+   ],
+   "deletion-scheduled": [
+    "سيُحذف حسابك في {day}",
+    "مرحبًا،\n\nتأكّد حذف حسابك {user} في بوابة إدارة الروابط. الحساب مغلق: لا يمكن لأحد استخدامه، وسيُحذف في {day}.\n\nحتى ذلك الحين يمكنك تسجيل الدخول وتنزيل نسخة من بياناتك وإلغاء الحذف:\n\n{link}\n\nيحتفظ سجل التدقيق بما قمت به طوال مدة الاحتفاظ في هذا التثبيت، وتحتفظ النسخ الاحتياطية اليومية بنسخة بضعة أيام أخرى."
+   ],
+   "deletion-cancelled": [
+    "أُلغي حذف حسابك",
+    "مرحبًا،\n\nألغى {by} حذف حسابك {user} في بوابة إدارة الروابط في {when} (UTC). يعمل الحساب من جديد كما كان. إن لم تتوقع ذلك، فتواصل مع المسؤول لديك."
+   ],
+   "deletion-done": [
+    "حُذف حسابك",
+    "مرحبًا،\n\nحُذف حسابك {user} في بوابة إدارة الروابط لدى {operator} في {when} (UTC)، مع تفضيلاتك وجلساتك ومفاتيح API التي أنشأتها. هذه آخر رسالة تُرسل إلى هذا العنوان. يحتفظ سجل التدقيق بما قمت به طوال مدة الاحتفاظ في هذا التثبيت."
    ]
   }
  }

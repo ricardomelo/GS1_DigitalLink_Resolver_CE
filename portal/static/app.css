@@ -1188,3 +1188,24 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .recall-language { width: 7rem; }
 .recall-effect { display: block; margin-top: 1rem; }
 .row-state.records-recall { margin: .25rem 0 0; background: #FDECEC; color: #8C1D18; }
+
+/* Deleting one's own account (ADR 0086): the zone in Options, the dialog, the closed account's page, Users */
+.deletion-zone { border: 1px solid #F1B5B0; border-radius: 8px; padding: .8rem 1rem; }
+.deletion-zone h3 { margin-top: 0; }
+.btn-delete { background: var(--err); border-color: var(--err); color: #fff; }
+.btn-delete:hover { filter: brightness(.92); }
+#deletion-dialog { width: min(52rem, 94vw); }
+.deletion-boxes { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .4rem 0 .8rem; }
+@media (max-width: 40rem) { .deletion-boxes { grid-template-columns: 1fr; } }
+.deletion-box { border: 1px solid var(--line); border-radius: 8px; padding: .6rem .9rem; font-size: .875rem; }
+.deletion-box h3 { font-size: .9rem; margin: 0 0 .3rem; }
+.deletion-box ul { margin: 0; padding-left: 1.1rem; }
+.deletion-box li { margin: .15rem 0; }
+.deletion-box.gone { background: #FDECEC; border-color: #F1B5B0; }
+.deletion-box.stays { background: #FFF8E1; border-color: #F3D27A; }
+.deletion-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .8rem; }
+.deletion-fields input { width: 100%; }
+#closing-dialog { width: min(40rem, 94vw); }
+.closing-day { font-size: 1.25rem; font-weight: 700; color: var(--err); }
+.user-deletion { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600;
+                 background: #FDECEC; color: #8C1D18; }

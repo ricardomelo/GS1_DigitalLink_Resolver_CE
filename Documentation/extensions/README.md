@@ -358,6 +358,15 @@ Rules, checked on the server:
 - a spreadsheet import checks each record again when it is written, so a prefix that changed hands since the
   preview is not written (`access.prefix` in the result).
 
+**People who delete their own account** ([ADR 0086](../adr/0086-account-and-organisation-deletion.md)): from
+*Options*, confirmed by their password and, when mail is on, by an e-mailed link. The account is then closed for
+`PORTAL_DELETION_GRACE_DAYS` (30 by default, 0 to 90) and deleted by the worker's hourly housekeeping, which writes a
+line `deletion: account <name> deleted (…)` to the portal's log and the event `account-delete` to the journal. The
+journal keeps the person's earlier events for its retention, and the nightly backups keep the account for
+`RETENTION_DAYS`: **a backup restored after a deletion brings the account back** — delete it again (*Users* →
+*Remove*), using those log lines and events to find which. The last server administrator and an organisation's last
+administrator cannot delete their accounts.
+
 **Moving an organisation between installations** ([ADR 0085](../adr/0085-data-export-and-import.md)): on the old
 installation its administrators (or a server administrator) use **Export everything** on the organisation's page; on
 the new one a server administrator uses **Organisations → Import an organisation…** with that file. The archive

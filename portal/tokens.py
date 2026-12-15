@@ -17,9 +17,11 @@ from datetime import timedelta
 
 import store
 
-PURPOSES = ("invite", "reset")
-DEFAULT_HOURS = {"invite": 72.0, "reset": 1.0}
-SETTINGS = {"invite": ("PORTAL_INVITE_HOURS", 1.0), "reset": ("PORTAL_RESET_MINUTES", 1 / 60)}
+PURPOSES = ("invite", "reset", "delete")
+PASSWORD_PURPOSES = ("invite", "reset")      # the links that set a password
+DEFAULT_HOURS = {"invite": 72.0, "reset": 1.0, "delete": 24.0}
+SETTINGS = {"invite": ("PORTAL_INVITE_HOURS", 1.0), "reset": ("PORTAL_RESET_MINUTES", 1 / 60),
+            "delete": (None, 1.0)}       # a deletion's confirmation: 24 hours (ADR 0086 §3.3), no setting
 
 
 def _col():
@@ -34,7 +36,7 @@ def validity_hours(purpose: str) -> float:
     """How long a link of that purpose is valid, in hours: PORTAL_INVITE_HOURS (default 72) or
     PORTAL_RESET_MINUTES (default 60), at least one minute."""
     variable, factor = SETTINGS[purpose]
-    text = (os.environ.get(variable, "") or "").strip()
+    text = (os.environ.get(variable, "") or "").strip() if variable else ""
     try:
         value = float(text) * factor if text else DEFAULT_HOURS[purpose]
     except ValueError:
@@ -54,19 +56,22 @@ def issue(user: str, purpose: str) -> str:
     return token
 
 
-def peek(token: str) -> dict | None:
-    """{"user", "purpose", "expiresAt"} of a valid token, without using it; None when unknown or expired."""
+def peek(token: str, purposes=PASSWORD_PURPOSES) -> dict | None:
+    """{"user", "purpose", "expiresAt"} of a valid token of one of the purposes, without using it; None when unknown,
+    expired or of another purpose (a deletion's link never sets a password, nor the reverse: ADR 0086 §3.3)."""
     if not isinstance(token, str) or not 20 <= len(token) <= 100:
         return None
-    return _col().find_one({"_id": _hash(token), "expiresAt": {"$gt": store.now()}},
+    return _col().find_one({"_id": _hash(token), "expiresAt": {"$gt": store.now()}, "purpose": {"$in": list(purposes)}},
                            {"_id": 0, "user": 1, "purpose": 1, "expiresAt": 1})
 
 
-def consume(token: str) -> dict | None:
-    """Takes a valid token (it works once): its document, or None when unknown, expired or already used."""
+def consume(token: str, purposes=PASSWORD_PURPOSES) -> dict | None:
+    """Takes a valid token of one of the purposes (it works once): its document, or None when unknown, expired, of
+    another purpose or already used."""
     if not isinstance(token, str) or not 20 <= len(token) <= 100:
         return None
-    return _col().find_one_and_delete({"_id": _hash(token), "expiresAt": {"$gt": store.now()}})
+    return _col().find_one_and_delete({"_id": _hash(token), "expiresAt": {"$gt": store.now()},
+                                       "purpose": {"$in": list(purposes)}})
 
 
 def purge(user: str, purpose: str | None = None) -> int:

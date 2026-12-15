@@ -2749,3 +2749,8 @@ its details' tab.
 
 The owner closed item 8.1, the errata and Work Requests to GS1 drafted in October: what they reported has been corrected
 in the Suite and carried to the official project in the pull request #134, so nothing remains to send separately.
+
+## Session 96 — no independent penetration test in the backlog
+
+The owner took the independent penetration test out of item 10.5, which keeps the dynamic tests on staging that the
+owner runs with the steps given; ADR 0020's phase 4 records the change.

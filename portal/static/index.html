@@ -642,6 +642,7 @@
     </div>
     <div class="dialog-body">
       <p id="recall-record"></p>
+      <p class="status is-warn health-note" id="recall-health-note" data-i18n="health.notValidated"></p>
       <fieldset class="recall-what">
         <legend data-i18n="recall.what"></legend>
         <label class="choice" id="recall-product-box"><input type="radio" name="recall-what" id="recall-product" value="product">
@@ -856,6 +857,91 @@
         <button type="button" class="btn btn-secondary" id="sessions-end-others" data-i18n="sessions.endOthers"></button>
       </div>
     </section>
+    <!-- A copy of what the installation keeps about the person (ADR 0085 §2) -->
+    <section class="dialog-body your-data" id="your-data" aria-labelledby="your-data-title">
+      <h3 id="your-data-title" data-i18n="yourData.title"></h3>
+      <p class="field-msg" data-i18n="yourData.intro"></p>
+      <div id="your-data-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="your-data-download" data-i18n="yourData.download"></button>
+      </div>
+    </section>
+    <!-- Deleting one's own account (ADR 0086) -->
+    <section class="dialog-body" id="account-deletion" aria-labelledby="account-deletion-title">
+      <div class="deletion-zone">
+        <h3 id="account-deletion-title" data-i18n="deletion.title"></h3>
+        <p class="field-msg" id="account-deletion-intro" data-i18n="deletion.intro" data-i18n-params='{"days":30}'></p>
+        <div class="dialog-actions">
+          <button type="button" class="btn btn-delete" id="account-deletion-open" data-i18n="deletion.open"></button>
+        </div>
+      </div>
+    </section>
+  </dialog>
+
+  <!-- Deleting one's own account: what goes, what stays, the confirmation (ADR 0086 §3, mock-up 66) -->
+  <dialog id="deletion-dialog" aria-labelledby="deletion-dialog-title">
+    <div class="dialog-head">
+      <h2 id="deletion-dialog-title" data-i18n="deletion.dialogTitle"></h2>
+      <button type="button" class="dialog-close" id="deletion-close" data-i18n-attr="aria-label:options.close">×</button>
+    </div>
+    <form class="dialog-body" id="deletion-form" novalidate>
+      <div id="deletion-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div id="deletion-content" hidden>
+        <div class="deletion-boxes">
+          <div class="deletion-box gone">
+            <h3 id="deletion-goes-title" data-i18n="deletion.goesTitle"></h3>
+            <ul>
+              <li data-i18n="deletion.goesAccount"></li>
+              <li data-i18n="deletion.goesSessions"></li>
+              <li id="deletion-keys" data-i18n="deletion.goesKeys" data-i18n-params='{"count":0}'></li>
+            </ul>
+          </div>
+          <div class="deletion-box stays">
+            <h3 data-i18n="deletion.staysTitle"></h3>
+            <ul>
+              <li data-i18n="deletion.staysJournal"></li>
+              <li data-i18n="deletion.staysBackups"></li>
+            </ul>
+          </div>
+        </div>
+        <p><button type="button" class="link-button" id="deletion-download" data-i18n="yourData.download"></button></p>
+        <h3 data-i18n="deletion.confirmTitle"></h3>
+        <div class="deletion-fields">
+          <div>
+            <label for="deletion-username" data-i18n="deletion.username"></label>
+            <input id="deletion-username" type="text" autocomplete="off" spellcheck="false">
+          </div>
+          <div id="deletion-password-field">
+            <label for="deletion-password" data-i18n="login.password"></label>
+            <input id="deletion-password" type="password" autocomplete="current-password">
+          </div>
+          <div id="deletion-code-field" hidden>
+            <label for="deletion-code" data-i18n="deletion.code"></label>
+            <input id="deletion-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
+          </div>
+        </div>
+        <p class="field-msg" id="deletion-note"></p>
+      </div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="deletion-cancel" data-i18n="options.cancel"></button>
+        <button type="submit" class="btn btn-delete" id="deletion-submit" data-i18n="deletion.submit" hidden></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- An account closed for its deletion: only this page until the grace period ends (ADR 0086 §4.2, mock-up 68) -->
+  <dialog id="closing-dialog" aria-labelledby="closing-title">
+    <div class="dialog-body closing-page">
+      <h2 id="closing-title" data-i18n="deletion.closedTitle"></h2>
+      <p id="closing-text" data-i18n="deletion.closedText"></p>
+      <p class="closing-day" id="closing-day"></p>
+      <div id="closing-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-primary" id="closing-cancel" data-i18n="deletion.cancel"></button>
+        <button type="button" class="btn btn-secondary" id="closing-download" data-i18n="yourData.download"></button>
+        <button type="button" class="btn btn-ghost" id="closing-signout" data-i18n="menu.logout"></button>
+      </div>
+    </div>
   </dialog>
 
   <!-- User administration (administrators) -->
@@ -940,6 +1026,11 @@
       <p class="field-msg" data-i18n="tenants.hint"></p>
       <p class="field-msg is-warn" data-i18n="tenants.warning"></p>
       <div class="status" id="tenants-status" role="status" aria-live="polite" hidden></div>
+
+      <!-- An organisation's archive imported (ADR 0085 §5): a new organisation, or into an existing one -->
+      <h2 data-i18n="dataImport.title"></h2>
+      <p class="field-msg" data-i18n="dataImport.lede"></p>
+      <button type="button" class="btn btn-secondary" id="org-import-open" data-i18n="dataImport.open"></button>
 
       <h2 data-i18n="tenants.exportsTitle"></h2>
       <form class="audit-filters export-maximum" id="export-maximum-form" novalidate>
@@ -1124,6 +1215,7 @@
         <button type="button" role="tab" data-tab="resolution" id="org-tab-resolution" data-i18n="org.tab.resolution"></button>
         <button type="button" role="tab" data-tab="targets" id="org-tab-targets" data-i18n="org.tab.targets"></button>
         <button type="button" role="tab" data-tab="security" id="org-tab-security" data-i18n="org.tab.security"></button>
+        <button type="button" role="tab" data-tab="export" id="org-tab-export" data-i18n="org.tab.export"></button>
       </div>
       <div class="org-panel" role="tabpanel" id="org-panel" aria-live="polite"></div>
     </section>
@@ -1315,6 +1407,10 @@
         <div>
           <label for="audit-to" data-i18n="audit.to"></label>
           <input type="date" id="audit-to">
+        </div>
+        <div id="audit-origin-box" hidden>
+          <label for="audit-origin" data-i18n="audit.origin"></label>
+          <select id="audit-origin"></select>
         </div>
         <div class="audit-text">
           <label for="audit-q" data-i18n="audit.text"></label>
@@ -1904,6 +2000,67 @@
         <button type="button" class="btn btn-ghost" id="import-cancel" data-i18n="options.cancel"></button>
         <button type="button" class="btn btn-secondary" id="import-stop" data-i18n="import.stop" hidden></button>
         <button type="button" class="btn btn-primary" id="import-apply" disabled data-i18n="import.apply" data-i18n-params='{"count":0}'></button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Organisations → Import an organisation… (ADR 0085 §5, mock-ups 64 and 65): the file, where it goes, the preview,
+       the import -->
+  <dialog id="org-import-dialog" class="import-dialog org-import-dialog" aria-labelledby="org-import-title">
+    <div class="dialog-head">
+      <h2 id="org-import-title" data-i18n="dataImport.dialogTitle"></h2>
+      <button type="button" class="dialog-close" id="org-import-close" data-i18n-attr="aria-label:options.close">×</button>
+    </div>
+    <div class="dialog-body org-import">
+      <ol class="org-import-steps" id="org-import-steps">
+        <li data-step="1" data-i18n="dataImport.step1"></li>
+        <li data-step="2" data-i18n="dataImport.step2"></li>
+        <li data-step="3" data-i18n="dataImport.step3"></li>
+      </ol>
+      <section id="org-import-file-step">
+        <p class="field-msg" data-i18n="dataImport.fileIntro"></p>
+        <label for="org-import-file" data-i18n="dataImport.file"></label>
+        <input type="file" id="org-import-file" accept=".zip,application/zip">
+        <dl class="org-import-manifest" id="org-import-manifest" hidden></dl>
+        <fieldset class="org-import-targets" id="org-import-targets" hidden>
+          <legend data-i18n="dataImport.whereTitle"></legend>
+          <label class="choice" id="org-import-new-choice"><input type="radio" name="org-import-target" value="new" id="org-import-new">
+            <span id="org-import-new-text"></span></label>
+          <div class="org-import-name" id="org-import-name-box">
+            <label for="org-import-name" data-i18n="dataImport.newName"></label>
+            <input id="org-import-name" maxlength="80" autocomplete="off">
+          </div>
+          <label class="choice" id="org-import-existing-choice"><input type="radio" name="org-import-target" value="existing" id="org-import-existing">
+            <span id="org-import-existing-text"></span></label>
+          <select id="org-import-existing-list" data-i18n-attr="aria-label:dataImport.existingList"></select>
+          <label class="choice" id="org-import-operator-choice"><input type="radio" name="org-import-target" value="operator" id="org-import-operator">
+            <span data-i18n="dataImport.operator"></span></label>
+        </fieldset>
+      </section>
+      <section id="org-import-preview-step" hidden>
+        <p class="status is-warn health-note" id="org-import-health-note" data-i18n="health.notValidated" hidden></p>
+        <p class="field-msg" id="org-import-preview-intro"></p>
+        <div id="org-import-preview-table"></div>
+        <div class="data-export-box is-out org-import-after" id="org-import-after">
+          <b data-i18n="dataImport.afterTitle"></b>
+          <ul id="org-import-after-list"></ul>
+        </div>
+        <label class="choice" id="org-import-replace-box"><input type="checkbox" id="org-import-replace">
+          <span id="org-import-replace-text"></span></label>
+        <label for="org-import-reason" data-i18n="import.reason"></label>
+        <textarea id="org-import-reason" class="import-reason" rows="2" maxlength="500"></textarea>
+      </section>
+      <section id="org-import-result-step" hidden>
+        <div id="org-import-result-table"></div>
+        <ul class="org-import-result-list" id="org-import-result-list"></ul>
+      </section>
+      <div class="status" id="org-import-status" role="status" aria-live="polite" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-ghost" id="org-import-back" data-i18n="dataImport.back" hidden></button>
+        <button type="button" class="btn btn-ghost" id="org-import-cancel" data-i18n="options.cancel"></button>
+        <button type="button" class="btn btn-primary" id="org-import-next" data-i18n="dataImport.seePreview" disabled></button>
+        <button type="button" class="btn btn-primary" id="org-import-apply" data-i18n="dataImport.apply" hidden></button>
+        <button type="button" class="btn btn-primary" id="org-import-done" data-i18n="dataImport.done" hidden></button>
       </div>
     </div>
   </dialog>

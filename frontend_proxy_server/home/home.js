@@ -52,7 +52,7 @@
       "footer.operatedBy": "Operado por",
       "footer.privacy": "Aviso de privacidade",
       "footer.about": "Sobre",
-      "footer.notice": "Software mantido pela sua comunidade, não pela GS1 nem por qualquer Organização-Membro GS1. Quem opera esta instalação é responsável pelo seu uso.",
+      "footer.notice": "Software mantido pela sua comunidade, não pela GS1 nem por qualquer Organização-Membro GS1. Quem opera esta instalação é responsável pelo seu uso. Ele não foi validado nem certificado para uso em saúde: verifique a regulamentação que se aplica a você.",
     },
     "en-GB": {
       "locale.name": "English (UK)",
@@ -80,7 +80,7 @@
       "footer.operatedBy": "Operated by",
       "footer.privacy": "Privacy notice",
       "footer.about": "About",
-      "footer.notice": "Software maintained by its community, not by GS1 or any GS1 Member Organisation. Whoever operates this installation is responsible for its use.",
+      "footer.notice": "Software maintained by its community, not by GS1 or any GS1 Member Organisation. Whoever operates this installation is responsible for its use. It has not been validated or certified for use in healthcare: check the regulations that apply to you.",
     },
     "es": {
       "locale.name": "Español",
@@ -108,7 +108,7 @@
       "footer.operatedBy": "Operado por",
       "footer.privacy": "Aviso de privacidad",
       "footer.about": "Acerca de",
-      "footer.notice": "Software mantenido por su comunidad, no por GS1 ni por ninguna Organización Miembro de GS1. Quien opera esta instalación es responsable de su uso.",
+      "footer.notice": "Software mantenido por su comunidad, no por GS1 ni por ninguna Organización Miembro de GS1. Quien opera esta instalación es responsable de su uso. No ha sido validado ni certificado para uso sanitario: compruebe la normativa que le aplica.",
     },
     "fr": {
       "locale.name": "Français",
@@ -136,7 +136,7 @@
       "footer.operatedBy": "Exploité par",
       "footer.privacy": "Avis de confidentialité",
       "footer.about": "À propos",
-      "footer.notice": "Logiciel maintenu par sa communauté, et non par GS1 ni par une organisation membre de GS1. L’exploitant de cette installation est responsable de son utilisation.",
+      "footer.notice": "Logiciel maintenu par sa communauté, et non par GS1 ni par une organisation membre de GS1. L’exploitant de cette installation est responsable de son utilisation. Il n’a été ni validé ni certifié pour un usage dans la santé : vérifiez la réglementation qui s’applique à vous.",
     },
     "de": {
       "locale.name": "Deutsch",
@@ -164,7 +164,7 @@
       "footer.operatedBy": "Betrieben von",
       "footer.privacy": "Datenschutzhinweis",
       "footer.about": "Über",
-      "footer.notice": "Software, die von ihrer Community gepflegt wird, nicht von GS1 oder einer GS1-Mitgliedsorganisation. Wer diese Installation betreibt, ist für ihre Nutzung verantwortlich.",
+      "footer.notice": "Software, die von ihrer Community gepflegt wird, nicht von GS1 oder einer GS1-Mitgliedsorganisation. Wer diese Installation betreibt, ist für ihre Nutzung verantwortlich. Sie wurde nicht für den Einsatz im Gesundheitswesen validiert oder zertifiziert: Prüfen Sie die für Sie geltenden Vorschriften.",
     },
     "it": {
       "locale.name": "Italiano",
@@ -192,7 +192,7 @@
       "footer.operatedBy": "Gestito da",
       "footer.privacy": "Informativa sulla privacy",
       "footer.about": "Informazioni",
-      "footer.notice": "Software mantenuto dalla sua comunità, non da GS1 né da alcuna Organizzazione Membro GS1. Chi gestisce questa installazione è responsabile del suo utilizzo.",
+      "footer.notice": "Software mantenuto dalla sua comunità, non da GS1 né da alcuna Organizzazione Membro GS1. Chi gestisce questa installazione è responsabile del suo utilizzo. Non è stato convalidato né certificato per l’uso in ambito sanitario: verifichi la normativa che le si applica.",
     },
     "tr": {
       "locale.name": "Türkçe",
@@ -220,7 +220,7 @@
       "footer.operatedBy": "İşleten",
       "footer.privacy": "Gizlilik bildirimi",
       "footer.about": "Hakkında",
-      "footer.notice": "Yazılım, GS1 veya herhangi bir GS1 Üye Kuruluşu tarafından değil, topluluğu tarafından sürdürülmektedir. Bu kurulumu işleten kişi veya kuruluş, kullanımından sorumludur.",
+      "footer.notice": "Yazılım, GS1 veya herhangi bir GS1 Üye Kuruluşu tarafından değil, topluluğu tarafından sürdürülmektedir. Bu kurulumu işleten kişi veya kuruluş, kullanımından sorumludur. Sağlık alanında kullanım için doğrulanmamış veya sertifikalandırılmamıştır: size uygulanan düzenlemeleri kontrol edin.",
     },
     "zh-Hans": {
       "locale.name": "中文（简体）",
@@ -248,7 +248,7 @@
       "footer.operatedBy": "运营方：",
       "footer.privacy": "隐私声明",
       "footer.about": "关于",
-      "footer.notice": "本软件由其社区维护，而非由GS1或任何GS1成员组织维护。本安装的运营者对其使用负责。",
+      "footer.notice": "本软件由其社区维护，而非由GS1或任何GS1成员组织维护。本安装的运营者对其使用负责。本软件未经过医疗用途的验证或认证：请查阅适用于您的法规。",
     },
     "ja": {
       "locale.name": "日本語",
@@ -276,7 +276,7 @@
       "footer.operatedBy": "運用者：",
       "footer.privacy": "プライバシーに関するお知らせ",
       "footer.about": "このソフトウェアについて",
-      "footer.notice": "このソフトウェアはコミュニティによって保守されており、GS1やGS1加盟組織によるものではありません。このインストール環境の運用者が、その利用について責任を負います。",
+      "footer.notice": "このソフトウェアはコミュニティによって保守されており、GS1やGS1加盟組織によるものではありません。このインストール環境の運用者が、その利用について責任を負います。医療用途での検証や認証は受けていません。適用される規制をご確認ください。",
     },
     "ko": {
       "locale.name": "한국어",
@@ -304,7 +304,7 @@
       "footer.operatedBy": "운영:",
       "footer.privacy": "개인정보 처리 안내",
       "footer.about": "정보",
-      "footer.notice": "이 소프트웨어는 GS1 또는 GS1 회원기관이 아닌 커뮤니티에서 유지 관리합니다. 이 설치 환경의 운영자가 사용에 대한 책임을 집니다.",
+      "footer.notice": "이 소프트웨어는 GS1 또는 GS1 회원기관이 아닌 커뮤니티에서 유지 관리합니다. 이 설치 환경의 운영자가 사용에 대한 책임을 집니다. 의료 용도로 검증되거나 인증되지 않았습니다. 적용되는 규정을 확인하십시오.",
     },
     "hi": {
       "locale.name": "हिन्दी",
@@ -332,7 +332,7 @@
       "footer.operatedBy": "संचालक",
       "footer.privacy": "गोपनीयता सूचना",
       "footer.about": "परिचय",
-      "footer.notice": "इस सॉफ़्टवेयर का रखरखाव इसका समुदाय करता है, GS1 या कोई GS1 सदस्य संगठन नहीं। इस इंस्टॉलेशन को चलाने वाला इसके उपयोग के लिए उत्तरदायी है।",
+      "footer.notice": "इस सॉफ़्टवेयर का रखरखाव इसका समुदाय करता है, GS1 या कोई GS1 सदस्य संगठन नहीं। इस इंस्टॉलेशन को चलाने वाला इसके उपयोग के लिए उत्तरदायी है। इसे स्वास्थ्य सेवा में उपयोग के लिए सत्यापित या प्रमाणित नहीं किया गया है: अपने ऊपर लागू नियमों की जाँच करें।",
     },
     "ar": {
       "locale.name": "العربية",
@@ -360,7 +360,7 @@
       "footer.operatedBy": "يشغّله",
       "footer.privacy": "إشعار الخصوصية",
       "footer.about": "حول",
-      "footer.notice": "برنامج يصونه مجتمعه، لا GS1 ولا أي منظمة عضو في GS1. ويتحمّل من يشغّل هذا التثبيت مسؤولية استخدامه.",
+      "footer.notice": "برنامج يصونه مجتمعه، لا GS1 ولا أي منظمة عضو في GS1. ويتحمّل من يشغّل هذا التثبيت مسؤولية استخدامه. لم يخضع للتحقق أو الاعتماد للاستخدام في الرعاية الصحية: راجع اللوائح التي تنطبق عليك.",
     },
   };
 

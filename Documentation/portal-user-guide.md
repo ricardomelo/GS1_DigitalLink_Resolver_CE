@@ -207,6 +207,38 @@ them but this one, and says how many; a spreadsheet import still running that wa
 too. If you do not recognise a session, end it and change your password. To end the
 session of this browser, use **Sign out** in the user menu.
 
+### Your data
+
+**Options** ends with **Your data**: **Download my data** saves a ZIP file with a copy of what the installation keeps
+about you — your profile and preferences, your open sessions, the API keys you created (never their secrets) and what
+you did according to the audit trail ([ADR 0085](adr/0085-data-export-and-import.md)). The file follows the Suite's
+documented format ([the export format](export-format.md)); the download is recorded in your audit trail.
+
+### Deleting your account
+
+Below *Your data*, **Delete my account…** deletes your account
+([ADR 0086](adr/0086-account-and-organisation-deletion.md)). The dialog says what goes — your account with its
+preferences, second factor and single sign-on, your sessions, the links sent to you and the archives you exported, and
+the API keys you created, which are revoked — and what stays: the audit trail keeps what you did for the installation's
+retention (it is sealed and cannot be changed), and the nightly backups keep a copy for a few days. Download your data
+first if you want a copy.
+
+Type your user name and your password (and the code of your app if you use two-step verification). If you sign in only
+through your organisation's single sign-on, sign out and in again first: the deletion is accepted within 15 minutes of
+that sign-in. When the installation sends e-mail and your account has an address, a link goes to it, valid for 24
+hours: nothing happens until you open it and press **Confirm the deletion**. Otherwise the account closes at once.
+
+Once confirmed, the account is **closed for 30 days** (the installation may choose another number): no one can use it,
+and its sessions end. If you sign in during that time you see only a page with the day it will be deleted,
+**Download my data**, **Cancel the deletion** and **Sign out**; cancelling puts everything back as it was. Your
+organisation's administrators can cancel it too, in *Users*. When the days are over the account is deleted and a last
+message says so.
+
+> [!NOTE]
+> An organisation's last administrator cannot delete their account yet: make someone else administrator first, in
+> *Users*. Deleting an organisation together with its last administrator comes with a later version. The last server
+> administrator of an installation cannot delete their account either.
+
 ### Two-step verification
 
 **Options** also holds **Two-step verification**: besides the password, signing in then asks for the 6-digit code that
@@ -533,6 +565,13 @@ waits for another editor or administrator to approve it, as a save does (section
 
 ### Switching a record off
 
+> [!CAUTION]
+> **Not validated for healthcare.** Switching a record off and recalls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
+
 A product that leaves the market need not be deleted. **Switch off…** (shown for an existing record that is on,
 editors and administrators) asks first and shows what will still answer: the record's **safety-critical targets**
 (recall status, safety information, leaflet, SmPC, instructions for use) go on answering, so that people who still hold
@@ -548,6 +587,13 @@ in the record's history. Switching off does not change a safety-critical target,
 Records switched off have their own filter in the list (section 11), and the overview counts them (section 17).
 
 ### Starting a recall
+
+> [!CAUTION]
+> **Not validated for healthcare.** Recalls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 **Start a recall…** (editors and administrators) is offered on the code's own record — the whole product, every batch
 and serial number — and on a batch's record; a serial number cannot be recalled on its own. On the code's own record
@@ -1137,6 +1183,39 @@ belong to no organisation (the operator's).
   page compresses it, the portal checks it (a refused file names the problem, and the list in use stays) and replaces
   the list in use at once. The panel shows the list's date, its number of prefixes and who uploaded it when; a list older
   than the one in use is asked about first. Upload each new version GS1 publishes; nothing is downloaded automatically.
+- **Import an organisation…** brings in an archive made with an organisation's **Export everything** (below), from this
+  installation or from another one ([ADR 0085](adr/0085-data-export-and-import.md) §5). It takes three steps, and
+  nothing is written before the third:
+  1. **File**: choose the `.gs1suite.zip`. It is sent in parts (*Sending the file… n%*) and checked before anything is
+     read from it: its size (at most 50 MB unless the operator chose another limit), the files it holds and where, how
+     much each one expands, and the fingerprint (SHA-256) of every file against its manifest; a file changed or damaged
+     after the export, an archive of a later version or a person's own archive is refused, saying why. The dialog then
+     shows its **format** (*checked*), its **origin** (the installation, the Suite's version, who exported it and
+     when), the **organisation** and its prefixes, and its **content**. Choose **Into**: **A new organisation** — with
+     the archive's prefixes, under the name shown or another one; not offered while one of those prefixes belongs to an
+     organisation here — or **An existing organisation**, one whose prefixes hold the archive's (to restore an
+     organisation, or bring in what it did elsewhere). The operator's archive goes into **The operator's records**.
+  2. **Preview**, prepared in the background: a table of the parts — records, users, domains, brands, forwarding rules,
+     daily counts of requests — with how many are **New**, **Identical**, **Different** and **Refused**, each refusal
+     with its reason (*user name already used here*, *target outside the rules*, *domain verified by another
+     organisation*…; **Items refused or different** names them). The audit trail's events are counted apart.
+     **After the import** says what remains to do: users with an e-mail address are invited and choose their own
+     password; users without one arrive without a password you know (reset it in **Users** to give them one); new
+     domains must be proved again by their DNS record; API keys do not come (the organisation makes new ones); single
+     sign-on arrives switched off until its secret is entered; a new organisation keeps its details and settings as they
+     were, an existing one keeps its own. When records differ, **Replace the records that differ** takes the archive's
+     version (one changed here after the preview stays as it is). Give a **reason for change** if you wish; an
+     organisation that requires one, or a signature, asks for it. When the records to write hold safety-critical
+     links, the notice that the Suite is not validated for healthcare is shown.
+  3. **Apply the import**, also in the background, then its results: the organisation created (or the existing one),
+     the parts' numbers, who was invited and who needs a reset. **Back** returns to step 1 to choose another
+     destination; a preview can be applied once, within 30 minutes.
+
+  Nothing already here is overwritten unless you chose to replace records that differ; every record goes through the
+  same checks as the editor. The archive's audit trail does not join this installation's: it is kept apart, read
+  only, and offered in the organisation's **Audit trail** as an **Origin** (section 15). The import itself is in the
+  organisation's audit trail (*Organisation imported*), with the archive's fingerprint, its origin, the numbers and the
+  reason.
   When GS1's date on the list in use is 90 days old or more (`PORTAL_MONITOR_GCP_DAYS`), the panel says so under it and
   the server administrators receive an alert by e-mail, repeated weekly until a newer list is uploaded.
   With a list, an organisation's prefix that disagrees with it is pointed out under its prefixes — longer than GS1's
@@ -1176,7 +1255,7 @@ without changing them, only through support access.
 **Organisation management** (user menu; the page is titled with the organisation's name) gathers an organisation's
 settings in one place, each in a tab: its **Details**, its **Prefixes**, its
 **Users** with their prefixes, its **Domains**, its **Item page** brands, its **Organisation sign-in**, its **API
-keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets** and its **Security**. Each tab links to the screen that changes it. An organisation's
+keys**, its **Exports**, its **Alerts**, its **Resolution**, its **Targets**, its **Security** and **Export everything**. Each tab links to the screen that changes it. An organisation's
 administrators see their own; the server administrator opens any organisation from **Organisations** (**Open**),
 changes its prefixes on the **Prefixes** tab, and reaches another organisation's brands and API keys through support
 access; without choosing an organisation, the page shows the operator's own settings.
@@ -1204,6 +1283,13 @@ a maximum lowered later says that the maximum applies. **Save limits** records t
 exports are there too (*Export refused*). On the operator's page the same tab limits the operator's users, without a
 maximum above them; server administrators have no limit. In support access the tab is read only.
 
+> [!CAUTION]
+> **Not validated for healthcare.** The strict mode, the checks of safety-critical links and the alert on recall walk-ups help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
+
 **Resolution** holds the **strict mode for safety-critical link types**, also changed on the tab itself
 ([ADR 0022](adr/0022-answering-level.md)). Five link types are safety-critical: *Recall status*, *Safety information*,
 the patient leaflet (`gs1:epil`), the summary of product characteristics (`gs1:smpc`) and the electronic instructions
@@ -1222,6 +1308,13 @@ strict mode*. On the operator's page the same tab sets it for the codes no organ
 only in support access. Under the table the tab counts the **batch or serial records that lack a safety-critical
 link** a broader record of their identifier holds, and lists the first ten with the types each lacks: those are the
 requests the strict mode would withhold, and the records to open in the editor before switching it on.
+
+> [!CAUTION]
+> **Not validated for healthcare.** These controls help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 **Security** holds **Require two-step verification of editors and administrators**, changed on the tab itself
 ([ADR 0072](adr/0072-second-factor.md)): once it is on and saved, each editor and administrator of the organisation who
@@ -1311,7 +1404,30 @@ organisation has none yet*).
 ![The Targets tab with the list for the safety-critical links only](images/guide/targets-scope.png)
  The server's older data entry API, when the operator opens it to a system, refuses the same addresses for every new link ([ADR 0048](adr/0048-data-entry-target-rule.md)).
 
+**Export everything**, the last tab, prepares a ZIP file with everything the organisation has in the installation, to
+take it to another installation or keep a copy ([ADR 0085](adr/0085-data-export-and-import.md)): its records with who
+made them and their revisions, its details, prefixes and settings, its users and roles, domains, brands and logos,
+forwarding rules, the description of its API keys and organisation sign-in, the daily counts of requests and its audit
+trail with its seals. The tab lists what goes in and what never leaves: passwords, second factors and sessions, the
+secrets of API keys and of organisation sign-in, domains' proof codes, and single requests (only the daily counts).
+**Export the organisation's data** starts it in the background; the list below, **Latest exports**, shows it
+*Queued*, then *Preparing… n%*, then *Ready* with **Download** and the hours it lasts (24); you also receive an e-mail
+when it is ready. Only the person who asked downloads it; the other administrators see it listed. One export at a time:
+a second waits until the first is done (*An export of this organisation is already being prepared*). After 24 hours the
+file is deleted (*Expired*); the list keeps 30 days. A server administrator may export any organisation, and the
+operator's codes: for an organisation it is support access, marked so in the list, recorded in its audit trail and told
+to its administrators by e-mail. The file's format is described for other software in
+[the export format](export-format.md); a server administrator imports it with **Organisations → Import an
+organisation…** (above).
+
 ### Approvals (editors and administrators)
+
+> [!CAUTION]
+> **Not validated for healthcare.** Approval by a second person, a reason for change and electronic signatures help an operator run a safer service, but the Suite has not undergone any
+> formal validation or certification for healthcare (GxP computerised system, medical device or health software).
+> Before relying on them for medicines or medical devices, check the regulations that apply to you and validate the
+> installation as they require. Neither GS1, nor any GS1 Member Organisation, nor the Suite's contributors accept any
+> responsibility for its use.
 
 When the organisation requires approval of changes to safety-critical links (*Security*, above), its editors and
 administrators find **Approvals** in the menu ([ADR 0073](adr/0073-safety-critical-links.md) §4). The screen lists the
@@ -1539,6 +1655,13 @@ A change to a record is written to the audit trail before it is made. If the tra
 database is unavailable), the portal refuses the change — *The audit journal could not be written* — and nothing is
 changed; try again in a moment. When the resolver then refuses a change, the trail shows *Change not completed* after
 the attempt, and the record's history leaves the attempt out.
+
+**Origin.** When an organisation came from an archive (**Organisations → Import an organisation…**), its trail also
+holds the audit trail of the installation it came from, kept apart and read only. **Origin** (shown only then) chooses
+between **This installation** and each import (*Imported from id.old.example on … (events: n)*); the imported events
+are marked *imported from …* in the *Organisation* column and filtered the same way. **Verify integrity** lists the
+imported chains too (*Imported from … · Records*), each checked from its own seals: they show that the history is the
+one its origin wrote, not that it happened here.
 
 **Verify integrity.** Every event is sealed in a chain: one per organisation and kind of event (*Sign-ins*, *Records*,
 *Administration*), each event bound to the one before it with a key that is not kept in the database, so an event

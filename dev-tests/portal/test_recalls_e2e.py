@@ -128,6 +128,8 @@ with sync_playwright() as pw:
           and page.is_visible("#recall-batch-box"), page.inner_text("#recall-product-text"))
     check("…prefilled with the record's recall status link and its language",
           page.input_value("#recall-url") == "https://farma.example/recall" and page.input_value("#recall-language") == "pt")
+    check("…saying that the Suite is not validated for healthcare", page.is_visible("#recall-health-note")
+          and "Não validado para a saúde" in page.inner_text("#recall-health-note"), page.inner_text("#recall-dialog")[:300])
     check("…saying what every scan of the product will open", "qualquer escaneamento do produto"
           in page.inner_text("#recall-effect"), page.inner_text("#recall-effect"))
     page.check("#recall-batch"); page.wait_for_timeout(200)

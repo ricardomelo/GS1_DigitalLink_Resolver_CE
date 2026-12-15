@@ -1,11 +1,11 @@
 "use strict";
 
 /* Sign-in page: posts the credentials as JSON and moves on to the portal. With e-mail on, it also offers password
-   recovery and handles the single-use links of invitations and recovery messages (#invite=… or #reset=…), whose
+   recovery and handles the single-use links of invitations and recovery messages (#invite=… or #reset=…), and the confirmation of a deletion (#delete=…, ADR 0086), whose
    token is in the fragment of the address so that it never reaches a server log
    (Documentation/adr/0004-e-mail.md). */
 const $ = sel => document.querySelector(sel);
-const FORMS = ["#login-form", "#forgot-form", "#link-form", "#sso-form", "#code-form"];
+const FORMS = ["#login-form", "#forgot-form", "#link-form", "#sso-form", "#code-form", "#delete-form"];
 let linkToken = null;
 let minLength = 12;
 let recoveryMode = false;           // the second step asks for a recovery code instead of the app's code
@@ -251,6 +251,40 @@ async function setPassword(event) {
   }
 }
 
+/* ------------------------------------------------------------------ a deletion's confirmation link (ADR 0086 §3.3) */
+let deleteToken = null;
+
+async function openDeleteLink(token) {
+  deleteToken = token;
+  history.replaceState(null, "", location.pathname + location.search);   // the token leaves the address bar at once
+  showForm("#delete-form");
+  try {
+    const { res, data } = await post("api/account/deletion/check", { token });
+    if (!res.ok) {
+      showStatus("error", data.code || "error.unexpected", data.params || { status: res.status }, "#delete-status");
+      return;
+    }
+    I18N.set($("#delete-lede"), "login.deleteLede", { user: data.user, days: data.graceDays });
+    $("#delete-fields").hidden = false;
+    $("#delete-submit").focus();
+  } catch {
+    showStatus("error", "error.network", null, "#delete-status");
+  }
+}
+
+async function confirmDeletion(event) {
+  event.preventDefault();
+  try {
+    const { res, data } = await post("api/account/deletion/confirm", { token: deleteToken });
+    $("#delete-fields").hidden = true;
+    deleteToken = null;
+    showStatus(res.ok ? "ok" : "error", data.code || "error.unexpected", data.params || { status: res.status },
+               "#delete-status");
+  } catch {
+    showStatus("error", "error.network", null, "#delete-status");
+  }
+}
+
 /* ------------------------------------------------------------------ start (once the language's catalogue is loaded: ADR 0014) */
 I18N.ready.then(() => {
 buildLocaleMenu();
@@ -259,6 +293,7 @@ const reason = new URLSearchParams(location.search).get("reason");
 if (reason === "expired") showStatus("error", "login.expired");
 if (reason === "signedOut") showStatus("ok", "login.signedOut");
 if (reason === "passwordChanged") showStatus("ok", "login.passwordChanged");
+if (reason === "deletionScheduled") showStatus("ok", "login.deletionScheduled");
 const ssoReason = new URLSearchParams(location.search).get("sso");   // the provider's round trip ended here
 if (ssoReason && /^[A-Za-z]+$/.test(ssoReason)) showStatus("error", "sso." + ssoReason);
 $("#login-form").addEventListener("submit", signIn);
@@ -267,6 +302,8 @@ $("#link-form").addEventListener("submit", setPassword);
 $("#forgot-open").addEventListener("click", openForgot);
 $("#forgot-back").addEventListener("click", backToSignIn);
 $("#link-back").addEventListener("click", backToSignIn);
+$("#delete-form").addEventListener("submit", confirmDeletion);
+$("#delete-back").addEventListener("click", backToSignIn);
 $("#sso-open").addEventListener("click", openSso);
 $("#sso-back").addEventListener("click", backToSignIn);
 $("#sso-form").addEventListener("submit", ssoStart);
@@ -275,11 +312,14 @@ $("#code-mode").addEventListener("click", () => setCodeMode(!recoveryMode));
 $("#code-back").addEventListener("click", backToSignIn);
 const LINK = /^#(invite|reset)=([A-Za-z0-9_-]{20,100})$/;
 const link = LINK.exec(location.hash);
+const DELETE_LINK = /^#delete=([A-Za-z0-9_-]{20,100})$/;
 if (link) openLink(link[1], link[2]);
+else if (DELETE_LINK.test(location.hash)) openDeleteLink(DELETE_LINK.exec(location.hash)[1]);
 else $("#username").focus();
 // A link pasted into the address bar of this page changes only the fragment: the page is not loaded again.
 window.addEventListener("hashchange", () => {
   const pasted = LINK.exec(location.hash);
+  if (DELETE_LINK.test(location.hash)) openDeleteLink(DELETE_LINK.exec(location.hash)[1]);
   if (pasted) {
     $("#link-form").reset();
     $("#link-fields").hidden = true;

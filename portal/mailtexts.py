@@ -501,6 +501,52 @@ TEXTS = {
                   "O acesso de suporte é somente leitura: o administrador vê os dados da sua organização como um leitor os vê e pode exportá-los, mas não pode alterar nada. Ele termina quando o administrador o encerra ou sai do portal, o que também fica registrado. Se vocês não esperavam por isso, procurem o operador do portal. O acesso está na sua trilha de auditoria.\n\n"
                   "Você recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
     },
+    "data-export-ready": {
+        "en-GB": ("The export of the data of {organisation} is ready",
+                  "Hello,\n\n"
+                  "The archive of the data of {organisation} you asked for in the link management portal is ready ({size}). Download it from the organisation's page, tab Export everything, until {until}; it is deleted after that.\n\n"
+                  "{link}\n\n"
+                  "The archive holds the organisation's records, users, settings and audit trail, but no password or other secret. Keep it where only the people who need it can read it."),
+        "pt-BR": ("A exportação dos dados de {organisation} está pronta",
+                  "Olá,\n\n"
+                  "O arquivo com os dados de {organisation} que você pediu no portal de gestão de links está pronto ({size}). Baixe-o na página da organização, aba Exportar tudo, até {until}; depois disso ele é apagado.\n\n"
+                  "{link}\n\n"
+                  "O arquivo traz os cadastros, os usuários, as configurações e a trilha de auditoria da organização, mas nenhuma senha nem outro segredo. Guarde-o onde só quem precisa possa lê-lo."),
+    },
+    "deletion-confirm": {
+        "en-GB": ("Confirm the deletion of your account",
+                  "Hello,\n\nSomeone signed in as {user} asked, in the link management portal of {operator}, for this account to be deleted. If it was you, confirm it by opening this link within {hours} hours:\n\n{link}\n\nThe account is then closed for {days} days, in which you can still sign in and cancel the deletion; after that it is deleted. What you did stays in the audit trail for the installation's retention. If you did not ask for it, ignore this message and change your password: nothing happens without the link."),
+        "pt-BR": ("Confirme a exclusão da sua conta",
+                  "Olá,\n\nAlguém conectado como {user} pediu, no portal de gestão de links de {operator}, a exclusão desta conta. Se foi você, confirme abrindo este link em até {hours} horas:\n\n{link}\n\nA conta fica então encerrada por {days} dias, em que você ainda pode entrar e cancelar a exclusão; depois disso ela é excluída. O que você fez continua na trilha de auditoria pelo prazo de retenção da instalação. Se não foi você, ignore esta mensagem e troque a sua senha: nada acontece sem o link."),
+    },
+    "deletion-scheduled": {
+        "en-GB": ("Your account will be deleted on {day}",
+                  "Hello,\n\nThe deletion of your account {user} in the link management portal was confirmed. The account is closed: no one can use it, and it will be deleted on {day}.\n\nUntil then you can sign in, download a copy of your data and cancel the deletion:\n\n{link}\n\nThe audit trail keeps what you did for the installation's retention, and the nightly backups keep a copy for a few days more."),
+        "pt-BR": ("Sua conta será excluída em {day}",
+                  "Olá,\n\nA exclusão da sua conta {user} no portal de gestão de links foi confirmada. A conta está encerrada: ninguém pode usá-la, e ela será excluída em {day}.\n\nAté lá você pode entrar, baixar uma cópia dos seus dados e cancelar a exclusão:\n\n{link}\n\nA trilha de auditoria guarda o que você fez pelo prazo de retenção da instalação, e as cópias de segurança diárias guardam uma cópia por mais alguns dias."),
+    },
+    "deletion-cancelled": {
+        "en-GB": ("The deletion of your account was cancelled",
+                  "Hello,\n\nThe deletion of your account {user} in the link management portal was cancelled by {by} on {when} (UTC). The account works again as before. If you did not expect this, contact your administrator."),
+        "pt-BR": ("A exclusão da sua conta foi cancelada",
+                  "Olá,\n\nA exclusão da sua conta {user} no portal de gestão de links foi cancelada por {by} em {when} (UTC). A conta volta a funcionar como antes. Se não esperava isso, fale com o seu administrador."),
+    },
+    "deletion-done": {
+        "en-GB": ("Your account was deleted",
+                  "Hello,\n\nYour account {user} in the link management portal of {operator} was deleted on {when} (UTC), with its preferences, sessions and the API keys you created. This is the last message sent to this address. The audit trail keeps what you did for the installation's retention."),
+        "pt-BR": ("Sua conta foi excluída",
+                  "Olá,\n\nSua conta {user} no portal de gestão de links de {operator} foi excluída em {when} (UTC), com as suas preferências, sessões e as chaves de API que você criou. Esta é a última mensagem enviada a este endereço. A trilha de auditoria guarda o que você fez pelo prazo de retenção da instalação."),
+    },
+    "data-export-support": {
+        "en-GB": ("A server administrator exported the data of {organisation}",
+                  "Hello,\n\n"
+                  "On {at}, {admin}, a server administrator of {operator}, exported the data of {organisation} from the link management portal: its records, users, settings and audit trail, without any password or other secret. The export is in your audit trail. If you did not expect it, contact the operator of the portal.\n\n"
+                  "You receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Um administrador do servidor exportou os dados de {organisation}",
+                  "Olá,\n\n"
+                  "Em {at}, {admin}, administrador do servidor de {operator}, exportou os dados de {organisation} do portal de gestão de links: os cadastros, os usuários, as configurações e a trilha de auditoria, sem nenhuma senha nem outro segredo. A exportação está na sua trilha de auditoria. Se vocês não esperavam por isso, procurem o operador do portal.\n\n"
+                  "Você recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
     "second-factor-on": {
         "en-GB": ("Two-step verification was turned on",
                   "Hello,\n\nTwo-step verification was turned on for the user {user} in the link management portal on {when} (UTC). From now on, signing in with the password also asks for a code from the authenticator app. Every other open session of the account was ended.\n\nIf it was you, keep the recovery codes in a safe place. If it was not, change your password at once and tell your administrator."),

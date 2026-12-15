@@ -158,6 +158,25 @@ branching = ["1. The whole flow", "2. The proxy", "5. Reading the request", "6. 
 undrawn = [title for title in branching if "```mermaid" not in sections.get(title, "")]
 check(f"…and a diagram in each stage that branches ({len(branching)})", not undrawn, undrawn)
 
+# ------------------------------------------------------------------------------------------------ the README's badges
+# The GS1 Barcode Syntax Engine's release pinned for every service (docker-compose.yml) and the GS1 Barcode Syntax
+# Dictionary and Tests it carries (portal/gs1_dictionary.json, generated from that release): the README's badges and its
+# sentence name the same, so that an update of the engine cannot leave them behind.
+engine = re.search(r'x-gs1-syntax-engine: &gs1-syntax-engine "([^"]+)"', read("docker-compose.yml")).group(1)
+dictionary = json.loads(read("portal", "gs1_dictionary.json"))
+readme_text = read("README.md")
+shield = lambda text: text.replace("-", "--").replace(" ", "%20")       # noqa: E731
+badges = {f"GS1 Barcode Syntax Engine {engine}": f"badge/{shield('GS1 Barcode Syntax Engine')}-{shield(engine)}-",
+          f"GS1 Barcode Syntax Dictionary {dictionary['dictionary']}":
+              f"badge/{shield('GS1 Barcode Syntax Dictionary')}-{shield(dictionary['dictionary'])}-",
+          f"GS1 Barcode Syntax Tests {dictionary['dictionary']}":
+              f"badge/{shield('GS1 Barcode Syntax Tests')}-{shield(dictionary['dictionary'])}-"}
+wrong = [alt for alt, url in badges.items() if f"![{alt}](https://img.shields.io/{url}" not in readme_text]
+check(f"README: the badges of the GS1 Barcode Syntax Engine {engine} and its Dictionary and Tests "
+      f"{dictionary['dictionary']}, as pinned", dictionary["release"] == engine and not wrong, wrong)
+check("README: …and its sentence names the same releases", f"release **{engine}**" in readme_text
+      and f"release **{dictionary['dictionary']}**" in readme_text)
+
 # ------------------------------------------------------------------------------------------------ links
 LINK = re.compile(r"\]\(([^)\s]+)\)")
 broken = []

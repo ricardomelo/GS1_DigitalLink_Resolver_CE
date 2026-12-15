@@ -42,7 +42,8 @@ to the official maintainers about the public `GET /api/index` (29 October 2026) 
    - **Phase 3 — fixes**, each with its test, one topic per commit, as every other change.
    - **Phase 4 — dynamic tests on the staging installation**, run by the owner with the steps given (the sessions cannot
      reach the servers), and an **independent penetration test** before production, which the owner decides with item
-     7.2.
+     7.2. *(15 December 2026: the owner took the independent penetration test out of the backlog; phase 4 is the
+     dynamic tests on staging.)*
 2. **The lens**: STRIDE for the threats; for the hazards, the approach of ISO 14971 (cause, consequence, mitigation);
    impact rated first by its consequence to a patient, then to the operator. OWASP ASVS, IEC 81001-5-1, GAMP 5, the
    ALCOA+ principles of data integrity and the LGPD are references for what a validation will ask; the documents claim

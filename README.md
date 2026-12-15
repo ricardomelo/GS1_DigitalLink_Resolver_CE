@@ -4,8 +4,34 @@
 ![GS1-Conformant Resolver 1.2.1](https://img.shields.io/badge/GS1--Conformant%20Resolver-1.2.1-002c6c)
 ![GS1 Digital Link URI Syntax 1.7.0](https://img.shields.io/badge/GS1%20Digital%20Link%20URI%20Syntax-1.7.0-002c6c)
 ![GS1 Digital Link Test Suite 1.2.1: 31 of 31](https://img.shields.io/badge/GS1%20Digital%20Link%20Test%20Suite%201.2.1-31%20of%2031-2e7d32)
+[![GS1 Barcode Syntax Engine 1.4.1](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Engine-1.4.1-002c6c)](https://github.com/gs1/gs1-syntax-engine)
+[![GS1 Barcode Syntax Dictionary 2026-01-27](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Dictionary-2026--01--27-002c6c)](https://ref.gs1.org/tools/gs1-barcode-syntax-resource/)
+[![GS1 Barcode Syntax Tests 2026-01-27](https://img.shields.io/badge/GS1%20Barcode%20Syntax%20Tests-2026--01--27-002c6c)](https://ref.gs1.org/tools/gs1-barcode-syntax-resource/syntax-tests/)
 ![Languages: 12](https://img.shields.io/badge/languages-12-f26334)
 ![Licence: Apache 2.0](https://img.shields.io/badge/licence-Apache%202.0-blue)
+
+> [!CAUTION]
+> **Not validated for healthcare.** This software has not undergone any formal validation or certification as a
+> computerised system for healthcare — such as the validation of a GxP computerised system, or certification as a
+> medical device or as health software. Check the regulations that apply to you before using it for medicines,
+> medical devices or any other healthcare purpose. Neither GS1, nor any GS1 Member Organisation, nor the people who
+> have contributed to this software accept any responsibility for its use: you use it at your own risk. Its features
+> for patient safety (recalls, safety-critical links, approval by a second person, electronic signatures) are tools an
+> operator may build a validated service on, not a validation in themselves.
+
+> [!IMPORTANT]
+> **Important notice and disclaimer (from the official project).** This freely licensed open source
+> software is not maintained by GS1. Issues raised here may be answered by the community but will not be
+> handled by GS1 itself. Users of this software should not assume that it conforms fully to the published
+> [GS1-Conformant Resolver standard](https://ref.gs1.org/standards/resolver/).
+
+> [!NOTE]
+> **Community software; the operator is responsible.** Both the official GS1 Resolver Community Edition
+> and this fork are maintained by their communities of contributors, not by GS1 or any GS1 Member
+> Organisation. The software is provided "as is", without warranties or conditions of any kind (Apache
+> License 2.0, sections 7 and 8).
+> Whoever installs and operates an installation is solely responsible for it and for its use: its security
+> and availability, the records and links it serves, and their conformance to the GS1 standards.
 
 **Run your own GS1 Digital Link resolver — and everything around it.** The official GS1 Resolver Community Edition
 resolves QR codes; this suite, built on it under the Apache License 2.0, turns it into a complete platform that any organisation can put in front of its
@@ -31,7 +57,10 @@ operation tools a production service needs. Free and open source, installed with
   its current version (**3.0.0** with the updates of March 2026, commit
   [`bf885fd`](https://github.com/gs1/GS1_DigitalLink_Resolver_CE/commit/bf885fdf4888f0395229478bf6b50342c1f761a8)).
 - **Every GS1 key, every qualifier, every data attribute** of GS1 Digital Link URI Syntax 1.7.0, validated by the GS1
-  Barcode Syntax Engine itself.
+  Barcode Syntax Engine itself: release **1.4.1**, the latest (a weekly check of the repository's CI opens an issue
+  when GS1 publishes another), with the **GS1 Barcode Syntax Dictionary** and the **GS1 Barcode Syntax Tests** (its
+  linter routines) of release **2026-01-27**, the ones that engine release carries; the same release in every
+  service ([ADR 0003](Documentation/adr/0003-gs1-rules-from-the-dictionary.md)).
 - **Nothing to code.** Records, labels, imports, domains, brands and users are managed in a web portal; systems that
   prefer an API have one, with keys of their own.
 - **Part of the GS1 network, not an island.** **Forwarding by prefix** sends every code of a GS1 Company Prefix, a
@@ -46,20 +75,105 @@ operation tools a production service needs. Free and open source, installed with
   [the stack and the architecture](#software-stack-and-an-architecture-built-to-scale).
 - **Yours, in looks and in language.** Your logo, your colours, your title — in twelve languages, Arabic (right to
   left) included.
-- **Tested like a product.** More than 4,700 automated checks in 68 programs — resolver, APIs, portal, browsers,
+- **Tested like a product.** More than 9,500 automated checks in 125 programs — resolver, APIs, portal, browsers,
   installer — run on every change.
 
-> **Important notice and disclaimer (from the official project).** This freely licensed open source
-> software is not maintained by GS1. Issues raised here may be answered by the community but will not be
-> handled by GS1 itself. Users of this software should not assume that it conforms fully to the published
-> [GS1-Conformant Resolver standard](https://ref.gs1.org/standards/resolver/).
+### Features at a glance
 
-> **Community software; the operator is responsible.** Both the official GS1 Resolver Community Edition
-> and this fork are maintained by their communities of contributors, not by GS1 or any GS1 Member
-> Organisation. The software is provided "as is", without warranties or conditions of any kind (Apache
-> License 2.0, sections 7 and 8).
-> Whoever installs and operates an installation is solely responsible for it and for its use: its security
-> and availability, the records and links it serves, and their conformance to the GS1 standards.
+Small features, each one tested, that make the difference once codes are on packs in the market. Every line links to
+where the user guide explains it.
+
+**Patient and consumer safety** — for medicines and medical devices, and just as useful for food, cosmetics or toys
+
+> [!CAUTION]
+> **Not validated for healthcare.** The features below help an operator run a safer service, but the Suite has not
+> undergone any formal validation or certification for healthcare (GxP computerised system, medical device or health
+> software). Before using them for medicines or medical devices, check the regulations that apply to you and validate
+> your installation as they require; you use the software at your own risk (the full notice is at the top of this page).
+
+- **Recalls in two clicks.** *Start a recall…* on a product or on one batch: from that moment every scan of it opens
+  the recall notice, and an app asking for `gs1:recallStatus` receives it too; the organisation's administrators are
+  told by e-mail, the records list and the Requests screen mark it, and *End the recall* restores the links
+  ([guide](Documentation/portal-user-guide.md#starting-a-recall)).
+- **Switch a record off without deleting it.** Its scans stop at once and come back when it is switched on again, with
+  the history kept ([guide](Documentation/portal-user-guide.md#switching-a-record-off)).
+- **Safety-critical links as a class.** Recall status, safety information, patient leaflets, summaries of product
+  characteristics and instructions for use are watched: warnings when a batch or serial number would fall back to a
+  less specific record, scheduled checks that their addresses answer, an alert when a recall request walks up to a
+  product-level answer, and a strict mode that never lets a scan of one batch receive another batch's leaflet.
+- **Four eyes on what matters.** A change of a safety-critical link can wait for a second person of the organisation
+  to approve it, and can ask for a reason and an electronic signature (password, and the second factor when the person
+  has one) — the kind of control regulated industries ask for.
+- **Only trusted destinations.** Each organisation may list the hosts its links may point to — for every link, or only
+  for the safety-critical ones.
+
+<p align="center">
+  <img src="Documentation/images/highlights/recall.png" alt="Starting a recall of one batch" width="300">
+  &nbsp;
+  <img src="Documentation/images/highlights/approvals.png" alt="A change of a patient leaflet waiting for a second person" width="520">
+</p>
+
+**Links that follow time**
+
+- **Validity dates on every link.** A promotion that ends on 26 December, a new leaflet that starts on a given day and
+  time, in the installation's time zone: the resolver serves each link only within its dates, the editor marks links
+  *Ended* or *Scheduled*, and the item's page shows only what is current ([guide](Documentation/portal-user-guide.md#step-3--targets)).
+- **Warnings before a link ends.** The records list filters *Links ending within 14 days*, the overview counts them and
+  administrators receive a daily e-mail listing the links about to end, the safety-critical ones marked.
+
+<p align="center">
+  <img src="Documentation/images/highlights/link-dates.png" alt="A link that ended and one scheduled, with their validity dates" width="520">
+  &nbsp;
+  <img src="Documentation/images/highlights/links-ending.png" alt="The records list filtered on links ending within 14 days" width="300">
+</p>
+
+**Seeing exactly what a scan will receive**
+
+- **The answer map.** In the editor, one picture shows how the resolver answers every kind of scan of a code — the code
+  alone, another language, a batch, a serial number without a record, each link type, the list of links — which record
+  answers, and which links no scan can reach and why ([guide](Documentation/portal-user-guide.md#how-the-resolver-answers-this-code)).
+- **The item's page in your brand,** with structured data in the GS1 Web Vocabulary for search engines and apps, and
+  the organisation's legal name, GLN, address and contact when it chooses to publish them.
+- **History of every record,** with any earlier version restored in one click; a **sealed audit trail** whose hash
+  chains administrators verify from the portal.
+
+<p align="center">
+  <img src="Documentation/images/highlights/answer-map.png" alt="The answer map of a code with a batch record" width="720">
+</p>
+
+**Organisations, people and their data**
+
+- **Export everything.** An organisation's administrators download all its data — records, settings, users, domains,
+  brands, the audit trail with its seals — in a documented format, to move to another installation or keep a copy;
+  no password or secret ever leaves. Everyone can download a copy of their own data from *Options*
+  ([guide](Documentation/portal-user-guide.md#an-organisations-page-administrators), [format](Documentation/export-format.md)).
+- **Its own domain in every QR code,** its brands on the item's page, sign-in with its own identity provider, API keys
+  for its systems, limits on what each role may export.
+- **Accounts that are hard to take over:** two-step verification (required of server administrators, optional per
+  organisation), passwords found in breaches refused, every open session listed and ended from *Options*.
+- **Support without surprises.** When the operator opens an organisation's data for support, its administrators are
+  told by e-mail and the access is in their audit trail.
+
+<p align="center">
+  <img src="Documentation/images/highlights/export.png" alt="The tab Export everything of an organisation's page" width="620">
+</p>
+
+**Twelve languages, natively**
+
+Every text people read — the portal, the resolver's pages, the item's page, the home page and the e-mail messages —
+exists in these languages, chosen from the browser and switched at any time:
+
+| Language | Tag | | Language | Tag |
+|---|---|---|---|---|
+| Portuguese (Brazil) | `pt-BR` | | Turkish | `tr` |
+| English (United Kingdom) | `en-GB` | | Chinese (Simplified) | `zh-Hans` |
+| Spanish | `es` | | Japanese | `ja` |
+| French | `fr` | | Korean | `ko` |
+| German | `de` | | Hindi | `hi` |
+| Italian | `it` | | Arabic (right to left) | `ar` |
+
+Portuguese and English are reviewed; the other ten are drafts written with a
+[glossary](Documentation/translation-glossary.md) until a native speaker reviews them — corrections are welcome.
 
 This repository is a fork of the official
 [**GS1 Resolver Community Edition v3**](https://github.com/gs1/GS1_DigitalLink_Resolver_CE) (based on commit
@@ -280,7 +394,7 @@ The architecture is designed to **scale out** from the first install:
 | Everyone | [Features](Documentation/features.md): every feature, what it does, when it was added and the checks that prove it |
 | Server administrators and operators | [Operator's guide](Documentation/extensions/README.md) (installation, configuration, operation, production) · [Changelog](Documentation/extensions/CHANGELOG.md) |
 | Integrators | [Tenant API reference](Documentation/api-reference.md), generated from the API's OpenAPI description |
-| Developers and maintainers | [Developer guide](Documentation/developer-guide.md) · [The resolution flow](Documentation/resolution-flow.md) (every request from the proxy to the answer) · [Inventory of features](Documentation/test-inventory.md) (every check of every test) · [Conformance review](Documentation/conformance-review.md) · [Security and resilience assessment](Documentation/security-assessment.md) (what was assessed and fixed) · [Architecture decisions](Documentation/README.md#architecture-decision-records) (ADR 0001 to 0081) |
+| Developers and maintainers | [Developer guide](Documentation/developer-guide.md) · [The resolution flow](Documentation/resolution-flow.md) (every request from the proxy to the answer) · [The export format](Documentation/export-format.md) (the archive of an organisation's data) · [Inventory of features](Documentation/test-inventory.md) (every check of every test) · [Conformance review](Documentation/conformance-review.md) · [Security and resilience assessment](Documentation/security-assessment.md) (what was assessed and fixed) · [Architecture decisions](Documentation/README.md#architecture-decision-records) (ADR 0001 to 0081) |
 
 This README covers the overview, the API, installation and operation. The index of every document is
 [Documentation/README.md](Documentation/README.md).
@@ -810,6 +924,8 @@ never committed).
 | `HOST_NGINX_LIMIT_CONNECTIONS` (200), `HOST_NGINX_LIMIT_RATE` (200) | The host's nginx: connections at once and requests a second (bursts of twice as many) per client address for every site, written by the installer to `/etc/nginx/conf.d/gs1resolver-limits.conf` (0 = no limit; run the installer again after a change; [ADR 0063](Documentation/adr/0063-host-nginx-limits.md)) |
 | `PORTAL_LINKCHECK_DAILY_LIMIT` (20000) | The addresses each organisation may have the link checker check a day, counted when a check is asked for (0 = no limit; [ADR 0060](Documentation/adr/0060-link-check-budget.md)) |
 | `PORTAL_IMPORT_PREVIEWS` (2) | Spreadsheet import previews run at once in the installation, every replica together; each organisation has one at a time, and a preview that waits more than ten seconds is told to try again (0 = no limit; [ADR 0064](Documentation/adr/0064-import-preview-in-turn.md)) |
+| `PORTAL_IMPORT_MAX_MB` (50) | The largest archive of an organisation's data a server administrator may import, 1 to 1,000 MB; it arrives in parts of 512 kB, so no proxy's limit changes ([ADR 0085](Documentation/adr/0085-data-export-and-import.md) §5.2) |
+| `PORTAL_DELETION_GRACE_DAYS` (30) | The days an account whose deletion its owner confirmed stays closed, and can be restored, before the worker deletes it, 0 to 90 ([ADR 0086](Documentation/adr/0086-account-and-organisation-deletion.md) §4) |
 | `PORTAL_DOMAIN_CLAIM_DAYS` (7) | Days an organisation's claim of a domain waits for its DNS record before it is deleted, 1 to 90 ([ADR 0035](Documentation/adr/0035-domain-claims-and-lapsed-proofs.md) §2.6) |
 | `PORTAL_DOMAIN_LAPSE_DAYS` (7) | Days a verified domain's DNS record, or a single sign-on domain's DNS proof, may be missing before it lapses, 2 to 90 (ADR 0035 §2.6) |
 | `PORTAL_SSO_APPROVAL_DAYS` (365) | Days a server administrator's approval of a single sign-on domain, or a proof of the upgrade, lasts unless the domain's DNS record is published, 30 to 3650 (ADR 0035 §2.7) |
@@ -985,14 +1101,11 @@ know whose data they handle.
 
 | Phase | # | Item | Size | Depends on |
 |---|---|---|---|---|
-| Security | 10.5 | **Phase 4: dynamic tests on staging** run by the owner with the steps given, and an **independent penetration test** before production | M | 10.1, 7.2 |
-| Production | 7.2 | **Later, when the owner decides (20 October 2026).** **Production readiness**, on the servers: an installation on a clean machine, the off-server copy set up, a restore rehearsal, the staging secrets rotated and the [production checklist](Documentation/extensions/README.md#going-to-production) worked through (the scripts and the installer's final check of a scan through the proxy are done) | S | — |
-| | 7.4 | **More exhaustive load tests before production** (one rehearsal done and written up; the tests recommended are listed in the [procedure](Documentation/extensions/README.md#load-test-and-scale-out-rehearsal)): target load agreed, several replicas of the resolver and the portal, MongoDB replica set if needed, results recorded | S | 2.3, with 7.2 |
-| Standards | 8.1 | **Errata and Work Requests to GS1** (drafted, and the material to send prepared on 20 October; to be reviewed and sent by the owner): E1–E12 of the [conformance review](Documentation/conformance-review.md), and an issue on GS1's resolver test suite for erratum E12 | S | — |
-| Accounts | 11.1 | **Export and import of an account's and an organisation's data** (added by the owner on 27 November 2026, for later): a tool that exports a user's account (profile, preferences, roles) and an organisation's data (records, prefixes, domains, brands, settings, API keys' descriptions without their secrets, request-log counts, journal) in a documented format, and imports it into another installation or back into this one; an ADR first (scope, format and version, secrets never exported, who may run it, what an import may overwrite) | L | — |
-| | 11.2 | **A user deletes their own account and the data related to it and to their organisation** (added by the owner on 27 November 2026, for later): the account removed with its sessions, keys and preferences; for an organisation's last administrator, the organisation and its data (records, prefixes, domains, brands, settings) too, after a confirmation and an export offered (11.1); an ADR first (what the sealed journal and the backups keep and for how long, ADR 0026; records still printed on packs; a grace period; the e-mail that confirms it) | M | 11.1 |
+| Security | 10.5 | **Phase 4: dynamic tests on staging** run by the owner with the steps given (the independent penetration test was taken out of the backlog by the owner on 15 December 2026) | M | 10.1 |
+| Production | 7.4 | **More exhaustive load tests before production** (one rehearsal done and written up; the tests recommended are listed in the [procedure](Documentation/extensions/README.md#load-test-and-scale-out-rehearsal)): target load agreed, several replicas of the resolver and the portal, MongoDB replica set if needed, results recorded | S | 2.3 |
+| Accounts | 11.2 | **A user deletes their own account and the data related to it and to their organisation** (added by the owner on 27 November 2026, for later): the account removed with its sessions, keys and preferences; for an organisation's last administrator, the organisation and its data (records, prefixes, domains, brands, settings) too, after a confirmation and an export offered (11.1, done); decided in [ADR 0086](Documentation/adr/0086-account-and-organisation-deletion.md) (15 December 2026: a grace period of 30 days, a password and an e-mailed link, the records left to the installation or deleted, recalls always kept; mock-ups 66 to 70), three deliveries to make | M | — |
 | | 11.4 | **A time zone per organisation** (from [ADR 0079](Documentation/adr/0079-organisation-details.md), 14 December 2026; a residual of [ADR 0077](Documentation/adr/0077-link-validity-dates.md)): each organisation chooses the time zone in which its people read and enter the dates of links, the messages and the exports show times, instead of the installation's `PORTAL_TIME_ZONE`; an ADR first (who chooses it, what a server administrator sees across organisations, the alerts' days) | S | 11.3 |
-| Production | 7.5 | **Service levels, recovery objectives and runbooks** (added by the owner on 1 December 2026, for later): an availability target, the recovery time and recovery point objectives (the threat model's open question 7), runbooks for the operator — the resolver or the database down, a restore, a certificate, a leaked secret or API key, an urgent change of a safety-critical link — each checked once against the staging installation | M | 7.2 |
+| Production | 7.5 | **Service levels, recovery objectives and runbooks** (added by the owner on 1 December 2026, for later): an availability target, the recovery time and recovery point objectives (the threat model's open question 7), runbooks for the operator — the resolver or the database down, a restore, a certificate, a leaked secret or API key, an urgent change of a safety-critical link — each checked once against the staging installation | M | — |
 
 The items of the "later" list are done: the record search reads scanners and RFID readers, exports follow the
 filters (which stay in the address), serial numbers registered with their batch can be fixed, the data entry API

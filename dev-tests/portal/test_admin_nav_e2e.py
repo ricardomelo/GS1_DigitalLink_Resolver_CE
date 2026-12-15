@@ -184,7 +184,9 @@ with sync_playwright() as p:
     page.wait_for_timeout(900)
     check("an organisation opened from the list: its page", page.is_visible("#organisation-view")
           and page.inner_text("#org-name") == "Beta Drinks" and page.url.endswith("#organisation?id=" + beta["id"]))
-    check("…its tabs, its details first (ADR 0079), then its prefixes", page.locator("#org-tabs [role=tab]").count() == 12
+    check("…its tabs, its details first (ADR 0079), then its prefixes, Export everything last (ADR 0085)",
+          page.locator("#org-tabs [role=tab]").count() == 13
+          and page.locator("#org-tabs [role=tab]").nth(12).get_attribute("id") == "org-tab-export"
           and page.get_attribute("#org-tab-details", "aria-selected") == "true"
           and page.locator("#org-tabs [role=tab]").nth(1).get_attribute("id") == "org-tab-prefixes")
     page.click("#org-tab-prefixes"); page.wait_for_timeout(200)

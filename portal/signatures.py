@@ -20,7 +20,7 @@ import users
 
 SETTING = "safety.signature"
 TENANT_FIELD = "signatureRequired"
-MEANINGS = ("authorship", "approval")
+MEANINGS = ("authorship", "approval", "deletion")   # deletion: of one's own account (ADR 0086 §3.2)
 METHOD_PASSWORD, METHOD_TOTP = "password", "password+totp"
 
 

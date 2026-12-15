@@ -1,0 +1,52 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:account-journal",
+ "title": "One event the person made, without a record's content (a line of an account's journal.jsonl)",
+ "type": "object",
+ "required": [
+  "at",
+  "user",
+  "action"
+ ],
+ "properties": {
+  "at": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+  },
+  "user": {
+   "type": "string"
+  },
+  "action": {
+   "type": "string"
+  },
+  "tenant": {
+   "type": "string"
+  },
+  "byOperator": {
+   "type": "boolean"
+  },
+  "anchor": {
+   "type": "string"
+  },
+  "qpath": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "detail": {
+   "type": "string"
+  },
+  "reason": {
+   "type": "string"
+  },
+  "signatures": {
+   "type": "array"
+  }
+ },
+ "not": {
+  "required": [
+   "doc"
+  ]
+ }
+}

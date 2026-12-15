@@ -2,6 +2,111 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.9.0 — 15 December 2026
+
+An organisation's data moves with it, and people can leave (backlog items 11.1 and 11.2, sessions 96 to 98,
+[ADR 0085](../adr/0085-data-export-and-import.md) and [ADR 0086](../adr/0086-account-and-organisation-deletion.md)):
+an organisation's administrators export everything it has in one documented archive, server administrators import such
+an archive into this or another installation through a preview, anyone downloads what the installation keeps about them,
+and anyone deletes their own account after thirty days in which it can be restored (deleting an organisation with its
+last administrator comes next). The Suite now says plainly that it is not validated for healthcare. A minor release:
+nothing to migrate and nothing to add to `.env` (two new settings, `PORTAL_IMPORT_MAX_MB` and
+`PORTAL_DELETION_GRACE_DAYS`, have their defaults). **Operators:** a backup first (`sudo scripts/resolver-backup.sh`:
+`portal-db-init` gives the portal's database user the new collection `journal_imported`), then `git pull` and
+`docker compose up -d --build`.
+
+### Deleting one's own account (session 98)
+- **Added: Delete my account…** (backlog item 11.2, delivery 1 of 3;
+  [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `0cdf9e4`): at the end of *Options*, below *Your
+  data*, anyone signed in deletes their own account. The dialog says what goes (the account with its preferences,
+  second factor and single sign-on, sessions, links, exported archives, and the API keys the person created, revoked)
+  and what stays (the sealed audit trail for the installation's retention, the nightly backups for a few days), offers
+  *Download my data*, and asks for the user name typed and the password (and the app's code with two-step
+  verification); an account that signs in only by single sign-on confirms with a sign-in of the last 15 minutes. With
+  mail on and an address, a link valid for 24 hours confirms it from the sign-in page; otherwise the account closes at
+  once. A closed account stays so for **30 days**: its sessions end, and signing in shows only a page with the day,
+  *Download my data*, *Cancel the deletion* and *Sign out*; its organisation's administrators see *Deletion on <day>* in
+  *Users* and can cancel it too. Then the worker deletes it, with what it leaves behind, and sends a last message. Every
+  step is in the audit trail (`deletion-request`, `deletion-scheduled`, `deletion-cancel`, `account-delete`) and told
+  by e-mail, in the twelve languages. An organisation's last administrator, and the last server administrator, cannot
+  delete their accounts (the organisation with its last administrator is delivery 2).
+- **Changed:** an administrator's *Remove* in *Users* now also removes the person's archives, unfinished jobs and
+  pending changes awaiting approval at once (the API keys they created stay: the organisation decides); a link of one
+  purpose (choosing a password, confirming a deletion) is never accepted for another.
+- **New setting `PORTAL_DELETION_GRACE_DAYS`**: the days a closed account can still be restored, **30** when empty or
+  absent (0 to 90; 0: deleted at the worker's next hourly round).
+- **Operators:** nothing to do in `.env`; `git pull` and `docker compose up -d --build`. A backup restored after a
+  deletion brings the account back: the portal's log (`deletion: account <name> deleted`) and the journal's
+  `account-delete` events say which to delete again.
+
+### The GS1 Barcode Syntax releases in the README (session 97)
+- **Added: badges of the GS1 Barcode Syntax Engine 1.4.1, Dictionary 2026-01-27 and Tests 2026-01-27** at the top of
+  the README, the releases the Suite validates with (the engine's latest; its Dictionary and its linter routines, the
+  GS1 Barcode Syntax Tests, are of the release it carries), and the same in *Why it stands out*. `test_docs.py` fails
+  when they no longer match the release pinned in `docker-compose.yml` and `portal/gs1_dictionary.json`.
+
+### Import of an organisation's data (session 97)
+- **Added: Import an organisation…** (backlog item 11.1, delivery 2 of 3;
+  [ADR 0085](../adr/0085-data-export-and-import.md) §5 and §13; code `0a19a70`): on the *Organisations* screen, server
+  administrators import an archive exported from an organisation — of this installation or of another one — into a new
+  organisation or into an existing one whose prefixes hold the archive's. Step 1 checks the file before anything is
+  read from it (its size, how many files it holds and where, how much each one expands, the manifest and the SHA-256
+  of every file, every line against the format's schema) and says what it holds and where it may go; step 2, the
+  preview, says for each part — records, users, domains, brands, forwarding rules, daily counts of requests — what
+  would be new, what is already identical, what differs and what would be refused and why, and what comes after; step
+  3 imports it. Nothing is written before step 3 and nothing here is overwritten, unless the administrator chooses to
+  replace the records that differ (a record changed after the preview is not). Every record goes through the editor's
+  checks; users arrive without a password (invited by e-mail, or to be reset), domains as claims to prove again, single
+  sign-on switched off until its secret is entered, API keys are not made; a new organisation gets its details and
+  settings as they were. The archive's audit trail is kept apart, read only and verifiable from its own seals: the
+  *Audit trail* offers it as an *Origin*, and its verification lists the imported chains beside the live ones. The
+  import itself is in the organisation's audit trail, with the archive's SHA-256, its origin, what was added,
+  refused and replaced, and the reason given.
+- **New setting `PORTAL_IMPORT_MAX_MB`**: the largest archive an import takes, **50** MB when empty or absent (1 to
+  1,000). The file is sent in parts of 512 kB, so no proxy's limit changes.
+- **Operators:** a backup first (`sudo scripts/resolver-backup.sh`: the journal's database gains the collection
+  `journal_imported`, and `portal-db-init` widens the portal's journal role to it), then `git pull` and
+  `docker compose up -d --build`; nothing to add to `.env` unless another maximum is wanted
+  (`grep -q '^PORTAL_IMPORT_MAX_MB=' .env || printf 'PORTAL_IMPORT_MAX_MB=100\n' >> .env`).
+- **Documents** (delivery 3; item 11.1 done): the user guide describes the import's three steps and the audit trail's
+  *Origin*; the operator's guide, moving an organisation between installations and what to do afterwards; the export
+  format, what a reader checks before it imports an archive.
+
+### Export of an organisation's and an account's data (session 96)
+- **Added: an organisation's archive** (backlog item 11.1, delivery 1 of 3;
+  [ADR 0085](../adr/0085-data-export-and-import.md); code `15559f9`): the organisation's page has a new tab, **Export
+  everything**, where its administrators ask for a ZIP of everything the organisation has in the installation — its
+  records with their authorship and revisions, its details, prefixes and settings, users and roles, domains, brands and
+  logos, forwarding rules, the description of its API keys and single sign-on, the daily counts of requests and its
+  audit trail with its seals — in a documented format ([export-format.md](../export-format.md), a JSON Schema per file
+  in `portal/export_schema/v1/`). No secret ever leaves: passwords, second factors, sessions, single-use tokens, API
+  keys' secrets, the single sign-on secret and domain proof codes are never read into an archive. The worker prepares
+  it; the person who asked receives an e-mail and downloads it for 24 hours; the tab lists the exports of the last 30
+  days. A server administrator may export any organisation (and the operator's codes): it is support access, recorded
+  in the organisation's audit trail and told to its administrators by e-mail. Every export and download is in the
+  audit trail.
+- **Added: Your data** in **Options**: anyone signed in downloads a copy of what the installation keeps about them —
+  profile and preferences, open sessions, the API keys they created (without secrets) and what they did according to
+  the audit trail.
+- **Operators:** `git pull`, then `docker compose up -d --build`; nothing to add to `.env`, no backup needed (no stored
+  data changes; archives live a day in the new collection `export_files`). Importing an archive is delivery 2.
+
+### Not validated for healthcare (session 96)
+- **Added: a notice that the Suite is not validated for healthcare** (code `7a25917`), at the owner's request: it has not undergone
+  any formal validation or certification as a computerised system for healthcare (GxP, medical device or health
+  software), so an operator checks the regulations that apply before using it for medicines or medical devices;
+  neither GS1, nor any GS1 Member Organisation, nor the contributors accept any responsibility for its use. It heads
+  the README, before the official project's disclaimer and the community notice, and stands beside its patient-safety
+  features; the footer of the portal and the home page says it in twelve languages; the recall dialog and the tabs
+  *Resolution* and *Security* of an organisation's page carry it beside the controls a healthcare operator may rely
+  on; the user guide's sections on switching off, recalls, approvals, the strict mode and the security settings, the
+  operator's guide (*Going to production*) and the security assessment say it too.
+
+### Fixed (session 96)
+- **The tab icon shows the whole GS1 logo** (code `a44ed48`): the portal's and the home page's icon was a crop of the
+  logo's circle, which left out the "1"; both are now the whole logo on a square. Browsers keep icons for a while: a
+  forced reload shows the new one.
+
 ## 3.8.0 — 15 December 2026
 
 Two installations from one repository (backlog item 8.3, session 95, [ADR 0084](../adr/0084-installation-profiles.md)):

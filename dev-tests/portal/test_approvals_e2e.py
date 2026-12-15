@@ -113,6 +113,9 @@ with sync_playwright() as p:
           and "On · changed on" in visible_text(ana, "#org-approval-state")
           and "by ana" in visible_text(ana, "#org-approval-state"),
           (visible_text(ana, "#org-status"), visible_text(ana, "#org-approval-state")))
+    check("the Security tab says the Suite is not validated for healthcare",
+          ana.is_visible("#org-security-health")
+          and "Not validated for healthcare" in ana.inner_text("#org-security-health"), ana.inner_text("#org-panel")[:300])
     shot(ana, "security-tab")
 
     # ------------------------------------------------------------ the editor

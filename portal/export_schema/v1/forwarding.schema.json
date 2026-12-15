@@ -1,0 +1,67 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:forwarding",
+ "title": "One forwarding rule of the organisation's prefixes (a line of forwarding.jsonl)",
+ "type": "object",
+ "required": [
+  "prefix",
+  "target",
+  "mode",
+  "enabled"
+ ],
+ "properties": {
+  "prefix": {
+   "type": "string",
+   "pattern": "^\\d{4,12}$"
+  },
+  "target": {
+   "type": "string"
+  },
+  "mode": {
+   "enum": [
+    "path",
+    "fixed"
+   ]
+  },
+  "enabled": {
+   "type": "boolean"
+  },
+  "note": {
+   "type": "string"
+  },
+  "created": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "createdBy": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "updated": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "updatedBy": {
+   "type": [
+    "string",
+    "null"
+   ]
+  }
+ }
+}

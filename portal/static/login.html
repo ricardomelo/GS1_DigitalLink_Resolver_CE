@@ -103,6 +103,17 @@
       </div>
       <p class="auth-forgot"><button type="button" class="link-button" id="link-back" data-i18n="login.back"></button></p>
     </form>
+
+    <!-- Confirming the deletion of one's own account through its e-mailed link (#delete=…; ADR 0086 §3.3) -->
+    <form class="auth-card" id="delete-form" novalidate hidden>
+      <h2 data-i18n="login.deleteTitle"></h2>
+      <div id="delete-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div id="delete-fields" hidden>
+        <p class="auth-lede" id="delete-lede" data-i18n="login.deleteLede"></p>
+        <button type="submit" class="btn btn-delete" id="delete-submit" data-i18n="login.deleteSubmit"></button>
+      </div>
+      <p class="auth-forgot"><button type="button" class="link-button" id="delete-back" data-i18n="login.back"></button></p>
+    </form>
   </main>
 
   <footer class="site-footer">

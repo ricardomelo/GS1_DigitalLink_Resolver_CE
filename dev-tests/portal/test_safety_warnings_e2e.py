@@ -156,6 +156,9 @@ with sync_playwright() as p:
     check("the Resolution tab (Portuguese): one batch lacks safety-critical links, named with its types",
           "1 cadastro de lote ou série não tem um link crítico" in lack and "Lote LOTE" in lack
           and f"(01) {G}" in lack, lack)
+    check("the Resolution tab (Portuguese) says the Suite is not validated for healthcare",
+          pt.is_visible("#org-resolution-health")
+          and "Não validado para a saúde" in pt.inner_text("#org-resolution-health"), pt.inner_text("#org-panel")[:300])
     shot(pt, "organisation-resolution-lacking-pt")
     checks = pt.inner_text("#org-safety-checks") if pt.is_visible("#org-safety-checks") else ""
     check("the Resolution tab (Portuguese): the scheduled checks of the safety-critical links, daily, not run yet "

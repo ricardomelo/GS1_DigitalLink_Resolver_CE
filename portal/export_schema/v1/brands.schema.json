@@ -1,0 +1,76 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:brands",
+ "title": "One brand of the item's page; its logo a file of the archive (a line of brands.jsonl)",
+ "type": "object",
+ "required": [
+  "prefix"
+ ],
+ "properties": {
+  "prefix": {
+   "type": "string",
+   "pattern": "^(\\d{4,12}|\\*)$"
+  },
+  "name": {
+   "type": "string"
+  },
+  "colour": {
+   "type": "string"
+  },
+  "accent": {
+   "type": "string"
+  },
+  "verified": {
+   "type": "boolean"
+  },
+  "updated": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  },
+  "updatedBy": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "logo": {
+   "type": "object",
+   "required": [
+    "file",
+    "type"
+   ],
+   "properties": {
+    "file": {
+     "type": "string",
+     "pattern": "^brands/(\\d{4,12}|default)\\.(png|jpg|webp)$"
+    },
+    "type": {
+     "enum": [
+      "image/png",
+      "image/jpeg",
+      "image/webp"
+     ]
+    },
+    "width": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    },
+    "height": {
+     "type": [
+      "integer",
+      "null"
+     ]
+    }
+   }
+  }
+ }
+}

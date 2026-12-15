@@ -14,6 +14,7 @@ the front end renders them in the user's language from static/i18n.js.
 import base64
 import copy
 import csv
+import hashlib
 import io
 import itertools
 import json
@@ -23,6 +24,7 @@ import os
 import re
 import secrets
 import time
+import uuid
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -36,6 +38,9 @@ from pymongo.errors import OperationFailure, PyMongoError
 import gs1
 import answers
 import approvals
+import datatransfer
+import dataimport
+import deletion
 import details
 import jobs
 import journal
@@ -420,6 +425,10 @@ MUST_CHANGE_ALLOWED = ("/portal/api/config", "/portal/api/password", "/portal/ap
 # Calls allowed while the account must set up a second factor (Documentation/adr/0072-second-factor.md, section 2.4)
 SETUP_ALLOWED = MUST_CHANGE_ALLOWED + ("/portal/api/second-factor", "/portal/api/second-factor/setup",
                                        "/portal/api/second-factor/confirm")
+# Calls allowed while the account is closed for its deletion (Documentation/adr/0086-account-and-organisation-deletion.md,
+# section 4.2): the closed account's page, the person's archive, cancelling, signing out
+CLOSING_ALLOWED = ("/portal/api/config", "/portal/api/logout", "/portal/api/session", "/portal/api/account/deletion",
+                   "/portal/api/account/export")
 SECOND_STEP_SECONDS = 300       # how long a correct password waits for its second factor (ADR 0072, section 2.3)
 MAX_CODE_FAILURES = 5           # wrong codes of one user name in the window before the password is asked again
 
@@ -470,6 +479,10 @@ def require_login(view):
                         and not secondfactor.enabled(account))
         if g.must_setup and request.path.startswith("/portal/api/") and request.path not in SETUP_ALLOWED:
             return message("secondFactor.setupRequired", 403)
+        # an account closed for its deletion: only its page (ADR 0086, section 4.2)
+        g.closing = deletion.closing(account)
+        if g.closing and request.path.startswith("/portal/api/") and request.path not in CLOSING_ALLOWED:
+            return message("account.closing", 403)
         return view(*args, **kwargs)
     return wrapper
 
@@ -1813,6 +1826,7 @@ def config():
     """
     return jsonify(
         user=g.user, role=g.role, prefixes=g.prefixes, mustChange=g.must_change, secondFactorSetup=g.must_setup,
+        deletion=deletion_view(g.closing),                                       # ADR 0086 §4.2
         mustChangeReason=(users.get(g.user) or {}).get("mustChangeReason"),      # ADR 0076 §2.3
         accountRole=g.account_role, serverAdmin=g.server_admin,
         tenant=tenant_summary(g.account_tenant), support=tenant_summary(g.support),
@@ -3679,7 +3693,9 @@ def remove_user(username):
         raise users.UserError("users.notSelf")
     target = managed_account(username)
     users.remove(username)
-    tokens.purge(username)                              # his links stop working; queued messages are skipped
+    # his links stop working, queued messages are skipped; what he leaves behind goes too, but the API keys he made:
+    # the organisation decides (ADR 0086 §6.4)
+    deletion.clean_up(username, revoke_keys=False)
     audit.info("user=%s action=user-remove target=%s", g.user, username)
     log_event("user-remove", tenant=target.get("tenant"), detail=username)
     return message("users.removed", 200, params={"user": username})
@@ -4617,11 +4633,18 @@ def _audit_events():
     (a tenant's; during support access the tenant's; for a server administrator the operator's and what operator
     users did to tenants), limited to the user's own prefixes."""
     args = request.args
+    limit = min(int(args.get("limit", 500) or 500), 5000)
+    if args.get("origin"):
+        # the journal of an organisation imported into this trail (ADR 0085 §5.5): read only, under its origin
+        return dataimport.imported_events(g.tenant, str(args["origin"]), user=args.get("user") or None,
+                                          since=args.get("from") or None, until=args.get("to") or None,
+                                          text=args.get("q") or None,
+                                          allowed=lambda anchor: gs1.within_prefixes(anchor, g.prefixes), limit=limit)
     scope = journal.scope_query(g.tenant, operator_view=g.server_admin and not g.support)
     events = journal.search(user=args.get("user") or None, since=args.get("from") or None,
                             until=args.get("to") or None, text=args.get("q") or None,
                             allowed=lambda anchor: gs1.within_prefixes(anchor, g.prefixes), scope=scope,
-                            limit=min(int(args.get("limit", 500) or 500), 5000))
+                            limit=limit)
     for event in events:
         if event.get("tenant"):
             event["tenantName"] = tenant_name(event["tenant"])
@@ -4632,8 +4655,9 @@ def _audit_events():
 @require_login
 @admin_required
 def audit_trail():
-    """The audit trail as JSON, newest first (administrators)."""
-    return jsonify({"events": _audit_events()})
+    """The audit trail as JSON, newest first (administrators); ?origin=<import> the journal of an organisation imported
+    into the trail. "imports": the imports whose journal the trail holds, for the choice of origin."""
+    return jsonify({"events": _audit_events(), "imports": dataimport.imports_of(g.tenant)})
 
 
 @app.get("/portal/api/audit/verify")
@@ -4657,7 +4681,8 @@ def audit_verify():
     for result in results:
         trail = result["chain"].split("/", 1)[0]
         result["tenantName"] = None if trail == "operator" else tenant_name(trail)
-    return jsonify({"chains": results, "keyed": bool(journal.key())})
+    # the journals imported into this trail, each checked from its own hashes (ADR 0085 §5.5); never the live alert's
+    return jsonify({"chains": results + dataimport.verify_imported(g.tenant), "keyed": bool(journal.key())})
 
 
 def signature_cells(signed) -> list[str]:
@@ -5586,10 +5611,827 @@ def label_response(anchor: str, args) -> Response:
     return Response(label.render_svg(options), mimetype="image/svg+xml", headers={**headers, **qr_headers})
 
 
+# --------------------------------------------------------------------------- data export (ADR 0085)
+def installation_name() -> str | None:
+    """The source installation's name in an archive's manifest: the host of the resolver's public address."""
+    return urlsplit(RESOLVER_PUBLIC_URL).hostname if RESOLVER_PUBLIC_URL else None
+
+
+def suite_version() -> str | None:
+    return about.build().get("version")
+
+
+def read_key_entries(anchor: str) -> list[dict]:
+    """Every v3 entry of one key, for an archive (read_entries() without the default link type)."""
+    return read_entries(anchor)[0]
+
+
+def export_scope(value) -> tuple[str | None, dict | None]:
+    """The organisation an export names ("operator" or a tenant id): an organisation's administrators their own only
+    (another's is as if it did not exist), a server administrator any and the operator's codes. Raises
+    users.UserError("tenants.unknown") (422) otherwise."""
+    chosen = str(value or "").strip()
+    if not g.server_admin:
+        if not g.account_tenant or chosen != g.account_tenant:
+            raise users.UserError("tenants.unknown")
+    elif chosen != "operator" and not any(t["id"] == chosen for t in g.tenants):
+        raise users.UserError("tenants.unknown")
+    tenant = next((t for t in g.tenants if t["id"] == chosen), None)
+    return (tenant["id"] if tenant else None), tenant
+
+
+def export_row(job: dict) -> dict:
+    """An export as the organisation's page lists it: the link only for who asked, while the file lasts."""
+    now = store.now()
+    until = job.get("fileUntil")
+    available = job["state"] == "finished" and bool(until) and until > now
+    return {"id": job["_id"] if job["user"] == g.user else None, "requestedAt": store.iso(job["created"]),
+            "by": job["user"], "support": bool(job.get("support")), **jobs.status(job),
+            "size": job.get("size"), "until": store.iso(until) if available else None,
+            "expired": job["state"] == "finished" and not available,
+            "download": available and job["user"] == g.user}
+
+
+@app.post("/portal/api/organisation/export")
+@require_login
+@admin_required
+def start_organisation_export():
+    """{"tenant": id or "operator"}: prepares an archive of everything the organisation owns (ADR 0085 §2–§3), as a job
+    of the worker; one at a time per organisation. An organisation's administrators export their own; a server
+    administrator any (support access, recorded in the organisation's trail and told to its administrators, §6) and
+    the operator's codes. 202 with the export's row."""
+    data = request.get_json(silent=True) or {}
+    scope, tenant = export_scope(data.get("tenant"))
+    key = scope or "operator"
+    if jobs.active("export", scope=key):
+        return message("dataExport.running", 409)
+    support = bool(g.server_admin and tenant)
+    token = jobs.create("export", g.user, "queued", 0, kind="organisation", scope=key, support=support)
+    worker.wake()
+    detail = "organisation" + (" support-access" if support else "")
+    audit.info("user=%s action=data-export tenant=%s %s", g.user, key, detail)
+    log_event("data-export", tenant=scope, detail=detail)
+    if support:
+        for user in monitor.recipients(tenant["id"]):
+            notify.send(user, "data-export-support", admin=g.user, organisation=tenant["name"],
+                        at=notify.now_text() + " UTC")
+    return message("dataExport.started", 202, export=export_row(jobs.get(token, g.user, "export")))
+
+
+@app.get("/portal/api/organisation/exports")
+@require_login
+@admin_required
+def list_organisation_exports():
+    """?tenant=<id or operator>: the organisation's exports of the last HISTORY_SECONDS, newest first; the archive's
+    link for the person who asked for it, for FILE_SECONDS."""
+    scope, _ = export_scope(request.args.get("tenant"))
+    found = store.col("jobs").find({"type": "export", "kind": "organisation", "scope": scope or "operator",
+                                    "expiresAt": {"$gt": store.now()}}).sort("created", -1).limit(20)
+    return jsonify({"exports": [export_row(job) for job in found],
+                    "fileHours": datatransfer.FILE_SECONDS // 3600})
+
+
+@app.get("/portal/api/organisation/exports/<token>")
+@require_login
+@admin_required
+def download_organisation_export(token):
+    """The archive of an export, for the person who asked for it, while it lasts and while they may still export that
+    organisation. Recorded in the organisation's trail."""
+    job = jobs.get(token, g.user, "export")
+    if not job or job.get("kind") != "organisation":
+        return message("dataExport.unknown", 404)
+    scope, tenant = export_scope(job["scope"])
+    data = datatransfer.load(token) if job["state"] == "finished" else None
+    if data is None:
+        return message("dataExport.gone", 410, params={"hours": datatransfer.FILE_SECONDS // 3600})
+    log_event("data-export-download", tenant=scope, detail=f'organisation {job.get("size", len(data))} bytes')
+    name = datatransfer.file_name(tenant["name"] if tenant else (notify.operator_name() or "operator"), job["created"])
+    return Response(data, mimetype="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+def run_export_job(job: dict, reporter: "jobs.Reporter") -> None:
+    """Worker: writes an organisation's archive (datatransfer.build_organisation()), keeps it for FILE_SECONDS and tells
+    who asked for it. The export's row stays listed for HISTORY_SECONDS. An interrupted export starts again."""
+    scope = None if job["scope"] == "operator" else job["scope"]
+    tenant_list = tenants.load()
+    tenant = next((t for t in tenant_list if t["id"] == scope), None)
+    if scope and tenant is None:
+        reporter.give_up("dataExport.noOrganisation")
+        return
+    last = [0.0]
+
+    def progress(done, total):
+        reporter.check_stop()
+        now = time.monotonic()
+        if done == total or now - last[0] >= 1:          # at most one write a second
+            reporter.progress(done, total)
+            last[0] = now
+
+    try:
+        summary = summary_with_links()
+    except UpstreamError:
+        reporter.defer(60)
+    fh, counts = datatransfer.build_organisation(scope, tenant_list, summary, read_key_entries, job["user"],
+                                                 suite_version(), installation_name(), progress)
+    kept = datatransfer.save(job["_id"], fh)
+    reporter.finish(size=kept["size"], sha256=kept["sha256"], fileUntil=kept["until"], counts=counts,
+                    expiresAt=store.now() + timedelta(seconds=datatransfer.HISTORY_SECONDS))
+    audit.info("user=%s action=data-export-ready tenant=%s bytes=%d", job["user"], job["scope"], kept["size"])
+    notify.send(job["user"], "data-export-ready", organisation=tenant["name"] if tenant else notify.operator_name(),
+                size=f'{kept["size"] / 1_000_000:.1f} MB', until=kept["until"].strftime("%Y-%m-%d %H:%M") + " UTC",
+                link=export_link(job))
+
+
+def export_link(job: dict) -> str:
+    """The e-mail's link to the organisation's page; for a server administrator it names the organisation, since their
+    page shows the operator's unless told which."""
+    named = job["scope"] != "operator" and users.is_server_admin(users.get(job["user"]))
+    return notify.link_base() + "/portal/#organisation" + (f'?id={job["scope"]}' if named else "")
+
+
+@app.post("/portal/api/account/export")
+@require_login
+def export_account():
+    """The archive of what the installation keeps about the signed-in person (ADR 0085 §2): their profile, open
+    sessions, the API keys they created and the journal's events they made. Made at once; recorded in the person's own
+    trail."""
+    account = users.get(g.user) or {}
+    tenant = tenants.get(account["tenant"]) if account.get("tenant") else None
+    fh = datatransfer.build_account(g.user, account, tenant, suite_version(), installation_name())
+    data = fh.read()
+    audit.info("user=%s action=data-export account bytes=%d", g.user, len(data))
+    log_event("data-export", tenant=g.account_tenant, detail="account")
+    return Response(data, mimetype="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{datatransfer.file_name(g.user)}"'})
+
+
+# --------------------------------------------------------------------------- deleting one's own account (ADR 0086)
+# The person asks in Options → Your data, confirms with the password (and a code of the app) or, signing in by single
+# sign-on only, with a recent sign-in; with mail on and an address, a single-use link confirms it; then the account is
+# closed for the grace period and deleted by the worker's housekeeping (delete_due_accounts()).
+@app.errorhandler(deletion.DeletionError)
+def on_deletion_error(err):
+    return message(err.code, err.status, params=err.params)
+
+
+DELETE_PURPOSE = ("delete",)
+
+
+def deletion_day(at) -> str | None:
+    """The day a deletion takes effect, in the installation's time zone (YYYY-MM-DD)."""
+    if not at:
+        return None
+    return at.replace(tzinfo=timezone.utc).astimezone(requestlog.zone()).strftime("%Y-%m-%d")
+
+
+def deletion_view(value: dict | None) -> dict | None:
+    """A scheduled deletion as the page shows it."""
+    if not value:
+        return None
+    return {"at": store.iso(value["at"]), "day": deletion_day(value["at"]), "requested": store.iso(value.get("requested")),
+            "organisation": bool(value.get("organisation"))}
+
+
+def last_tenant_admin(username: str, account: dict) -> bool:
+    """Whether the account is its organisation's last enabled administrator not itself closing (ADR 0086 §2.3)."""
+    if not account.get("tenant") or account["role"] != "admin" or account["disabled"]:
+        return False
+    return not any(name != username and a.get("tenant") == account["tenant"] and a["role"] == "admin"
+                   and not a["disabled"] and not deletion.closing(a) for name, a in users.load().items())
+
+
+def last_server_admin(username: str, account: dict) -> bool:
+    """Whether the account is the last enabled server administrator not itself closing (users.lastAdmin)."""
+    if not users.is_server_admin(account):
+        return False
+    return not any(name != username and users.is_server_admin(a) and not a["disabled"] and not deletion.closing(a)
+                   for name, a in users.load().items())
+
+
+def sso_recent() -> bool:
+    """Whether this session was opened by single sign-on within deletion.SSO_RECENT_SECONDS."""
+    return session.get("via") == "sso" and time.time() - int(session.get("since") or 0) <= deletion.SSO_RECENT_SECONDS
+
+
+def deletion_mail(account: dict) -> bool:
+    """Whether the deletion is confirmed by an e-mailed link: mail on and an address the account receives at."""
+    return bool(mail.enabled() and account.get("email") and notify.reachable(account))
+
+
+@app.get("/portal/api/account/deletion")
+@require_login
+def deletion_plan():
+    """What deleting the signed-in person's account would do (ADR 0086 §3.1): the grace days, whether it waits for an
+    e-mailed link, how the person confirms (password, code, single sign-on), the API keys that would be revoked,
+    whether the person is their organisation's last administrator or the last server administrator, and the scheduled
+    deletion when there is one."""
+    account = users.get(g.user) or {}
+    return jsonify({
+        "graceDays": deletion.grace_days(), "mail": deletion_mail(account),
+        "confirm": "password" if signatures.can_sign(g.user) else "sso",
+        "withCode": signatures.needs_code(g.user), "ssoRecent": sso_recent(),
+        "apiKeys": deletion.active_keys(g.user),
+        "lastAdmin": last_tenant_admin(g.user, account), "lastServerAdmin": last_server_admin(g.user, account),
+        "organisation": tenant_summary(account.get("tenant")),
+        "support": bool(g.support), "scheduled": deletion_view(g.closing),
+    })
+
+
+@app.post("/portal/api/account/deletion")
+@require_login
+def ask_deletion():
+    """{username, password, code}: the signed-in person asks for their account's deletion (ADR 0086 §3). The user name
+    typed must be theirs; the password (and a code with two-step verification) is checked as a signature, or a single
+    sign-on account must have signed in within 15 minutes. With an e-mailed link: 202 deletion.linkSent; otherwise the
+    account is closed at once: 200 deletion.scheduled with the day."""
+    if g.support:
+        return message("deletion.readOnly", 403)
+    if g.closing:
+        return message("deletion.already", 409, params={"day": deletion_day(g.closing["at"])})
+    data = request.get_json(silent=True) or {}
+    account = users.get(g.user) or {}
+    if str(data.get("username") or "").strip() != g.user:
+        raise deletion.DeletionError("deletion.nameWrong")
+    if last_server_admin(g.user, account):
+        raise users.UserError("users.lastAdmin")
+    if last_tenant_admin(g.user, account):         # the organisation with the account: delivery 2 (ADR 0086 §2.3)
+        raise deletion.DeletionError("deletion.lastAdmin", 409)
+    if signatures.can_sign(g.user):
+        take_signature({"password": data.get("password"), "code": data.get("code")}, "deletion")
+        how = "password"
+    elif sso_recent():
+        how = "sso"
+    else:
+        raise deletion.DeletionError("deletion.signInAgain", 403)
+    if deletion_mail(account):
+        token = tokens.issue(g.user, "delete")
+        notify.send(g.user, "deletion-confirm", link=tokens.link(token, "delete", notify.link_base()),
+                    hours=round(tokens.validity_hours("delete")), days=deletion.grace_days())
+        audit.info("user=%s action=deletion-request by=%s", g.user, how)
+        log_event("deletion-request", tenant=g.account_tenant, detail=f"confirmed by {how}; link sent",
+                  **({"signatures": g.signatures} if g.get("signatures") else {}))
+        return message("deletion.linkSent", 202, params={"email": account.get("email")})
+    value = schedule_deletion(g.user, account, f"confirmed by {how}", g.get("signatures"))
+    return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"])})
+
+
+def schedule_deletion(username: str, account: dict, how: str, signed: list | None = None) -> dict:
+    """Closes the account for the grace period, journalled and told by e-mail (ADR 0086 §3.4)."""
+    value = deletion.schedule(username)
+    day = deletion_day(value["at"])
+    audit.info("user=%s action=deletion-scheduled at=%s", username, store.iso(value["at"]))
+    log_event("deletion-scheduled", user=username, tenant=account.get("tenant"), actor_tenant=account.get("tenant"),
+              detail=f"{how}; deletion on {day}", **({"signatures": signed} if signed else {}))
+    notify.send(username, "deletion-scheduled", day=day, days=deletion.grace_days(),
+                link=notify.link_base() + "/portal/")
+    return value
+
+
+@app.post("/portal/api/account/deletion/check")
+def check_deletion_link():
+    """{token}: the person and the day of a deletion link not yet used (ADR 0086 §3.3), without using it; invalid links
+    count against the address as password links do."""
+    key = f"link-addr:{client_address()}"
+    if throttle.over(key, BAD_LINKS_PER_ADDRESS):
+        return message("password.linkLimit", 429, params={"minutes": LOCKOUT_SECONDS // 60})
+    found = tokens.peek((request.get_json(silent=True) or {}).get("token"), DELETE_PURPOSE)
+    if not found or not users.get(found["user"]):
+        return _bad_deletion_link(key)
+    at = store.now() + timedelta(days=deletion.grace_days())
+    return jsonify(user=found["user"], day=deletion_day(at), graceDays=deletion.grace_days())
+
+
+@app.post("/portal/api/account/deletion/confirm")
+def confirm_deletion():
+    """{token}: the e-mailed link confirms the deletion (ADR 0086 §3.3); the account is closed at once."""
+    key = f"link-addr:{client_address()}"
+    if throttle.over(key, BAD_LINKS_PER_ADDRESS):
+        return message("password.linkLimit", 429, params={"minutes": LOCKOUT_SECONDS // 60})
+    used = tokens.consume((request.get_json(silent=True) or {}).get("token"), DELETE_PURPOSE)
+    account = users.get(used["user"]) if used else None
+    if not account:
+        return _bad_deletion_link(key)
+    if deletion.closing(account):
+        return message("deletion.already", 409, params={"day": deletion_day(account["deletion"]["at"])})
+    value = schedule_deletion(used["user"], account, "confirmed by e-mail")
+    if session.get("user") == used["user"]:
+        session.clear()
+    return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"])}, user=used["user"])
+
+
+def _bad_deletion_link(key: str):
+    throttle.fail(key)
+    return message("deletion.linkInvalid", 410)
+
+
+@app.delete("/portal/api/account/deletion")
+@require_login
+def cancel_own_deletion():
+    """The person cancels their account's deletion during the grace period (ADR 0086 §4.4)."""
+    before = deletion.cancel(g.user)
+    if not before:
+        return message("deletion.none", 404)
+    deletion_cancelled(g.user, g.user, users.get(g.user) or {})
+    return message("deletion.cancelled", 200)
+
+
+@app.delete("/portal/api/users/<username>/deletion")
+@require_login
+@admin_required
+def cancel_user_deletion(username):
+    """An administrator cancels the deletion of an account they manage (ADR 0086 §4.4)."""
+    target = managed_account(username)
+    if not deletion.cancel(username):
+        return message("deletion.none", 404)
+    deletion_cancelled(username, g.user, target)
+    return message("deletion.cancelledFor", 200, params={"user": username})
+
+
+def deletion_cancelled(username: str, by: str, account: dict) -> None:
+    audit.info("user=%s action=deletion-cancel target=%s", by, username)
+    log_event("deletion-cancel", tenant=account.get("tenant"), detail=username if by == username else f"{username} by {by}")
+    notify.send(username, "deletion-cancelled", by=by, when=notify.now_text())
+
+
+def delete_due_accounts() -> int:
+    """Housekeeping of the worker (hourly): deletes the accounts whose grace period has ended (ADR 0086 §6.1), one at
+    a time under the users' lock; the last e-mail goes before the account. Returns how many."""
+    done = 0
+    for username in deletion.due():
+        account = users.get(username)
+        if not account or not deletion.closing(account):
+            continue
+        try:
+            notify.send(username, "deletion-done", final=True, when=notify.now_text())
+            counts = deletion.clean_up(username, revoke_keys=True)
+            users.remove(username)
+        except users.UserError as exc:               # the last server administrator: kept, and said in the log
+            log.warning("deletion: account %s not deleted (%s)", username, exc.code)
+            continue
+        detail = " ".join(f"{k}={v}" for k, v in counts.items())
+        log.info("deletion: account %s deleted (%s)", username, detail)
+        audit.info("user=%s action=account-delete %s", username, detail)
+        log_event("account-delete", user=username, tenant=account.get("tenant"), actor_tenant=account.get("tenant"),
+                  detail=detail)
+        done += 1
+    return done
+
+
+# --------------------------------------------------------------------------- data import (ADR 0085 §5, delivery 2)
+# A server administrator imports an organisation's archive in three steps: the file is sent in parts (each under the
+# proxies' 1 MB per request) and checked (step 1, datatransfer.open_archive()); the preview, a job of the worker, says
+# what each part would add into the organisation chosen (step 2); the import, another job, adds it (step 3). Nothing is
+# written before step 3, and step 3 never overwrites, but for the records that differ when the administrator chooses to
+# replace them (each with If-Match on the revision the preview read).
+IMPORT_PREVIEW_SECONDS = 30 * 60      # a preview may be applied this long after it finished (jobs.FINISHED_SECONDS)
+
+
+@app.errorhandler(datatransfer.ArchiveError)
+def on_archive_error(err):
+    """An archive refused by the checks of ADR 0085 §5.2: 422 with the code and its parameters."""
+    return message(err.code, 422, params=err.params)
+
+
+@app.errorhandler(dataimport.ImportRefused)
+def on_import_refused(err):
+    """An archive that cannot go into the organisation chosen: 422 with the code."""
+    return message(err.code, 422, params=err.params)
+
+
+@app.post("/portal/api/organisation/import/parts")
+@require_login
+@server_admin_required
+def import_part():
+    """{"upload"?: id, "index": n, "data": base64 of at most datatransfer.PART_BYTES}: one part of an archive to import,
+    in order from 0 (the first without an upload id: a new upload); kept for the administrator who sends it. 200
+    {"upload", "received"} (bytes so far); 422 dataImport.tooLarge past PORTAL_IMPORT_MAX_MB, dataImport.partInvalid
+    for a part out of order, too large or not base64."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    index = data.get("index")
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < 100_000:
+        raise ValidationError("dataImport.partInvalid")
+    try:
+        part = base64.b64decode(data.get("data") or "", validate=True)
+    except ValueError as exc:
+        raise ValidationError("dataImport.partInvalid") from exc
+    if not part or len(part) > datatransfer.PART_BYTES:
+        raise ValidationError("dataImport.partInvalid")
+    upload = data.get("upload")
+    if index == 0 and not upload:
+        upload = "import-" + uuid.uuid4().hex
+    elif not isinstance(upload, str) or datatransfer.upload_parts(upload, g.user) != index:
+        raise ValidationError("dataImport.partInvalid")
+    if index * datatransfer.PART_BYTES + len(part) > datatransfer.import_max_bytes():
+        datatransfer.discard(upload)
+        raise datatransfer.ArchiveError("dataImport.tooLarge", mb=datatransfer.import_max_bytes() // (1024 * 1024))
+    received = datatransfer.save_part(upload, index, part, g.user)
+    return jsonify({"upload": upload, "received": received})
+
+
+def import_archive(upload) -> tuple[bytes, object, dict]:
+    """The administrator's uploaded archive, checked (ADR 0085 §5.2): (its bytes, the ZIP, the manifest)."""
+    data = datatransfer.upload_data(upload, g.user) if isinstance(upload, str) else None
+    if data is None:
+        raise ValidationError("dataImport.uploadGone")
+    archive, found = datatransfer.open_archive(data)
+    return data, archive, found
+
+
+@app.post("/portal/api/organisation/import/check")
+@require_login
+@server_admin_required
+def import_check():
+    """{"upload"}: step 1, the archive checked (its size, entries, paths and expansion, its manifest and every file's
+    SHA-256): what it holds, and where it may go (a new organisation, the existing ones whose prefixes hold it, or the
+    operator's codes for the operator's archive). 422 with the refusal's code otherwise."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data, archive, found = import_archive((request.get_json(silent=True) or {}).get("upload"))
+    organisation = datatransfer.read_checked(archive, "organisation.json")
+    summary = datatransfer.summary(found)
+    summary["organisation"].update(prefixes=organisation.get("prefixes") or [], operator=bool(organisation.get("operator")))
+    return jsonify({"archive": {**summary, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+                    "targets": dataimport.new_targets(organisation, g.tenants)})
+
+
+@app.post("/portal/api/organisation/import/preview")
+@require_login
+@server_admin_required
+def import_preview_start():
+    """{"upload", "target": "new" | an organisation's id | "operator", "name"?}: step 2, the preview, queued for the
+    worker (every line against its schema, every record through the editor's checks, each part compared with what is
+    here); 202 with its token, then GET /portal/api/organisation/import/<token>. The target is checked here first."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    _, archive, _ = import_archive(data.get("upload"))
+    organisation = datatransfer.read_checked(archive, "organisation.json")
+    target, _ = dataimport.target_of(data.get("target"), data.get("name"), organisation, g.tenants)
+    token = jobs.create("data-import", g.user, "queued", 0, phase="preview", upload=data["upload"],
+                        target=str(data.get("target")), name=target["name"] if target["new"] else None)
+    worker.wake()
+    return message("dataImport.previewStarted", 202, token=token)
+
+
+@app.post("/portal/api/organisation/import/apply")
+@require_login
+@server_admin_required
+def import_apply_start():
+    """{"token": the preview's, "replace": true|false, "reason"?, "signature"?}: step 3, the import, queued for the
+    worker from a preview that finished within IMPORT_PREVIEW_SECONDS. The reason for change goes with every record and
+    the import's own event; an organisation that requires a signature asks for it here, once (ADR 0075 §3.3)."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    reason = reasons.clean(data.get("reason"))
+    preview = jobs.get(data.get("token") or "", g.user, "data-import")
+    if not preview or preview.get("phase") != "preview" or preview["state"] != "finished" or \
+            (store.now() - preview["finishedAt"]).total_seconds() > IMPORT_PREVIEW_SECONDS:
+        raise ValidationError("dataImport.previewExpired")
+    if preview.get("applied"):
+        raise ValidationError("dataImport.alreadyApplied")
+    if datatransfer.upload_data(preview["upload"], g.user) is None:
+        raise ValidationError("dataImport.uploadGone")
+    owner = None if preview["target"] in ("new", "operator") else preview["target"]
+    signed = take_signature(data.get("signature"), importing=True)
+    if preview["target"] != "new" and not signed and signatures.required(owner):
+        if not signatures.can_sign(g.user):
+            raise signatures.SignatureError("signature.unavailable", importing=True)
+        raise signatures.SignatureError("change.signatureRequired", importing=True, **signatures.ask(g.user))
+    if preview["target"] != "new" and not reason and reasons.required(owner):
+        raise ValidationError("change.reasonRequired", record="", changes=[])
+    if jobs.active("data-import", phase="apply", upload=preview["upload"]):
+        return message("dataImport.running", 409)
+    # a preview is applied once: the first request to mark it goes on, another one meanwhile is refused
+    if not store.col("jobs").find_one_and_update({"_id": preview["_id"], "applied": {"$exists": False}},
+                                                 {"$set": {"applied": store.now()}}):
+        raise ValidationError("dataImport.alreadyApplied")
+    total = (preview.get("preview") or {}).get("items") or 0
+    sid = session.get(sessions.COOKIE_KEY)
+    token = jobs.create("data-import", g.user, "queued", total, phase="apply", upload=preview["upload"],
+                        target=preview["target"], name=preview.get("name"), previewToken=preview["_id"],
+                        differs=preview.get("differs") or [], replace=data.get("replace") is True,
+                        accountUid=(users.get(g.user) or {}).get("uid"),
+                        session=sessions.digest(sid) if sid else None, appliedAt=store.now(),
+                        **({"reason": reason} if reason else {}), **({"signatures": [signed]} if signed else {}))
+    worker.wake()
+    return message("dataImport.started", 202, token=token)
+
+
+@app.get("/portal/api/organisation/import/<token>")
+@require_login
+@server_admin_required
+def import_job_status(token):
+    """A preview's or an import's state and progress; once finished, the preview's numbers per part or the import's
+    results. Only for the administrator who started it."""
+    job = jobs.get(token, g.user, "data-import")
+    if not job:
+        return message("dataImport.unknown", 404)
+    out = {**jobs.status(job), "phase": job.get("phase"), "target": job.get("target"), "name": job.get("name")}
+    if job["state"] == "failed":
+        out["params"] = job.get("errorParams") or {}
+    if job["state"] == "finished":
+        out.update(preview=job.get("preview"), results=job.get("results"))
+    return jsonify(out)
+
+
+def archive_form(entry: dict) -> dict:
+    """An archive's record in the form the editor sends (build_document()): its targets as the portal shows them, the
+    item's page as the option, its own default link type."""
+    ai, value = gs1.split_anchor(entry["anchor"])
+    pairs, informative = gs1.pairs_from(entry.get("qualifiers")), gs1.pairs_from(entry.get("informativeQualifiers"))
+    shown, landing, own_default = gs1.record_view(entry.get("links") or [], entry.get("defaultLinktype"))
+    return {"key": ai, "value": value, "qualifiers": dict(gs1.join_informative(pairs, informative)),
+            "description": entry.get("itemDescription") or "",
+            "defaultLinkType": None if landing or own_default == gs1.LANDING_TYPE else own_default,
+            "landingPage": landing,
+            "links": [{"linkType": l.get("linktype"), "url": l.get("href"), "hreflang": l.get("hreflang") or [],
+                       "title": l.get("title") or "", "context": l.get("context") or [],
+                       "validFrom": l.get("validFrom"), "validUntil": l.get("validUntil")} for l in shown]}
+
+
+def archive_document(entry: dict) -> tuple[str, list, dict]:
+    """An archive's record checked as the editor checks a save (the key, the qualifiers, the targets and the rule of
+    target addresses, the dates) and built for the data entry API, with its state (switched off, a recall); raises
+    ValidationError as the editor would."""
+    anchor, pairs, doc = build_document(archive_form(entry))
+    for field in ("switchedOff", "recall"):
+        if entry.get(field):
+            doc[field] = entry[field]
+    return anchor, pairs, doc
+
+
+def record_shape(entry: dict) -> tuple:
+    """What makes two records the same for an import: the description, the targets as the portal shows them (an item's
+    page on another installation is the same option), the default, the informative qualifiers, the state."""
+    shown, landing, default = gs1.record_view(entry.get("links") or [], entry.get("defaultLinktype"))
+    links = sorted((l.get("linktype"), l.get("href"), l.get("title") or "", tuple(sorted(l.get("hreflang") or [])),
+                    tuple(sorted(l.get("context") or [])), l.get("validFrom") or "", l.get("validUntil") or "")
+                   for l in shown)
+    return (entry.get("itemDescription") or "", landing, default, links,
+            tuple(gs1.pairs_from(entry.get("informativeQualifiers"))), bool(entry.get("switchedOff")),
+            json.dumps(entry.get("recall") or None, sort_keys=True))
+
+
+def record_label(entry: dict) -> str:
+    return entry["anchor"] + gs1.qualifier_path(gs1.pairs_from(entry.get("qualifiers")), encode=False)
+
+
+def archive_records(found: dict) -> list[dict]:
+    """The archive's records, each key's own record before its qualified ones (a new key starts with its default)."""
+    return sorted(found["records.jsonl"], key=lambda e: (e["anchor"], len(e.get("qualifiers") or [])))
+
+
+class KeyReader:
+    """Each key's records on the data entry API, read once per key while a preview walks the archive."""
+
+    def __init__(self):
+        self.cache: dict[str, list[dict]] = {}
+
+    def __call__(self, anchor: str) -> list[dict]:
+        if anchor not in self.cache:
+            self.cache[anchor] = read_entries(anchor)[0]
+        return self.cache[anchor]
+
+
+def record_outcome(entry: dict, entries) -> tuple[str, str | None, dict | None, tuple | None]:
+    """(outcome, refusal code, the record here, the built document) of one record of the archive, in the scope of the
+    import (g.tenant: the organisation it goes into)."""
+    anchor = entry["anchor"]
+    if tenants.owner(anchor, g.tenants) != g.tenant:
+        return "refused", "dataImport.prefixElsewhere", None, None
+    try:
+        built = archive_document(entry)
+    except ValidationError as exc:
+        return "refused", exc.code, None, None
+    here = find_entry(entries(anchor), built[2].get("qualifiers", []))
+    if here is None:
+        return "added", None, None, built
+    return ("identical" if record_shape(here) == record_shape(entry) else "differs"), None, here, built
+
+
+def import_scope(job: dict, account: dict, target: dict, view: list[dict]) -> None:
+    """The scope of an import's worker: the administrator, writing into the organisation chosen as one of its own
+    administrators would (no prefix limit), its records' events in its trail."""
+    set_scope(job["user"], account)
+    g.tenants = view
+    g.tenant, g.role, g.prefixes = target["id"], "admin", []
+
+
+def import_refusal_now(job: dict) -> tuple[str | None, dict | None]:
+    """Why the administrator of a queued import may no longer run it (as a spreadsheet import, ADR 0041): their account
+    removed, replaced, disabled, no longer a server administrator, or the session that applied it ended."""
+    account = users.get(job["user"])
+    if account is None:
+        return "removed", None
+    if "accountUid" in job and account.get("uid") != job["accountUid"]:
+        return "replaced", account
+    if account.get("disabled"):
+        return "disabled", account
+    if not users.is_server_admin(account):
+        return "role", account
+    if sessions.ended(account.get("sessionsEnded"), job.get("session"), job.get("appliedAt")):
+        return "sessions", account
+    return None, account
+
+
+def run_data_import_job(job: dict, reporter: "jobs.Reporter") -> None:
+    """Worker: a preview (phase "preview") or an import (phase "apply") of an organisation's archive (ADR 0085 §5)."""
+    data = datatransfer.upload_data(job["upload"], job["user"])
+    if data is None:
+        reporter.give_up("dataImport.uploadGone")
+        return
+    try:
+        archive, manifest = datatransfer.open_archive(data)
+        found = dataimport.read(archive)
+    except datatransfer.ArchiveError as exc:
+        reporter.give_up(exc.code, errorParams=exc.params)
+        return
+    why, account = import_refusal_now(job)
+    if why:
+        audit.warning("user=%s action=data-import-refused reason=%s", job["user"], why)
+        reporter.give_up("dataImport.accountChanged")
+        return
+    with app.test_request_context():
+        tenant_list = tenants.load()
+        try:
+            target, view = dataimport.target_of(job["target"], job.get("name"), found["organisation.json"], tenant_list)
+        except (dataimport.ImportRefused, users.UserError) as exc:
+            reporter.give_up(exc.code, errorParams=exc.params)
+            return
+        import_scope(job, account, target, view)
+        if job["phase"] == "preview":
+            preview_archive(found, manifest, target, reporter)
+        else:
+            apply_archive(job, data, found, manifest, target, reporter)
+
+
+def preview_archive(found: dict, manifest: dict, target: dict, reporter: "jobs.Reporter") -> None:
+    """Step 2: every part compared with what is here; finishes with the numbers (and the revisions of the records that
+    differ, for If-Match when they are replaced)."""
+    records = archive_records(found)
+    part, differs, last, critical = dataimport.Part(), [], [0.0], 0
+    entries = KeyReader()
+    for done, entry in enumerate(records, 1):
+        reporter.check_stop()
+        try:
+            outcome, code, here, _ = record_outcome(entry, entries)
+        except UpstreamError:
+            reporter.defer(60)
+        part.add(outcome, record_label(entry), code)
+        if outcome == "differs":
+            differs.append([record_label(entry), revision.of(here)])
+        if outcome in ("added", "differs") and any(safetylinks.is_critical(l.get("linktype"))
+                                                   for l in entry.get("links") or []):
+            critical += 1                               # the notice of healthcare (not validated) goes with them
+        now = time.monotonic()
+        if done == len(records) or now - last[0] >= 1:
+            reporter.progress(done, len(records))
+            last[0] = now
+    preview = dataimport.preview_parts(found, target, g.tenants, _installation_host(), forwarding_own_hosts())
+    preview["records"] = part.out()
+    preview["safetyCritical"] = critical
+    preview["journal"] = dataimport.journal_check(found["journal.jsonl"])
+    preview["items"] = sum(preview[name][k] for name in ("records", "users", "domains", "brands", "forwarding",
+                                                       "requestCounts")
+                           for k in ("added", "identical", "differs", "refused"))
+    preview["target"] = {"new": target["new"], "id": None if target["new"] else target["id"], "name": target["name"],
+                         "prefixes": target["prefixes"]}
+    preview["archive"] = datatransfer.summary(manifest)
+    reporter.finish(preview=preview, differs=differs)
+
+
+def apply_archive(job: dict, data: bytes, found: dict, manifest: dict, target: dict, reporter: "jobs.Reporter") -> None:
+    """Step 3: the organisation made (a new one), then users, domains, brands, forwarding rules, settings, records,
+    request counts and the journal kept apart; the live trail records the import. A record that changed since the
+    preview is not replaced (If-Match); one made meanwhile is not overwritten (If-None-Match)."""
+    user = job["user"]
+    organisation = found["organisation.json"]
+    results: dict = {"created": None, "users": [], "refused": [], "settings": []}
+    counts = {name: dataimport.Part() for name in ("records", "users", "domains", "brands", "forwarding",
+                                                   "requestCounts")}
+    done, last = [0], [0.0]
+    g.change_reason = job.get("reason")
+    g.signatures = job.get("signatures")
+    g.safety_batch = []
+    created = tenants.get(job["createdTenant"]) if job.get("createdTenant") else None
+    if target["new"] or created:
+        # made once: an import that a stopping worker handed back continues in the organisation it made
+        tenant = created or tenants.create(target["name"], target["prefixes"], user)
+        if not created:
+            reporter.note(createdTenant=tenant["id"])
+            log_event("tenant-create", tenant=tenant["id"],
+                      detail=f'{tenant["name"]} prefixes={",".join(tenant["prefixes"])} import')
+            tell_covered(tenant, [])
+        target = {**target, "id": tenant["id"], "new": False, "created": True, "prefixes": tenant["prefixes"]}
+        g.tenants = tenants.load()
+        g.tenant = tenant["id"]
+        results["created"] = {"id": tenant["id"], "name": tenant["name"]}
+        taken = [p for t in g.tenants for p in t["prefixes"]]
+        results["settings"] += dataimport.apply_settings(
+            organisation, tenant["id"], tenant["prefixes"], taken, user,
+            [n for n in dataimport.SETTINGS if n not in dataimport.AFTER_RECORDS])
+        g.tenants = tenants.load()
+        refused = dataimport.apply_sso(found[dataimport.SSO_FILE], tenant["id"], user)
+        if refused:
+            results["settings"].append({"item": "sso", "code": refused})
+    installation, own_hosts = _installation_host(), forwarding_own_hosts()
+
+    def step():
+        done[0] += 1
+        now = time.monotonic()
+        if now - last[0] >= 1:                          # at most one write a second
+            reporter.progress(done[0])
+            last[0] = now
+
+    walk_target = {**target, "new": False}
+    for part, item, label, outcome, code in dataimport.walk(found, walk_target, g.tenants, installation, own_hosts):
+        if outcome == "added":
+            try:
+                if part == "users":
+                    invite = bool(mail.enabled() and item.get("email"))
+                    how = dataimport.create_user(item, target["id"], invite)
+                    if invite and not send_link(item["username"], "invite", "invite", language=item.get("language")):
+                        how = "withoutLink"
+                    results["users"].append({"user": item["username"], "how": how})
+                else:
+                    dataimport.apply_item(part, item, target["id"], user, installation, own_hosts, found["logos"],
+                                          job["_id"])
+            except (users.UserError, forwarding.ForwardingError, ValueError) as exc:
+                outcome, code = "refused", getattr(exc, "code", None) or "dataImport.failed"
+        counts[part].add(outcome, label, code)
+        step()
+    reporter.check_stop()
+    apply_records(job, found, counts["records"], step)
+    if target.get("created"):
+        results["settings"] += dataimport.apply_settings(organisation, target["id"], target["prefixes"],
+                                                        [p for t in tenants.load() for p in t["prefixes"]], user,
+                                                        dataimport.AFTER_RECORDS)
+    kept = dataimport.keep_journal(found["journal.jsonl"], job["_id"], target["id"],
+                                   manifest.get("installation") or "unknown")
+    if g.safety_batch:
+        safetylinks.tell_import(g.safety_batch, user)
+    results["parts"] = {name: part.out() for name, part in counts.items()}
+    results["journal"] = {**dataimport.journal_check(found["journal.jsonl"]), "events": kept}     # what was kept
+    results["apiKeys"] = len(found["api-keys.jsonl"])
+    results["tenant"] = target["id"]
+    detail = (f'archive={hashlib.sha256(data).hexdigest()[:16]} origin={manifest.get("installation") or "-"} '
+              f'organisation={(manifest.get("organisation") or {}).get("name") or "-"} '
+              + " ".join(f'{name}={p.added}/{p.differs}/{p.refused}' for name, p in counts.items())
+              + f' replaced={results["parts"]["records"]["reasons"].get("replaced", 0)} journal={kept}')
+    audit.info("user=%s action=data-import tenant=%s %s", user, target["id"] or "-", detail)
+    log_event("data-import", tenant=target["id"], detail=detail, reason=job.get("reason"),
+              signatures=job.get("signatures"))
+    datatransfer.discard(job["upload"])
+    reporter.finish(results=results)
+
+
+def apply_records(job: dict, found: dict, part: "dataimport.Part", step) -> None:
+    """The archive's records written as the editor writes them (store_record()): those absent with If-None-Match, those
+    that differ kept, or replaced with If-Match on the revision the preview read when the administrator chose so."""
+    differs = {label: rev for label, rev in job.get("differs") or []}
+    for entry in archive_records(found):
+        label = record_label(entry)
+        try:
+            outcome, code, here, built = record_outcome(entry, lambda anchor: read_entries(anchor)[0])
+            if outcome == "added" or outcome == "differs" and job.get("replace") and label in differs:
+                anchor, pairs, doc = built
+                precondition = (None, ["*"]) if outcome == "added" else ([differs[label]], None)
+                store_record(anchor, pairs, doc, precondition)
+                if outcome == "added":
+                    meta_from_archive(found, entry, anchor, pairs)
+                else:
+                    outcome, code = "differs", "replaced"
+        except UpstreamError as exc:
+            outcome, code = ("refused", "dataImport.changedMeanwhile") if exc.code == "record.changed" else \
+                ("refused", exc.code)
+        except approvals.Held:
+            outcome, code = "refused", "dataImport.heldForApproval"
+        except (ValidationError, approvals.ApprovalError, signatures.SignatureError) as exc:
+            outcome, code = "refused", exc.code
+        part.add(outcome, label, code)
+        step()
+
+
+def meta_from_archive(found: dict, entry: dict, anchor: str, pairs) -> None:
+    """A record added keeps who made it and when, as the archive says (record-meta.jsonl); its last change is the
+    import's."""
+    qpath = gs1.qualifier_path(pairs, encode=False)
+    info = next((m for m in found["record-meta.jsonl"] if m["anchor"] == anchor and m["qpath"] == qpath), None)
+    if info and info.get("createdAt"):
+        store.col("record_meta").update_one({"_id": meta.key(anchor, qpath)},
+                                            {"$set": {"createdAt": info["createdAt"],
+                                                      "createdBy": info.get("createdBy") or "-"}})
+
+
 # --------------------------------------------------------------------------- background jobs
 # What the worker runs for each type of job (worker.py). With PORTAL_WORKER=embedded a worker thread runs
 # them inside this process; otherwise the portal-worker service does.
-JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job}
+JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job,
+               "export": run_export_job, "data-import": run_data_import_job}
 # What the worker runs about once an hour, outside any job (worker.HOUSEKEEPING_SECONDS)
 def safety_checks() -> dict:
     """The scheduled checks of the safety-critical links (ADR 0073, section 3), a housekeeping task; the resolver not
@@ -5603,7 +6445,7 @@ def safety_checks() -> dict:
 
 HOUSEKEEPING = [notify_expiring_keys, requestlog.aggregate, requestlog.fold_noise, requestlog.apply_retention,
                 requestlog.apply_size_limit, recheck_domains, retire_refused_stems, journal.checkpoint, failcount.journal_closed_hours,
-                safety_checks, expire_approvals]
+                safety_checks, expire_approvals, delete_due_accounts]
 def link_date_checks() -> dict:
     """The daily check of links about to end (ADR 0077 section 7.3), on every record's links."""
     return linkalert.run(summary_with_links)

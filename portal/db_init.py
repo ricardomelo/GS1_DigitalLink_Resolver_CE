@@ -51,7 +51,7 @@ PRUNE_ROLE = "requestLogPrune"                            # deletes events of re
 PRUNE_PRIVILEGES = [{"resource": {"db": LOG_DB, "collection": "requests"}, "actions": ["remove"]}]
 RESERVED = {"admin", "local", "config", "resolver_ce", LOG_DB}     # never the portal's own database
 JOURNAL_ROLE = "journalAppend"                            # defined in the journal's database
-JOURNAL_COLLECTIONS = ("journal", "journal_heads")        # as store.JOURNAL_COLLECTIONS
+JOURNAL_COLLECTIONS = ("journal", "journal_heads")        # moved from the portal's database (journal_imported is new)
 MARKER = "journal_moved"                                  # {_id: "moved", at, events}: the move is done
 SEAL_FIELDS = ("chain", "seq", "prev", "hash", "mac", "kid", "sealed")
 RECORDS_DB, RECORDS = "resolver_ce", "gs1resolver"       # the official services' records
@@ -115,8 +115,11 @@ def root_username() -> str:
 
 
 def journal_privileges(journal_db: str) -> list[dict]:
-    """Events: read and insert only. Heads: also updated, since each moves forward with its chain."""
+    """Events, and the journals imported with an organisation (ADR 0085 §5.5): read and insert only. Heads: also
+    updated, since each moves forward with its chain."""
     return [{"resource": {"db": journal_db, "collection": "journal"}, "actions": ["find", "insert", "listIndexes"]},
+            {"resource": {"db": journal_db, "collection": "journal_imported"},
+             "actions": ["find", "insert", "listIndexes"]},
             {"resource": {"db": journal_db, "collection": "journal_heads"},
              "actions": ["find", "insert", "listIndexes", "update"]}]
 

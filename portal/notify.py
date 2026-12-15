@@ -7,7 +7,8 @@ sends it (run_mail_job) and tries again after a temporary failure. Nothing is qu
 message is of an optional category the user did not switch on.
 
 Categories (TEMPLATES maps each message to one):
-  account     messages the user or an administrator asked for (invitation, recovery and reset links): always
+  account     messages the user or an administrator asked for (invitation, recovery and reset links, an archive of
+              data ready, ADR 0085): always
   security    the password or the e-mail address was changed, the account was locked: always
   jobs        an import or a link check the user started has finished: optional, off by default
   alerts      monitoring (Documentation/adr/0008-monitoring-and-alerts.md): the resolver down, the backup, the
@@ -46,7 +47,7 @@ TEMPLATES = {
     "alert-journal": "alerts", "alert-journal-ok": "alerts", "alert-secrets": "alerts", "alert-secrets-ok": "alerts", "alert-hostname": "alerts", "alert-hostname-ok": "alerts", "alert-domain-lapsed": "alerts", "alert-approval-lapsed": "alerts",
     "alert-settings-stale": "alerts", "alert-settings-current": "alerts",
     "forwarding-on": "alerts", "forwarding-off": "alerts", "forwarding-covered": "alerts",
-    "support-open": "alerts",
+    "support-open": "alerts", "data-export-support": "alerts", "data-export-ready": "account",
     "safety-link-changed": "alerts", "safety-links-imported": "alerts", "alert-safety-links": "alerts",
     "alert-safety-links-ok": "alerts", "alert-recall-walkup": "alerts", "alert-recall-walkup-ok": "alerts",
     "alert-link-dates": "alerts", "alert-link-dates-ok": "alerts",
@@ -54,6 +55,8 @@ TEMPLATES = {
     "recall-started": "alerts", "recall-ended": "alerts",
     "approval-requested": "alerts", "approval-approved": "security", "approval-rejected": "security",
     "approval-expired": "security", "approval-conflict": "security",
+    "deletion-confirm": "account", "deletion-scheduled": "account", "deletion-cancelled": "account",
+    "deletion-done": "account",
 }
 # Waits before each new try after a temporary failure, in minutes; after the last, the message has failed.
 RETRY_MINUTES = (1, 5, 15, 60, 120)
@@ -96,9 +99,11 @@ def reachable(account: dict | None) -> bool:
     return True
 
 
-def send(username: str, template: str, to: str | None = None, language: str | None = None, **params) -> bool:
+def send(username: str, template: str, to: str | None = None, language: str | None = None, final: bool = False,
+         **params) -> bool:
     """Queues a message for a user (to his address, or to `to`); returns whether one was queued. Never raises
-    for a problem of mail: the action that caused the message has already happened."""
+    for a problem of mail: the action that caused the message has already happened. final: the account's last message,
+    sent even though the account is deleted before it leaves (ADR 0086 §6.1)."""
     try:
         if not mail.enabled():
             return False
@@ -110,7 +115,7 @@ def send(username: str, template: str, to: str | None = None, language: str | No
         subject, text, html = mailtexts.compose(template, lang, user=username, operator=operator_name(),
                                                 portal=portal_address(), **params)
         jobs.create("mail", username, "queued", 1, to=address, subject=subject, text=text, html=html,
-                    template=template, tries=0)
+                    template=template, tries=0, **({"final": True} if final else {}))
         worker.wake()                                 # the embedded worker, when there is one, looks at once
         return True
     except PyMongoError as exc:
@@ -132,7 +137,7 @@ def run_mail_job(job: dict, reporter: "jobs.Reporter") -> None:
     permanent one, or the last try, fails it and writes mail-failed in the journal. The message's text leaves the
     job once it is sent or has failed (the links it carries are credentials while they are valid)."""
     account = users.get(job["user"])
-    if not reachable(account):                     # removed or disabled since the message was queued
+    if not job.get("final") and not reachable(account):     # removed or disabled since the message was queued
         reporter.finish(remove=("text", "html"), skipped=True)
         log.info("Message %s for %s not sent: the account can no longer receive it.", job.get("template"), job["user"])
         return

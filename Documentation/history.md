@@ -2713,3 +2713,11 @@ missing when the program ran in the first three minutes of the day: its events, 
 writing them a minute before midnight reproduced it, and a small helper now gives the programs a moment of today. The
 portal was not at fault: there only the locked hourly run counts days (`23c4ce4`).
 
+## Session 95 — the contribution stays one pull request
+
+Asked how many pull requests a split would make, the estimate was about sixteen for the resolver's part, in four waves,
+each needing tests in the official project's own format, plus an issue to ask whether the portal belongs there. The
+owner chose to keep the one pull request, #134, and to describe its improvements in blocks instead; the description was
+drafted in ten blocks, from the resolver's corrections to the optional portal, each naming its files and decision
+records, with the resolver alone as the part that maps onto the official repository.
+

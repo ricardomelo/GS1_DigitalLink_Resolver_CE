@@ -987,6 +987,17 @@ body:not([data-requests-whole="true"]) .requests-org-col { display: none !import
 .org-tabs [role="tab"][aria-selected="true"] { color: var(--gs1-blue); border-bottom-color: var(--gs1-orange); }
 .org-tabs [role="tab"][hidden] { display: none; }
 .org-manage { margin-top: 1rem; }
+/* Export everything (ADR 0085) */
+.data-export h3 { margin: 1.1rem 0 .35rem; font-size: 1rem; }
+.data-export > p { max-width: 58rem; }
+.data-export-parts { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: .6rem 0 1rem; align-items: start; }
+.data-export-box { border: 1px solid var(--line); border-radius: 8px; padding: .7rem .9rem; font-size: .875rem; }
+.data-export-box b { display: block; margin-bottom: .3rem; }
+.data-export-box ul { margin: 0; padding-inline-start: 1.1rem; }
+.data-export-box li { margin: .1rem 0; }
+.data-export-box.is-out { background: #FFF8E1; border-color: #F3D27A; }
+.data-export-actions { display: flex; gap: .75rem; align-items: center; margin: .4rem 0 1rem; flex-wrap: wrap; }
+@media (max-width: 48rem) { .data-export-parts { grid-template-columns: 1fr; } }
 .details-set { border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem 1rem; margin: 0 0 1rem; max-width: 58rem; }
 .details-set legend { font-weight: 600; padding: 0 .35rem; }
 .details-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: .25rem 1rem; }

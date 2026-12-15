@@ -225,6 +225,14 @@
    "recall-ended": [
     "Retirada terminada: {record}",
     "Hola:\n\nEl {at} (UTC) se terminó en el portal de gestión de enlaces la retirada de {record} ({description}). Los escaneos de este registro y de los que dependen de él ({count} en total) vuelven a abrir su enlace predeterminado. El aviso sigue siendo el enlace del estado de retirada del registro: actualice su página para indicar que la retirada ha terminado, o sustituya el enlace.\n\nAviso: {notice}\nTerminada por: {by}\nAprobada por: {approved}\nMotivo: {reason}\n\nEl historial del registro guarda todas las versiones: {link}\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
+   ],
+   "data-export-ready": [
+    "La exportación de los datos de {organisation} está lista",
+    "Hola:\n\nEl archivo con los datos de {organisation} que pidió en el portal de gestión de enlaces está listo ({size}). Descárguelo en la página de la organización, pestaña Exportar todo, hasta el {until}; después se elimina.\n\n{link}\n\nEl archivo contiene los registros, los usuarios, la configuración y la pista de auditoría de la organización, pero ninguna contraseña ni otro secreto. Guárdelo donde solo puedan leerlo las personas que lo necesitan."
+   ],
+   "data-export-support": [
+    "Un administrador del servidor exportó los datos de {organisation}",
+    "Hola:\n\nEl {at}, {admin}, administrador del servidor de {operator}, exportó los datos de {organisation} del portal de gestión de enlaces: los registros, los usuarios, la configuración y la pista de auditoría, sin ninguna contraseña ni otro secreto. La exportación figura en su pista de auditoría. Si no lo esperaban, contacten con el operador del portal.\n\nRecibe este mensaje como administrador; puede desactivar las alertas en Opciones → Correo electrónico."
    ]
   }
  },
@@ -454,6 +462,14 @@
    "recall-ended": [
     "Rappel terminé : {record}",
     "Bonjour,\n\nLe {at} (UTC), le rappel de {record} ({description}) a été terminé dans le portail de gestion des liens. Les scans de cette fiche et des fiches qui en dépendent ({count} au total) ouvrent de nouveau son lien par défaut. L'avis reste le lien de statut de rappel de la fiche : mettez sa page à jour pour indiquer que le rappel est terminé, ou remplacez le lien.\n\nAvis : {notice}\nTerminé par : {by}\nApprouvé par : {approved}\nMotif : {reason}\n\nL'historique de la fiche garde toutes les versions : {link}\n\nVous recevez ce message en tant qu'administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
+   ],
+   "data-export-ready": [
+    "L’export des données de {organisation} est prêt",
+    "Bonjour,\n\nL’archive des données de {organisation} que vous avez demandée dans le portail de gestion des liens est prête ({size}). Téléchargez-la depuis la page de l’organisation, onglet Tout exporter, jusqu’au {until} ; elle est ensuite supprimée.\n\n{link}\n\nL’archive contient les enregistrements, les utilisateurs, les réglages et le journal d’audit de l’organisation, mais aucun mot de passe ni autre secret. Conservez-la là où seules les personnes qui en ont besoin peuvent la lire."
+   ],
+   "data-export-support": [
+    "Un administrateur du serveur a exporté les données de {organisation}",
+    "Bonjour,\n\nLe {at}, {admin}, administrateur du serveur de {operator}, a exporté les données de {organisation} depuis le portail de gestion des liens : les enregistrements, les utilisateurs, les réglages et le journal d’audit, sans aucun mot de passe ni autre secret. L’export figure dans votre journal d’audit. Si vous ne vous y attendiez pas, contactez l’opérateur du portail.\n\nVous recevez ce message en tant qu’administrateur ; vous pouvez désactiver les alertes dans Options → E-mail."
    ]
   }
  },
@@ -683,6 +699,14 @@
    "recall-ended": [
     "Rückruf beendet: {record}",
     "Guten Tag,\n\nam {at} (UTC) wurde im Portal zur Linkverwaltung der Rückruf von {record} ({description}) beendet. Scans dieses Datensatzes und der Datensätze darunter (insgesamt {count}) öffnen wieder seinen Standardlink. Der Hinweis bleibt der Rückrufstatus-Link des Datensatzes: Aktualisieren Sie seine Seite, um das Ende des Rückrufs zu melden, oder ersetzen Sie den Link.\n\nHinweis: {notice}\nBeendet von: {by}\nGenehmigt von: {approved}\nGrund: {reason}\n\nDer Verlauf des Datensatzes bewahrt jede Version: {link}\n\nSie erhalten diese Nachricht als Administrator; Warnungen können Sie unter Optionen → E-Mail ausschalten."
+   ],
+   "data-export-ready": [
+    "Der Export der Daten von {organisation} ist bereit",
+    "Hallo,\n\ndas Archiv mit den Daten von {organisation}, das Sie im Linkverwaltungsportal angefordert haben, ist bereit ({size}). Laden Sie es bis {until} auf der Seite der Organisation im Reiter Alles exportieren herunter; danach wird es gelöscht.\n\n{link}\n\nDas Archiv enthält die Einträge, Benutzer, Einstellungen und das Aktivitätsprotokoll der Organisation, aber kein Passwort und kein anderes Geheimnis. Bewahren Sie es so auf, dass nur die Personen es lesen können, die es brauchen."
+   ],
+   "data-export-support": [
+    "Ein Serveradministrator hat die Daten von {organisation} exportiert",
+    "Hallo,\n\nam {at} hat {admin}, Serveradministrator von {operator}, die Daten von {organisation} aus dem Linkverwaltungsportal exportiert: die Einträge, Benutzer, Einstellungen und das Aktivitätsprotokoll, ohne Passwörter und andere Geheimnisse. Der Export steht in Ihrem Aktivitätsprotokoll. Falls Sie das nicht erwartet haben, wenden Sie sich an den Betreiber des Portals.\n\nSie erhalten diese Nachricht als Administrator; Sie können Warnungen unter Optionen → E-Mail ausschalten."
    ]
   }
  },
@@ -912,6 +936,14 @@
    "recall-ended": [
     "Richiamo terminato: {record}",
     "Gentile utente,\n\nil {at} (UTC) è stato terminato nel portale di gestione dei link il richiamo di {record} ({description}). Le scansioni di questo record e dei record che ne dipendono ({count} in tutto) aprono di nuovo il suo link predefinito. L'avviso resta il link dello stato di richiamo del record: aggiorni la sua pagina per dire che il richiamo è terminato, o sostituisca il link.\n\nAvviso: {notice}\nTerminato da: {by}\nApprovato da: {approved}\nMotivo: {reason}\n\nLa cronologia del record conserva ogni versione: {link}\n\nRiceve questo messaggio come amministratore; può disattivare gli avvisi in Opzioni → E-mail."
+   ],
+   "data-export-ready": [
+    "L’esportazione dei dati di {organisation} è pronta",
+    "Buongiorno,\n\nl’archivio con i dati di {organisation} che ha richiesto nel portale di gestione dei link è pronto ({size}). Lo scarichi dalla pagina dell’organizzazione, scheda Esporta tutto, entro il {until}; dopo viene eliminato.\n\n{link}\n\nL’archivio contiene i record, gli utenti, le impostazioni e il registro di audit dell’organizzazione, ma nessuna password né altro segreto. Lo conservi dove possano leggerlo solo le persone che ne hanno bisogno."
+   ],
+   "data-export-support": [
+    "Un amministratore del server ha esportato i dati di {organisation}",
+    "Buongiorno,\n\nil {at} {admin}, amministratore del server di {operator}, ha esportato i dati di {organisation} dal portale di gestione dei link: i record, gli utenti, le impostazioni e il registro di audit, senza alcuna password né altro segreto. L’esportazione è nel vostro registro di audit. Se non ve lo aspettavate, contattate l’operatore del portale.\n\nRiceve questo messaggio in qualità di amministratore; può disattivare gli avvisi in Opzioni → E-mail."
    ]
   }
  },
@@ -1141,6 +1173,14 @@
    "recall-ended": [
     "Geri çağırma sonlandırıldı: {record}",
     "Merhaba,\n\n{at} (UTC) tarihinde bağlantı yönetim portalında {record} ({description}) için geri çağırma sonlandırıldı. Bu kaydın ve altındaki kayıtların (toplam {count}) taranması yeniden varsayılan bağlantıyı açar. Duyuru, kaydın geri çağırma durumu bağlantısı olarak kalır: geri çağırmanın bittiğini belirtmek için sayfasını güncelleyin ya da bağlantıyı değiştirin.\n\nDuyuru: {notice}\nSonlandıran: {by}\nOnaylayan: {approved}\nGerekçe: {reason}\n\nKaydın geçmişi her sürümü saklar: {link}\n\nBu mesajı yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta bölümünden kapatabilirsiniz."
+   ],
+   "data-export-ready": [
+    "{organisation} verilerinin dışa aktarımı hazır",
+    "Merhaba,\n\nBağlantı yönetim portalında istediğiniz {organisation} verilerinin arşivi hazır ({size}). Arşivi {until} tarihine kadar kuruluşun sayfasında, Tümünü dışa aktar sekmesinden indirin; ardından silinir.\n\n{link}\n\nArşiv kuruluşun kayıtlarını, kullanıcılarını, ayarlarını ve denetim kaydını içerir, ancak hiçbir parola veya başka bir gizli bilgi içermez. Arşivi yalnızca ihtiyacı olan kişilerin okuyabileceği bir yerde saklayın."
+   ],
+   "data-export-support": [
+    "Bir sunucu yöneticisi {organisation} verilerini dışa aktardı",
+    "Merhaba,\n\n{at} tarihinde {operator} sunucu yöneticisi {admin}, {organisation} verilerini bağlantı yönetim portalından dışa aktardı: kayıtlar, kullanıcılar, ayarlar ve denetim kaydı; hiçbir parola veya başka bir gizli bilgi olmadan. Dışa aktarım denetim kaydınızda yer alıyor. Bunu beklemiyorduysanız portalın işletmecisiyle iletişime geçin.\n\nBu iletiyi yönetici olarak alıyorsunuz; uyarıları Seçenekler → E-posta'dan kapatabilirsiniz."
    ]
   }
  },
@@ -1370,6 +1410,14 @@
    "recall-ended": [
     "召回已结束：{record}",
     "您好：\n\n{at}（UTC），链接管理门户中结束了对 {record}（{description}）的召回。扫描该记录及其下属记录（共 {count} 条）将再次打开其默认链接。该通知仍是记录的召回状态链接：请更新其页面说明召回已结束，或替换该链接。\n\n通知：{notice}\n结束人：{by}\n批准人：{approved}\n原因：{reason}\n\n记录的历史保留每个版本：{link}\n\n您以管理员身份收到此消息；可以在“选项 → 电子邮件”中关闭警报。"
+   ],
+   "data-export-ready": [
+    "{organisation} 的数据导出已就绪",
+    "您好：\n\n您在链接管理门户中请求的 {organisation} 数据归档已就绪（{size}）。请在 {until} 之前，在组织页面的“全部导出”选项卡中下载；此后归档将被删除。\n\n{link}\n\n归档包含该组织的记录、用户、设置和审计日志，但不含任何密码或其他机密。请将其保存在只有需要的人才能读取的地方。"
+   ],
+   "data-export-support": [
+    "服务器管理员导出了 {organisation} 的数据",
+    "您好：\n\n{at}，{operator} 的服务器管理员 {admin} 从链接管理门户导出了 {organisation} 的数据：记录、用户、设置和审计日志，不含任何密码或其他机密。此次导出已记入您的审计日志。如果这并非您所预期，请联系门户的运营方。\n\n您以管理员身份收到此邮件；可以在“选项 → 电子邮件”中关闭告警。"
    ]
   }
  },
@@ -1599,6 +1647,14 @@
    "recall-ended": [
     "リコールを終了しました：{record}",
     "こんにちは。\n\n{at}（UTC）に、リンク管理ポータルで {record}（{description}）のリコールが終了されました。このレコードとその下のレコード（合計 {count} 件）のスキャンは、再びデフォルトリンクを開きます。お知らせはレコードのリコール状況リンクとして残ります。リコールが終わったことをページに記載するか、リンクを差し替えてください。\n\nお知らせ：{notice}\n終了者：{by}\n承認者：{approved}\n理由：{reason}\n\nレコードの履歴にはすべての版が残ります：{link}\n\n管理者としてこのメッセージを受け取っています。［オプション］→［メール］でアラートをオフにできます。"
+   ],
+   "data-export-ready": [
+    "{organisation} のデータのエクスポートが完了しました",
+    "こんにちは。\n\nリンク管理ポータルでご依頼いただいた {organisation} のデータのアーカイブが用意できました（{size}）。{until} までに、組織のページの「すべてエクスポート」タブからダウンロードしてください。それ以降は削除されます。\n\n{link}\n\nアーカイブには組織のレコード、ユーザー、設定、監査証跡が含まれますが、パスワードやその他の秘密情報は含まれません。必要な人だけが読める場所に保管してください。"
+   ],
+   "data-export-support": [
+    "サーバー管理者が {organisation} のデータをエクスポートしました",
+    "こんにちは。\n\n{at}、{operator} のサーバー管理者 {admin} が、リンク管理ポータルから {organisation} のデータ（レコード、ユーザー、設定、監査証跡。パスワードやその他の秘密情報は含みません）をエクスポートしました。このエクスポートは監査証跡に記録されています。想定外の場合は、ポータルの運営者にご連絡ください。\n\nこのメッセージは管理者としてお送りしています。アラートは「オプション → メール」で無効にできます。"
    ]
   }
  },
@@ -1828,6 +1884,14 @@
    "recall-ended": [
     "리콜이 종료되었습니다: {record}",
     "안녕하십니까.\n\n{at}(UTC)에 링크 관리 포털에서 {record}({description})의 리콜이 종료되었습니다. 이 레코드와 그 아래 레코드(모두 {count}개)를 스캔하면 다시 기본 링크가 열립니다. 공지는 레코드의 리콜 상태 링크로 남습니다. 리콜이 끝났음을 알리도록 페이지를 고치거나 링크를 바꾸십시오.\n\n공지: {notice}\n종료한 사람: {by}\n승인한 사람: {approved}\n사유: {reason}\n\n레코드의 기록에는 모든 버전이 남습니다: {link}\n\n관리자로서 이 메시지를 받습니다. 옵션 → 이메일에서 알림을 끌 수 있습니다."
+   ],
+   "data-export-ready": [
+    "{organisation} 데이터 내보내기가 준비되었습니다",
+    "안녕하세요.\n\n링크 관리 포털에서 요청하신 {organisation} 데이터 아카이브가 준비되었습니다({size}). {until}까지 조직 페이지의 모두 내보내기 탭에서 내려받으십시오. 그 후에는 삭제됩니다.\n\n{link}\n\n아카이브에는 조직의 레코드, 사용자, 설정, 감사 기록이 들어 있지만 비밀번호나 다른 비밀 정보는 들어 있지 않습니다. 필요한 사람만 읽을 수 있는 곳에 보관하십시오."
+   ],
+   "data-export-support": [
+    "서버 관리자가 {organisation} 데이터를 내보냈습니다",
+    "안녕하세요.\n\n{at}에 {operator}의 서버 관리자 {admin}님이 링크 관리 포털에서 {organisation} 데이터를 내보냈습니다. 레코드, 사용자, 설정, 감사 기록이며 비밀번호나 다른 비밀 정보는 포함되지 않습니다. 이 내보내기는 감사 기록에 남아 있습니다. 예상하지 못한 일이라면 포털 운영자에게 문의하십시오.\n\n관리자이시므로 이 메시지가 발송되었습니다. 옵션 → 이메일에서 알림을 끌 수 있습니다."
    ]
   }
  },
@@ -2057,6 +2121,14 @@
    "recall-ended": [
     "रिकॉल समाप्त हुआ: {record}",
     "नमस्ते,\n\n{at} (UTC) को लिंक प्रबंधन पोर्टल में {record} ({description}) का रिकॉल समाप्त किया गया। इस रिकॉर्ड और इसके नीचे के रिकॉर्डों (कुल {count}) के स्कैन फिर से इसका डिफ़ॉल्ट लिंक खोलते हैं। सूचना रिकॉर्ड का रिकॉल स्थिति लिंक बनी रहती है: रिकॉल समाप्त होने की बात लिखने के लिए उसका पेज अपडेट करें, या लिंक बदलें।\n\nसूचना: {notice}\nसमाप्त करने वाले: {by}\nस्वीकृत करने वाले: {approved}\nकारण: {reason}\n\nरिकॉर्ड का इतिहास हर संस्करण रखता है: {link}\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ईमेल में अलर्ट बंद कर सकते हैं।"
+   ],
+   "data-export-ready": [
+    "{organisation} के डेटा का निर्यात तैयार है",
+    "नमस्ते,\n\nलिंक प्रबंधन पोर्टल में आपके द्वारा माँगा गया {organisation} के डेटा का संग्रह तैयार है ({size})। इसे {until} तक संगठन के पृष्ठ के सब कुछ निर्यात करें टैब से डाउनलोड करें; उसके बाद इसे हटा दिया जाता है।\n\n{link}\n\nसंग्रह में संगठन के रिकॉर्ड, उपयोगकर्ता, सेटिंग्स और ऑडिट ट्रेल हैं, पर कोई पासवर्ड या अन्य गोपनीय जानकारी नहीं। इसे ऐसी जगह रखें जहाँ केवल वे लोग पढ़ सकें जिन्हें इसकी ज़रूरत है।"
+   ],
+   "data-export-support": [
+    "एक सर्वर व्यवस्थापक ने {organisation} का डेटा निर्यात किया",
+    "नमस्ते,\n\n{at} को {operator} के सर्वर व्यवस्थापक {admin} ने लिंक प्रबंधन पोर्टल से {organisation} का डेटा निर्यात किया: रिकॉर्ड, उपयोगकर्ता, सेटिंग्स और ऑडिट ट्रेल, बिना किसी पासवर्ड या अन्य गोपनीय जानकारी के। यह निर्यात आपके ऑडिट ट्रेल में दर्ज है। यदि आपको इसकी अपेक्षा नहीं थी, तो पोर्टल के संचालक से संपर्क करें।\n\nआपको यह संदेश व्यवस्थापक के रूप में मिल रहा है; आप विकल्प → ईमेल में अलर्ट बंद कर सकते हैं।"
    ]
   }
  },
@@ -2286,6 +2358,14 @@
    "recall-ended": [
     "انتهى استدعاء: {record}",
     "مرحبًا،\n\nفي {at} (UTC) أُنهي في بوابة إدارة الروابط استدعاء {record} ({description}). يعود مسح هذا السجل والسجلات التي تحته ({count} في المجموع) إلى فتح رابطه الافتراضي. يبقى الإشعار رابط حالة الاستدعاء للسجل: حدّث صفحته لتذكر أن الاستدعاء انتهى، أو استبدل الرابط.\n\nالإشعار: {notice}\nأنهاه: {by}\nوافق عليه: {approved}\nالسبب: {reason}\n\nيحتفظ سجل التغييرات بكل نسخة: {link}\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ يمكنك إيقاف التنبيهات من الخيارات ← البريد الإلكتروني."
+   ],
+   "data-export-ready": [
+    "تصدير بيانات {organisation} جاهز",
+    "مرحبًا،\n\nأرشيف بيانات {organisation} الذي طلبته في بوابة إدارة الروابط جاهز ({size}). نزّله من صفحة المؤسسة، علامة التبويب تصدير الكل، حتى {until}؛ وبعد ذلك يُحذف.\n\n{link}\n\nيضم الأرشيف سجلات المؤسسة ومستخدميها وإعداداتها وسجل التدقيق، لكنه لا يضم أي كلمة مرور أو سر آخر. احفظه حيث لا يقرؤه إلا من يحتاج إليه."
+   ],
+   "data-export-support": [
+    "صدّر أحد مسؤولي الخادم بيانات {organisation}",
+    "مرحبًا،\n\nفي {at}، صدّر {admin}، أحد مسؤولي خادم {operator}، بيانات {organisation} من بوابة إدارة الروابط: السجلات والمستخدمين والإعدادات وسجل التدقيق، دون أي كلمة مرور أو سر آخر. هذا التصدير مُسجَّل في سجل التدقيق لديكم. إذا لم تكونوا تتوقعون ذلك، فتواصلوا مع مشغّل البوابة.\n\nتتلقى هذه الرسالة بصفتك مسؤولًا؛ ويمكنك إيقاف التنبيهات في الخيارات ← البريد الإلكتروني."
    ]
   }
  }

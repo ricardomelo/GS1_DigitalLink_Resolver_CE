@@ -15,7 +15,7 @@ Connection, from the environment:
 Collections: users, tenants (tenants.py), record_meta, login_failures, linkcheck_cache, linkcheck_budget, settings, jobs
 and workers (jobs.py), sessions (sessions.py: open sessions of the portal, ADR 0034), tokens (tokens.py: invitation
 and recovery links), api_keys and api_rate (apikeys.py: the tenant
-API's keys and request counters), request_daily and api_requests (requestlog.py: daily counts of the resolver's
+API's keys and request counters), export_files (datatransfer.py: archives of an organisation's data, ADR 0085), request_daily and api_requests (requestlog.py: daily counts of the resolver's
 requests and the tenant API's calls). The journal, journal and journal_heads (journal.py, ADR 0026), lives in a
 database of its own, "<PORTAL_DB_NAME>_journal" (journal_db_name()), where the portal's user may read and insert
 events but neither change nor delete them (db_init.py's role journalAppend, ADR 0026 section 2.5.2); col() routes
@@ -119,6 +119,11 @@ INDEXES = {
         ([("anchor", ASCENDING), ("qpath", ASCENDING), ("state", ASCENDING)], {}),
         ([("tenant", ASCENDING), ("state", ASCENDING), ("created", DESCENDING)], {}),
         ([("purgeAt", ASCENDING)], {"expireAfterSeconds": 0}),
+    ],
+    # the archives of an organisation's data, in chunks, kept a day for who asked (datatransfer.py, ADR 0085)
+    "export_files": [
+        ([("export", ASCENDING), ("n", ASCENDING)], {}),
+        ([("expiresAt", ASCENDING)], {"expireAfterSeconds": 0}),
     ],
     "api_requests": [
         ([("t", DESCENDING)], {}),

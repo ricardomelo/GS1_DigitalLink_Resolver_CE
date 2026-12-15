@@ -501,6 +501,28 @@ TEXTS = {
                   "O acesso de suporte é somente leitura: o administrador vê os dados da sua organização como um leitor os vê e pode exportá-los, mas não pode alterar nada. Ele termina quando o administrador o encerra ou sai do portal, o que também fica registrado. Se vocês não esperavam por isso, procurem o operador do portal. O acesso está na sua trilha de auditoria.\n\n"
                   "Você recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
     },
+    "data-export-ready": {
+        "en-GB": ("The export of the data of {organisation} is ready",
+                  "Hello,\n\n"
+                  "The archive of the data of {organisation} you asked for in the link management portal is ready ({size}). Download it from the organisation's page, tab Export everything, until {until}; it is deleted after that.\n\n"
+                  "{link}\n\n"
+                  "The archive holds the organisation's records, users, settings and audit trail, but no password or other secret. Keep it where only the people who need it can read it."),
+        "pt-BR": ("A exportação dos dados de {organisation} está pronta",
+                  "Olá,\n\n"
+                  "O arquivo com os dados de {organisation} que você pediu no portal de gestão de links está pronto ({size}). Baixe-o na página da organização, aba Exportar tudo, até {until}; depois disso ele é apagado.\n\n"
+                  "{link}\n\n"
+                  "O arquivo traz os cadastros, os usuários, as configurações e a trilha de auditoria da organização, mas nenhuma senha nem outro segredo. Guarde-o onde só quem precisa possa lê-lo."),
+    },
+    "data-export-support": {
+        "en-GB": ("A server administrator exported the data of {organisation}",
+                  "Hello,\n\n"
+                  "On {at}, {admin}, a server administrator of {operator}, exported the data of {organisation} from the link management portal: its records, users, settings and audit trail, without any password or other secret. The export is in your audit trail. If you did not expect it, contact the operator of the portal.\n\n"
+                  "You receive this message as an administrator; you can switch alerts off in Options → E-mail."),
+        "pt-BR": ("Um administrador do servidor exportou os dados de {organisation}",
+                  "Olá,\n\n"
+                  "Em {at}, {admin}, administrador do servidor de {operator}, exportou os dados de {organisation} do portal de gestão de links: os cadastros, os usuários, as configurações e a trilha de auditoria, sem nenhuma senha nem outro segredo. A exportação está na sua trilha de auditoria. Se vocês não esperavam por isso, procurem o operador do portal.\n\n"
+                  "Você recebe esta mensagem como administrador; pode desligar os alertas em Opções → E-mail."),
+    },
     "second-factor-on": {
         "en-GB": ("Two-step verification was turned on",
                   "Hello,\n\nTwo-step verification was turned on for the user {user} in the link management portal on {when} (UTC). From now on, signing in with the password also asks for a code from the authenticator app. Every other open session of the account was ended.\n\nIf it was you, keep the recovery codes in a safe place. If it was not, change your password at once and tell your administrator."),

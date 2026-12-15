@@ -1,0 +1,35 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:journal-heads",
+ "title": "The last sequence number and hash of one chain (a line of journal-heads.jsonl)",
+ "type": "object",
+ "required": [
+  "chain",
+  "seq",
+  "hash"
+ ],
+ "properties": {
+  "chain": {
+   "type": "string"
+  },
+  "seq": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "hash": {
+   "type": "string",
+   "pattern": "^([0-9a-f]{64})?$"
+  },
+  "at": {
+   "anyOf": [
+    {
+     "type": "string",
+     "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{3})?Z$"
+    },
+    {
+     "type": "null"
+    }
+   ]
+  }
+ }
+}

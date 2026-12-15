@@ -40,6 +40,7 @@ RUN pip install --no-cache-dir --require-hashes --no-deps -r requirements.txt
 COPY *.py *.json ./
 COPY breached_passwords.txt.gz ./
 COPY assets ./assets
+COPY export_schema ./export_schema
 COPY static ./static
 COPY --from=version /version.json ./version.json
 

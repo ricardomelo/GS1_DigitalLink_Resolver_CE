@@ -36,6 +36,7 @@ from pymongo.errors import OperationFailure, PyMongoError
 import gs1
 import answers
 import approvals
+import datatransfer
 import details
 import jobs
 import journal
@@ -5586,10 +5587,166 @@ def label_response(anchor: str, args) -> Response:
     return Response(label.render_svg(options), mimetype="image/svg+xml", headers={**headers, **qr_headers})
 
 
+# --------------------------------------------------------------------------- data export (ADR 0085)
+def installation_name() -> str | None:
+    """The source installation's name in an archive's manifest: the host of the resolver's public address."""
+    return urlsplit(RESOLVER_PUBLIC_URL).hostname if RESOLVER_PUBLIC_URL else None
+
+
+def suite_version() -> str | None:
+    return about.build().get("version")
+
+
+def read_key_entries(anchor: str) -> list[dict]:
+    """Every v3 entry of one key, for an archive (read_entries() without the default link type)."""
+    return read_entries(anchor)[0]
+
+
+def export_scope(value) -> tuple[str | None, dict | None]:
+    """The organisation an export names ("operator" or a tenant id): an organisation's administrators their own only
+    (another's is as if it did not exist), a server administrator any and the operator's codes. Raises
+    users.UserError("tenants.unknown") (422) otherwise."""
+    chosen = str(value or "").strip()
+    if not g.server_admin:
+        if not g.account_tenant or chosen != g.account_tenant:
+            raise users.UserError("tenants.unknown")
+    elif chosen != "operator" and not any(t["id"] == chosen for t in g.tenants):
+        raise users.UserError("tenants.unknown")
+    tenant = next((t for t in g.tenants if t["id"] == chosen), None)
+    return (tenant["id"] if tenant else None), tenant
+
+
+def export_row(job: dict) -> dict:
+    """An export as the organisation's page lists it: the link only for who asked, while the file lasts."""
+    now = store.now()
+    until = job.get("fileUntil")
+    available = job["state"] == "finished" and bool(until) and until > now
+    return {"id": job["_id"] if job["user"] == g.user else None, "requestedAt": store.iso(job["created"]),
+            "by": job["user"], "support": bool(job.get("support")), **jobs.status(job),
+            "size": job.get("size"), "until": store.iso(until) if available else None,
+            "expired": job["state"] == "finished" and not available,
+            "download": available and job["user"] == g.user}
+
+
+@app.post("/portal/api/organisation/export")
+@require_login
+@admin_required
+def start_organisation_export():
+    """{"tenant": id or "operator"}: prepares an archive of everything the organisation owns (ADR 0085 §2–§3), as a job
+    of the worker; one at a time per organisation. An organisation's administrators export their own; a server
+    administrator any (support access, recorded in the organisation's trail and told to its administrators, §6) and
+    the operator's codes. 202 with the export's row."""
+    data = request.get_json(silent=True) or {}
+    scope, tenant = export_scope(data.get("tenant"))
+    key = scope or "operator"
+    if jobs.active("export", scope=key):
+        return message("dataExport.running", 409)
+    support = bool(g.server_admin and tenant)
+    token = jobs.create("export", g.user, "queued", 0, kind="organisation", scope=key, support=support)
+    worker.wake()
+    detail = "organisation" + (" support-access" if support else "")
+    audit.info("user=%s action=data-export tenant=%s %s", g.user, key, detail)
+    log_event("data-export", tenant=scope, detail=detail)
+    if support:
+        for user in monitor.recipients(tenant["id"]):
+            notify.send(user, "data-export-support", admin=g.user, organisation=tenant["name"],
+                        at=notify.now_text() + " UTC")
+    return message("dataExport.started", 202, export=export_row(jobs.get(token, g.user, "export")))
+
+
+@app.get("/portal/api/organisation/exports")
+@require_login
+@admin_required
+def list_organisation_exports():
+    """?tenant=<id or operator>: the organisation's exports of the last HISTORY_SECONDS, newest first; the archive's
+    link for the person who asked for it, for FILE_SECONDS."""
+    scope, _ = export_scope(request.args.get("tenant"))
+    found = store.col("jobs").find({"type": "export", "kind": "organisation", "scope": scope or "operator",
+                                    "expiresAt": {"$gt": store.now()}}).sort("created", -1).limit(20)
+    return jsonify({"exports": [export_row(job) for job in found],
+                    "fileHours": datatransfer.FILE_SECONDS // 3600})
+
+
+@app.get("/portal/api/organisation/exports/<token>")
+@require_login
+@admin_required
+def download_organisation_export(token):
+    """The archive of an export, for the person who asked for it, while it lasts and while they may still export that
+    organisation. Recorded in the organisation's trail."""
+    job = jobs.get(token, g.user, "export")
+    if not job or job.get("kind") != "organisation":
+        return message("dataExport.unknown", 404)
+    scope, tenant = export_scope(job["scope"])
+    data = datatransfer.load(token) if job["state"] == "finished" else None
+    if data is None:
+        return message("dataExport.gone", 410, params={"hours": datatransfer.FILE_SECONDS // 3600})
+    log_event("data-export-download", tenant=scope, detail=f'organisation {job.get("size", len(data))} bytes')
+    name = datatransfer.file_name(tenant["name"] if tenant else (notify.operator_name() or "operator"), job["created"])
+    return Response(data, mimetype="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{name}"'})
+
+
+def run_export_job(job: dict, reporter: "jobs.Reporter") -> None:
+    """Worker: writes an organisation's archive (datatransfer.build_organisation()), keeps it for FILE_SECONDS and tells
+    who asked for it. The export's row stays listed for HISTORY_SECONDS. An interrupted export starts again."""
+    scope = None if job["scope"] == "operator" else job["scope"]
+    tenant_list = tenants.load()
+    tenant = next((t for t in tenant_list if t["id"] == scope), None)
+    if scope and tenant is None:
+        reporter.give_up("dataExport.noOrganisation")
+        return
+    last = [0.0]
+
+    def progress(done, total):
+        reporter.check_stop()
+        now = time.monotonic()
+        if done == total or now - last[0] >= 1:          # at most one write a second
+            reporter.progress(done, total)
+            last[0] = now
+
+    try:
+        summary = summary_with_links()
+    except UpstreamError:
+        reporter.defer(60)
+    fh, counts = datatransfer.build_organisation(scope, tenant_list, summary, read_key_entries, job["user"],
+                                                 suite_version(), installation_name(), progress)
+    kept = datatransfer.save(job["_id"], fh)
+    reporter.finish(size=kept["size"], sha256=kept["sha256"], fileUntil=kept["until"], counts=counts,
+                    expiresAt=store.now() + timedelta(seconds=datatransfer.HISTORY_SECONDS))
+    audit.info("user=%s action=data-export-ready tenant=%s bytes=%d", job["user"], job["scope"], kept["size"])
+    notify.send(job["user"], "data-export-ready", organisation=tenant["name"] if tenant else notify.operator_name(),
+                size=f'{kept["size"] / 1_000_000:.1f} MB', until=kept["until"].strftime("%Y-%m-%d %H:%M") + " UTC",
+                link=export_link(job))
+
+
+def export_link(job: dict) -> str:
+    """The e-mail's link to the organisation's page; for a server administrator it names the organisation, since their
+    page shows the operator's unless told which."""
+    named = job["scope"] != "operator" and users.is_server_admin(users.get(job["user"]))
+    return notify.link_base() + "/portal/#organisation" + (f'?id={job["scope"]}' if named else "")
+
+
+@app.post("/portal/api/account/export")
+@require_login
+def export_account():
+    """The archive of what the installation keeps about the signed-in person (ADR 0085 §2): their profile, open
+    sessions, the API keys they created and the journal's events they made. Made at once; recorded in the person's own
+    trail."""
+    account = users.get(g.user) or {}
+    tenant = tenants.get(account["tenant"]) if account.get("tenant") else None
+    fh = datatransfer.build_account(g.user, account, tenant, suite_version(), installation_name())
+    data = fh.read()
+    audit.info("user=%s action=data-export account bytes=%d", g.user, len(data))
+    log_event("data-export", tenant=g.account_tenant, detail="account")
+    return Response(data, mimetype="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="{datatransfer.file_name(g.user)}"'})
+
+
 # --------------------------------------------------------------------------- background jobs
 # What the worker runs for each type of job (worker.py). With PORTAL_WORKER=embedded a worker thread runs
 # them inside this process; otherwise the portal-worker service does.
-JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job}
+JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job,
+               "export": run_export_job}
 # What the worker runs about once an hour, outside any job (worker.HOUSEKEEPING_SECONDS)
 def safety_checks() -> dict:
     """The scheduled checks of the safety-critical links (ADR 0073, section 3), a housekeeping task; the resolver not

@@ -1,5 +1,5 @@
 """
-Background jobs of the portal: spreadsheet imports, link checks and e-mail messages, kept as documents of the "jobs"
+Background jobs of the portal: spreadsheet imports, link checks, e-mail messages and data exports, kept as documents of the "jobs"
 collection of the portal's database and run by a worker (worker.py), so that no job depends on the memory of
 the web process that accepted it (Documentation/adr/0001-portal-state-in-mongodb.md, section 3.3).
 
@@ -23,7 +23,7 @@ Workers announce themselves in the "workers" collection ({_id: name, seen, mode,
 the browser use it to tell "waiting in the queue" from "no worker is running".
 
 Document of a job:
-  {_id: token, type: "import" | "linkcheck" | "mail", user, state, created, queuedAt, startedAt, finishedAt,
+  {_id: token, type: "import" | "linkcheck" | "mail" | "export", user, state, created, queuedAt, startedAt, finishedAt,
    heartbeat, worker, attempts, done, total, expiresAt, error, notBefore, cancelRequested, ...the fields of its type}
   import:    plan, keyRecords, results (one per record written, in plan order: len(results) == done), tenant and
              accountCreated (the organisation and creation date of the account that prepared it: the worker writes
@@ -32,6 +32,9 @@ Document of a job:
              records ([{record, problems}], scope "all")
   mail:      to, subject, text, html, template, tries, lastError (Documentation/adr/0004-e-mail.md,
              section 3.2; "user" is the recipient's account; text and html are removed once it is sent or failed)
+  export:    kind ("organisation"), scope (a tenant id or "operator"), support (a server administrator's), and once
+             finished size, sha256, counts and fileUntil (datatransfer.py, Documentation/adr/0085-data-export-and-import.md:
+             the archive's chunks in export_files last until fileUntil, the job's row HISTORY_SECONDS)
 """
 import logging
 import os
@@ -54,7 +57,7 @@ MAX_ATTEMPTS = 3                     # claims of one job before it is marked fai
 WORKER_ALIVE_SECONDS = 30            # a worker seen within this time counts as running
 STALLED_SECONDS = 15                 # a job queued this long with no worker running is shown as stalled
 
-TYPES = ("import", "linkcheck", "mail")
+TYPES = ("import", "linkcheck", "mail", "export")
 STATES = ("prepared", "queued", "running", "finished", "failed", "cancelled")
 CANCELLABLE = ("import", "linkcheck")   # the jobs a person starts and watches; a message is not stopped
 

@@ -1,0 +1,107 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:records",
+ "title": "One record as the data entry API returns it, with its revision (a line of records.jsonl)",
+ "type": "object",
+ "required": [
+  "anchor",
+  "links",
+  "revision"
+ ],
+ "properties": {
+  "anchor": {
+   "type": "string",
+   "pattern": "^/[0-9]{2,4}/[^/\\s]+$"
+  },
+  "qualifiers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "string"
+    }
+   }
+  },
+  "informativeQualifiers": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "string"
+    }
+   }
+  },
+  "itemDescription": {
+   "type": "string"
+  },
+  "defaultLinktype": {
+   "type": "string"
+  },
+  "links": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "linktype",
+     "href"
+    ],
+    "properties": {
+     "linktype": {
+      "type": "string"
+     },
+     "href": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "type": {
+      "type": "string"
+     },
+     "hreflang": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "context": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "validFrom": {
+      "type": [
+       "string",
+       "null"
+      ]
+     },
+     "validUntil": {
+      "type": [
+       "string",
+       "null"
+      ]
+     }
+    }
+   }
+  },
+  "switchedOff": {
+   "type": [
+    "string",
+    "null"
+   ]
+  },
+  "recall": {
+   "type": [
+    "object",
+    "null"
+   ]
+  },
+  "revision": {
+   "type": [
+    "string",
+    "null"
+   ]
+  }
+ }
+}

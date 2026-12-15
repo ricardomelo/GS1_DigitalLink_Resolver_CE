@@ -1,0 +1,116 @@
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "$id": "urn:gs1-resolver-suite-export:1:request-counts",
+ "title": "One day's counts of one key's requests (a line of request-counts.jsonl)",
+ "type": "object",
+ "required": [
+  "day",
+  "ai",
+  "v",
+  "cp",
+  "total"
+ ],
+ "properties": {
+  "day": {
+   "type": "string",
+   "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+  },
+  "ai": {
+   "type": "string"
+  },
+  "v": {
+   "type": "string"
+  },
+  "cp": {
+   "type": "string"
+  },
+  "total": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "automated": {
+   "type": "integer",
+   "minimum": 0
+  },
+  "ms": {
+   "type": "number",
+   "minimum": 0
+  },
+  "msMax": {
+   "type": "number",
+   "minimum": 0
+  },
+  "outcome": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "device": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "form": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "browser": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "country": {
+   "type": "object",
+   "additionalProperties": {
+    "type": "integer"
+   }
+  },
+  "language": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "prefixItems": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer"
+     }
+    ]
+   }
+  },
+  "linkType": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "prefixItems": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer"
+     }
+    ]
+   }
+  },
+  "place": {
+   "type": "array",
+   "items": {
+    "type": "array",
+    "prefixItems": [
+     {
+      "type": "string"
+     },
+     {
+      "type": "integer"
+     }
+    ]
+   }
+  }
+ }
+}

@@ -2189,11 +2189,168 @@ function orgPanel(d, tab) {
   if (tab === "resolution") return orgResolution(d);
   if (tab === "targets") return orgTargets(d);
   if (tab === "security") return orgSecurity(d);
+  if (tab === "export") return orgExportAll(d);
   const link = el("p", "org-manage");
   const a = el("a", "", t("org.allAlerts"));
   a.href = "#alerts" + (CONFIG.serverAdmin && !CONFIG.support ? "?tenant=" + encodeURIComponent(d.operator ? "-" : d.id) : "");
   link.append(a);
   return [d.alerts.length ? alertsTable(d.alerts, false) : empty("alerts.none"), link];
+}
+
+/* Export everything (ADR 0085 §7): the organisation's archive, prepared by the worker, and the latest exports, with the
+   link for the person who asked while the file lasts. A server administrator's export of an organisation is support
+   access, which the panel says. */
+const DATA_EXPORT_VERSION = 1, DATA_EXPORT_HOURS = 24;
+let dataExportPoll = null;
+
+function orgExportAll(d) {
+  const box = el("div", "data-export");
+  box.append(el("h3", "", t("dataExport.title")),
+             el("p", "field-msg", t("dataExport.intro", { name: d.operator ? t("org.operatorTitle") : d.name,
+                                                          version: DATA_EXPORT_VERSION, hours: DATA_EXPORT_HOURS })));
+  const list = (kind, title, items) => {
+    const part = el("div", "data-export-box " + kind);
+    const ul = el("ul");
+    items.forEach(([key, params]) => ul.append(el("li", "", t(key, params))));
+    part.append(el("b", "", t(title)), ul);
+    return part;
+  };
+  const parts = el("div", "data-export-parts");
+  parts.append(
+    list("is-in", "dataExport.inTitle", [
+      d.records === null ? ["dataExport.in.recordsAll"] : ["dataExport.in.records", { count: nf(d.records) }],
+      ["dataExport.in.settings"], ["dataExport.in.users"], ["dataExport.in.domains"], ["dataExport.in.keys"],
+      ["dataExport.in.counts"], ["dataExport.in.journal"]]),
+    list("is-out", "dataExport.outTitle", [["dataExport.out.passwords"], ["dataExport.out.secrets"],
+                                           ["dataExport.out.proofs"], ["dataExport.out.requests"]]));
+  box.append(parts);
+  if (CONFIG.serverAdmin && !d.operator) {
+    const note = el("p", "status is-warn", t("dataExport.supportNote"));
+    note.id = "data-export-support-note";
+    box.append(note);
+  }
+  const actions = el("div", "data-export-actions");
+  const start = el("button", "btn btn-primary", t("dataExport.title"));
+  start.type = "button";
+  start.id = "data-export-start";
+  start.addEventListener("click", startDataExport);
+  actions.append(start, el("span", "field-msg", t("dataExport.recorded")));
+  const status = el("div", "status");
+  Object.assign(status, { id: "data-export-status", hidden: true });
+  status.setAttribute("role", "status");
+  status.setAttribute("aria-live", "polite");
+  const rows = el("div");
+  rows.id = "data-export-list";
+  box.append(actions, status, el("h3", "", t("dataExport.lastTitle")), rows);
+  setTimeout(loadDataExports, 0);                    // once the panel is on the page
+  return [box];
+}
+
+function dataExportTenant() {
+  const d = orgState.data;
+  return d.operator ? "operator" : d.id;
+}
+
+function dataExportStatus(kind, key, params) {
+  const box = $("#data-export-status");
+  if (!box) return;
+  box.hidden = !key;
+  box.className = "status " + (kind === "ok" ? "is-ok" : "is-error");
+  if (key) I18N.set(box, key, params);
+}
+
+function sizeText(bytes) {
+  return bytes < 1e6 ? nf(Math.max(1, Math.ceil(bytes / 1e3))) + " kB" : nf(Math.round(bytes / 1e5) / 10) + " MB";
+}
+
+function dataExportState(x) {
+  const pill = (kind, key, params) => el("span", "badge " + kind, t(key, params));
+  const cell = el("span", "data-export-state");
+  if (x.state === "queued") cell.append(pill("badge-pending", "dataExport.state.queued"));
+  else if (x.state === "running") {
+    cell.append(pill("badge-update", "dataExport.state.preparing",
+                     { percent: x.total ? Math.floor(x.done * 100 / x.total) : 0 }));
+  } else if (x.state === "finished" && !x.expired) {
+    cell.append(pill("badge-created", "dataExport.state.ready"));
+    if (x.download) {
+      const a = el("a", "data-export-download", t("dataExport.download"));
+      a.href = BASE + "api/organisation/exports/" + encodeURIComponent(x.id);
+      a.setAttribute("download", "");
+      const hours = Math.max(1, Math.round((new Date(x.until) - Date.now()) / 3.6e6));
+      cell.append(" ", a, " · " + t("dataExport.expiresIn", { hours }));
+    }
+  } else if (x.state === "finished") cell.append(pill("badge-unchanged", "dataExport.state.expired"));
+  else cell.append(pill("badge-failed", "dataExport.state.failed"));
+  return cell;
+}
+
+async function loadDataExports() {
+  clearTimeout(dataExportPoll);
+  if (!$("#data-export-list")) return;              // another tab or screen meanwhile
+  let list;
+  try {
+    list = (await api("GET", "organisation/exports?tenant=" + encodeURIComponent(dataExportTenant()))).exports;
+  } catch (e) {
+    dataExportStatus("error", e.code, e.params);
+    return;
+  }
+  const box = $("#data-export-list");
+  if (!box) return;
+  const busy = list.some(x => x.state === "queued" || x.state === "running");
+  box.replaceChildren(list.length ? orgTable(
+    ["dataExport.col.requested", "dataExport.col.by", "dataExport.col.size", "dataExport.col.state"],
+    list.map(x => {
+      const by = el("span", "", x.by);
+      if (x.support) by.append(" ", el("span", "badge badge-pending", t("dataExport.support")));
+      return [formatWhen(x.requestedAt), by, x.size == null ? "—" : sizeText(x.size), dataExportState(x)];
+    })) : el("p", "records-empty", t("dataExport.none")));
+  $("#data-export-start").disabled = busy;
+  if (busy) dataExportPoll = setTimeout(loadDataExports, 2000);
+}
+
+async function startDataExport() {
+  $("#data-export-start").disabled = true;
+  try {
+    const answer = await api("POST", "organisation/export", { tenant: dataExportTenant() });
+    dataExportStatus("ok", answer.code);
+  } catch (e) {
+    dataExportStatus("error", e.code, e.params);
+  }
+  await loadDataExports();
+}
+
+/* Options → Your data (ADR 0085 §2): the archive of what the installation keeps about the signed-in person. */
+async function downloadMyData() {
+  const button = $("#your-data-download"), box = $("#your-data-status");
+  button.disabled = true;
+  box.hidden = true;
+  const fail = (key, params) => {
+    box.hidden = false;
+    box.className = "status is-error";
+    I18N.set(box, key, params);
+  };
+  try {
+    const res = await fetch(BASE + "api/account/export", {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}",
+    });
+    SessionClock.contact();
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({}));
+      fail(body.code || "error.unexpected", body.params || { status: res.status });
+      return;
+    }
+    const blob = await res.blob();
+    const a = el("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "")?.[1] || "my-data.gs1suite.zip";
+    document.body.append(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  } catch {
+    fail("error.network");
+  } finally {
+    button.disabled = false;
+  }
 }
 
 /* An organisation's details (ADR 0079): its legal identity, address and contact, and whether the item's page shows
@@ -7744,6 +7901,7 @@ function setupOptions() {
   $("#password-form").addEventListener("submit", changePassword);
   $("#prefs-form").addEventListener("submit", savePreferences);
   $("#sessions-end-others").addEventListener("click", endOtherSessions);
+  $("#your-data-download").addEventListener("click", downloadMyData);
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });   // click on the backdrop
 }
 

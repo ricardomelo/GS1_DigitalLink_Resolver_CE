@@ -43,6 +43,7 @@ development tests' checks that prove it; the whole list of checks is the [invent
 |---|---|
 | [Developer guide](developer-guide.md) | services, source files, request flows, the portal's API, its data, the tests with their counts, how to extend |
 | [The resolution flow](resolution-flow.md) | every kind of request followed through the resolver, from the proxy to the answer: a diagram per stage, each step with the code that decides it and the checks that prove it |
+| [The export format](export-format.md) | the archive of an organisation's or an account's data: a ZIP of JSON Lines files with a manifest, every file and field, the journal's seals, what never leaves; a JSON Schema per file in `portal/export_schema/v1/` |
 | [Development tests](../dev-tests/README.md) | every test program, how to set up and run them |
 | [Inventory of features](test-inventory.md) | every check of every test program, grouped by area |
 | [Security and resilience assessment](security-assessment.md) | what the security and resilience assessment covered, its method, every finding fixed with its ADR, commit and release, the resilience work and advice for operators |

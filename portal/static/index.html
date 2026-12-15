@@ -856,6 +856,15 @@
         <button type="button" class="btn btn-secondary" id="sessions-end-others" data-i18n="sessions.endOthers"></button>
       </div>
     </section>
+    <!-- A copy of what the installation keeps about the person (ADR 0085 §2) -->
+    <section class="dialog-body your-data" id="your-data" aria-labelledby="your-data-title">
+      <h3 id="your-data-title" data-i18n="yourData.title"></h3>
+      <p class="field-msg" data-i18n="yourData.intro"></p>
+      <div id="your-data-status" class="status" role="status" aria-live="polite" hidden></div>
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="your-data-download" data-i18n="yourData.download"></button>
+      </div>
+    </section>
   </dialog>
 
   <!-- User administration (administrators) -->
@@ -1124,6 +1133,7 @@
         <button type="button" role="tab" data-tab="resolution" id="org-tab-resolution" data-i18n="org.tab.resolution"></button>
         <button type="button" role="tab" data-tab="targets" id="org-tab-targets" data-i18n="org.tab.targets"></button>
         <button type="button" role="tab" data-tab="security" id="org-tab-security" data-i18n="org.tab.security"></button>
+        <button type="button" role="tab" data-tab="export" id="org-tab-export" data-i18n="org.tab.export"></button>
       </div>
       <div class="org-panel" role="tabpanel" id="org-panel" aria-live="polite"></div>
     </section>

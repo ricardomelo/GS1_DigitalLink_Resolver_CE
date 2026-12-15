@@ -7,7 +7,8 @@ sends it (run_mail_job) and tries again after a temporary failure. Nothing is qu
 message is of an optional category the user did not switch on.
 
 Categories (TEMPLATES maps each message to one):
-  account     messages the user or an administrator asked for (invitation, recovery and reset links): always
+  account     messages the user or an administrator asked for (invitation, recovery and reset links, an archive of
+              data ready, ADR 0085): always
   security    the password or the e-mail address was changed, the account was locked: always
   jobs        an import or a link check the user started has finished: optional, off by default
   alerts      monitoring (Documentation/adr/0008-monitoring-and-alerts.md): the resolver down, the backup, the
@@ -46,7 +47,7 @@ TEMPLATES = {
     "alert-journal": "alerts", "alert-journal-ok": "alerts", "alert-secrets": "alerts", "alert-secrets-ok": "alerts", "alert-hostname": "alerts", "alert-hostname-ok": "alerts", "alert-domain-lapsed": "alerts", "alert-approval-lapsed": "alerts",
     "alert-settings-stale": "alerts", "alert-settings-current": "alerts",
     "forwarding-on": "alerts", "forwarding-off": "alerts", "forwarding-covered": "alerts",
-    "support-open": "alerts",
+    "support-open": "alerts", "data-export-support": "alerts", "data-export-ready": "account",
     "safety-link-changed": "alerts", "safety-links-imported": "alerts", "alert-safety-links": "alerts",
     "alert-safety-links-ok": "alerts", "alert-recall-walkup": "alerts", "alert-recall-walkup-ok": "alerts",
     "alert-link-dates": "alerts", "alert-link-dates-ok": "alerts",

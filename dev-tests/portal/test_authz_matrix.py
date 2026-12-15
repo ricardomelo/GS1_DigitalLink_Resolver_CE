@@ -11,7 +11,7 @@ organisation's objects.
    those codes. The program reads behaviour, never the decorators.
 3. The other organisation: every route that takes an organisation's object (a record, a user, an API key, a domain, a
    brand, a single sign-on scope, a job token, an import token, a session, an organisation's id, a receipt, a pending
-   change) is called by every actor that must not reach that object: refused (or the object ignored), nothing of another scope in the
+   change, an export of an organisation's data) is called by every actor that must not reach that object: refused (or the object ignored), nothing of another scope in the
    answer, and nothing in the portal's database or the data entry API changed by the whole sweep.
 4. Confinement: no answer to an actor confined to its own scope (an organisation's users and keys, the operator's users
    that are not server administrators, the anonymous caller) carries an identifier of another scope — the
@@ -206,6 +206,10 @@ assert r.status_code == 202 and B_PENDING, r.get_json()
 r = setup["beta-admin"].put("/portal/api/approval/required", json={"tenant": B_ID, "enabled": False})
 assert r.status_code == 200, r.get_json()
 B_RECEIPT = f"{B_ID}/audit:1:{'0' * 64}"
+# an export of Betanova's data asked for by its administrator (ADR 0085), queued: the worker is external here
+r = setup["beta-admin"].post("/portal/api/organisation/export", json={"tenant": B_ID})
+B_EXPORT = ((r.get_json() or {}).get("export") or {}).get("id")
+assert r.status_code == 202 and B_EXPORT, r.get_json()
 
 # what each scope's people asked of the resolver and of the tenant API (the request log's views)
 NOW = datetime.now(timezone.utc).replace(tzinfo=None)
@@ -219,7 +223,7 @@ store.col("api_requests").insert_many([{"t": NOW - timedelta(minutes=3), "tenant
 # what must never reach an actor confined to another scope (compared without case)
 FOREIGN = {
     "A": ["acmeline", A_ID, A_PREFIX, "acme-", *(KEYS[k][1] for k in KEYS if KEYS[k][3] == "A")],
-    "B": ["betanova", B_ID, B_PREFIX, "beta-", B_KEY_ID, B_JOB, B_IMPORT, B_SESSION, B_PENDING],
+    "B": ["betanova", B_ID, B_PREFIX, "beta-", B_KEY_ID, B_JOB, B_IMPORT, B_SESSION, B_PENDING, B_EXPORT],
     "operator": ["operator-records", OPER[1:], KEYS["op-key-read"][1]],
 }
 
@@ -356,6 +360,7 @@ ROUTES = [
     Route("GET", "/portal/api/sessions", S, "/portal/api/sessions"),
     Route("DELETE", "/portal/api/sessions/<ref>", S, "/portal/api/sessions/{ref}", other="session"),
     Route("POST", "/portal/api/sessions/end-others", S, "/portal/api/sessions/end-others", disruptive=True),
+    Route("POST", "/portal/api/account/export", S, "/portal/api/account/export", {}),
     Route("GET", "/portal/api/second-factor", S, "/portal/api/second-factor"),
     Route("POST", "/portal/api/second-factor/setup", S, "/portal/api/second-factor/setup", {}),
     Route("POST", "/portal/api/second-factor/confirm", S, "/portal/api/second-factor/confirm", {}),
@@ -417,6 +422,14 @@ ROUTES = [
     # ---------------------------------------------------------------- the organisation's settings
     Route("GET", "/portal/api/organisation", AD, "/portal/api/organisation?id={tenant}", other="tenant",
           expect="ignored", server="reach"),
+    # the organisation's archive (ADR 0085): any organisation's for a server administrator (support access), the
+    # download for the person who asked only
+    Route("POST", "/portal/api/organisation/export", AD, "/portal/api/organisation/export", {"tenant": "{tenant}"},
+          other="tenant", server="reach"),
+    Route("GET", "/portal/api/organisation/exports", AD, "/portal/api/organisation/exports?tenant={tenant}",
+          other="tenant", server="reach"),
+    Route("GET", "/portal/api/organisation/exports/<token>", AD, "/portal/api/organisation/exports/{xtoken}",
+          other="export"),
     Route("PUT", "/portal/api/exports/limits", AD, "/portal/api/exports/limits", {}),
     Route("PUT", "/portal/api/resolution/strict", AD, "/portal/api/resolution/strict", {}),
     Route("PUT", "/portal/api/second-factor/required", AD, "/portal/api/second-factor/required", {}),
@@ -581,7 +594,7 @@ def neutral(actor: Actor) -> dict:
     return {"gtin": value, "sheet": sheet_of(value), "user": "nobody-here", "key": "k-000000000000",
             "domain": "none.example", "prefix": "7790000", "scope": "t-000000000000", "tenant": "t-000000000000",
             "token": "0" * 32, "itoken": "0" * 32, "ref": "0" * 16, "receipt": "operator/audit:1:" + "0" * 64,
-            "pending": "0" * 24}
+            "pending": "0" * 24, "xtoken": "0" * 32}
 
 
 OTHER_RECORDS = {   # the records another scope holds, as seen from each home (and each limited actor)
@@ -599,7 +612,7 @@ def other_targets(actor: Actor, route: Route) -> list[dict]:
     objects = {"user": {"user": "beta-reader"}, "key": {"key": B_KEY_ID}, "domain": {"domain": B_DOMAIN},
                "brand": {"prefix": B_PREFIX}, "sso": {"scope": B_ID}, "job": {"token": B_JOB},
                "import": {"itoken": B_IMPORT}, "session": {"ref": B_SESSION}, "tenant": {"tenant": B_ID},
-               "receipt": {"receipt": B_RECEIPT}, "pending": {"pending": B_PENDING}}
+               "receipt": {"receipt": B_RECEIPT}, "pending": {"pending": B_PENDING}, "export": {"xtoken": B_EXPORT}}
     return [{**base, **objects[route.other]}]
 
 

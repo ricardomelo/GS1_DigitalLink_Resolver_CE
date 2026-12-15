@@ -592,9 +592,12 @@ if not REAL:                       # against a real MongoDB with its roles: test
         return {"_id": f"old-{n}", "at": store.parse_iso(f"2026-09-0{n}T10:00:00Z"), "user": "u", "action": "login",
                 "category": "session", **fields}
 
-    check("db_init: the journal's role may read and insert events, and move heads forward, in that database only",
+    check("db_init: the journal's role may read and insert events and imported journals (ADR 0085 §5.5), and move "
+          "heads forward, in that database only",
           db_init.journal_privileges("x_journal") == [
               {"resource": {"db": "x_journal", "collection": "journal"}, "actions": ["find", "insert", "listIndexes"]},
+              {"resource": {"db": "x_journal", "collection": "journal_imported"},
+               "actions": ["find", "insert", "listIndexes"]},
               {"resource": {"db": "x_journal", "collection": "journal_heads"},
                "actions": ["find", "insert", "listIndexes", "update"]}])
     old_journal.insert_one(event(1))

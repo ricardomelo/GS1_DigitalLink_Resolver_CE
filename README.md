@@ -69,7 +69,7 @@ operation tools a production service needs. Free and open source, installed with
   [the stack and the architecture](#software-stack-and-an-architecture-built-to-scale).
 - **Yours, in looks and in language.** Your logo, your colours, your title — in twelve languages, Arabic (right to
   left) included.
-- **Tested like a product.** More than 9,400 automated checks in 121 programs — resolver, APIs, portal, browsers,
+- **Tested like a product.** More than 9,500 automated checks in 123 programs — resolver, APIs, portal, browsers,
   installer — run on every change.
 
 ### Features at a glance
@@ -918,6 +918,7 @@ never committed).
 | `HOST_NGINX_LIMIT_CONNECTIONS` (200), `HOST_NGINX_LIMIT_RATE` (200) | The host's nginx: connections at once and requests a second (bursts of twice as many) per client address for every site, written by the installer to `/etc/nginx/conf.d/gs1resolver-limits.conf` (0 = no limit; run the installer again after a change; [ADR 0063](Documentation/adr/0063-host-nginx-limits.md)) |
 | `PORTAL_LINKCHECK_DAILY_LIMIT` (20000) | The addresses each organisation may have the link checker check a day, counted when a check is asked for (0 = no limit; [ADR 0060](Documentation/adr/0060-link-check-budget.md)) |
 | `PORTAL_IMPORT_PREVIEWS` (2) | Spreadsheet import previews run at once in the installation, every replica together; each organisation has one at a time, and a preview that waits more than ten seconds is told to try again (0 = no limit; [ADR 0064](Documentation/adr/0064-import-preview-in-turn.md)) |
+| `PORTAL_IMPORT_MAX_MB` (50) | The largest archive of an organisation's data a server administrator may import, 1 to 1,000 MB; it arrives in parts of 512 kB, so no proxy's limit changes ([ADR 0085](Documentation/adr/0085-data-export-and-import.md) §5.2) |
 | `PORTAL_DOMAIN_CLAIM_DAYS` (7) | Days an organisation's claim of a domain waits for its DNS record before it is deleted, 1 to 90 ([ADR 0035](Documentation/adr/0035-domain-claims-and-lapsed-proofs.md) §2.6) |
 | `PORTAL_DOMAIN_LAPSE_DAYS` (7) | Days a verified domain's DNS record, or a single sign-on domain's DNS proof, may be missing before it lapses, 2 to 90 (ADR 0035 §2.6) |
 | `PORTAL_SSO_APPROVAL_DAYS` (365) | Days a server administrator's approval of a single sign-on domain, or a proof of the upgrade, lasts unless the domain's DNS record is published, 30 to 3650 (ADR 0035 §2.7) |

@@ -332,11 +332,11 @@ class ArchiveError(Exception):
 
 
 def read_manifest(fh) -> tuple[zipfile.ZipFile, dict]:
-    """Opens an archive and checks its manifest: the format, a version this reader knows, and every file's SHA-256 and
+    """Opens an archive (a file, or a ZIP already open) and checks its manifest: the format, a version this reader knows, and every file's SHA-256 and
     lines. Returns (the ZIP, the manifest). A reader of version 1 refuses a later major version and ignores fields it
     does not know (ADR 0085 §4)."""
     try:
-        archive = zipfile.ZipFile(fh)
+        archive = fh if isinstance(fh, zipfile.ZipFile) else zipfile.ZipFile(fh)
         found = json.loads(archive.read("manifest.json"))
     except (zipfile.BadZipFile, KeyError, ValueError) as exc:
         raise ArchiveError("dataImport.notArchive") from exc
@@ -345,13 +345,21 @@ def read_manifest(fh) -> tuple[zipfile.ZipFile, dict]:
     if not isinstance(found.get("version"), int) or found["version"] > VERSION:
         raise ArchiveError("dataImport.laterVersion", version=found.get("version"))
     for entry in found.get("files") or []:
+        if not isinstance(entry, dict) or not isinstance(entry.get("name"), str):
+            raise ArchiveError("dataImport.notArchive")
+        digest, newlines = hashlib.sha256(), 0
         try:
-            data = archive.read(entry["name"])
+            with archive.open(entry["name"]) as fh:            # in blocks: a large file is never held whole here
+                for block in iter(lambda: fh.read(STREAM_BYTES), b""):
+                    digest.update(block)
+                    newlines += block.count(b"\n")
         except KeyError as exc:
             raise ArchiveError("dataImport.fileMissing", file=entry.get("name")) from exc
-        if hashlib.sha256(data).hexdigest() != entry.get("sha256"):
+        except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError, EOFError) as exc:
+            raise ArchiveError("dataImport.checksum", file=entry["name"]) from exc
+        if digest.hexdigest() != entry.get("sha256"):
             raise ArchiveError("dataImport.checksum", file=entry["name"])
-        if "lines" in entry and data.count(b"\n") != entry["lines"]:
+        if "lines" in entry and newlines != entry["lines"]:
             raise ArchiveError("dataImport.checksum", file=entry["name"])
     return archive, found
 
@@ -380,6 +388,208 @@ def check_chain(events: list[dict]) -> dict | None:
                 return {"chain": chain, "seq": seq, "kind": "prev"}
         last[chain] = event
     return None
+
+
+# ----------------------------------------------------------------------------------------------- an archive to import
+# The checks of an archive before anything is read from it (ADR 0085 §5.2): its size (PORTAL_IMPORT_MAX_MB), how many
+# entries it holds, where each would land and how much each expands (a ZIP bomb); then its manifest (read_manifest())
+# and every line against its JSON Schema (problems()).
+IMPORT_MAX_MB = 50
+MAX_ENTRIES = 50_000
+MAX_RATIO = 100                       # no entry may expand more than this many times …
+RATIO_FLOOR = 64 * 1024               # … once larger than this (a small file of repeated characters is harmless)
+MAX_EXPANDED_TIMES = 10               # and all of them together at most this many times the largest archive taken
+PART_BYTES = 512 * 1024               # an upload's part: under the proxies' 1 MB per request once in base64
+STREAM_BYTES = 1024 * 1024            # files are read this much at a time when their SHA-256 is checked
+
+
+def import_max_bytes() -> int:
+    """PORTAL_IMPORT_MAX_MB in bytes: the largest archive an import takes (IMPORT_MAX_MB when empty, absent or not a
+    whole number from 1 to 1,000)."""
+    text = os.environ.get("PORTAL_IMPORT_MAX_MB", "").strip()
+    try:
+        value = int(text) if text else IMPORT_MAX_MB
+    except ValueError:
+        value = IMPORT_MAX_MB
+    return (value if 1 <= value <= 1000 else IMPORT_MAX_MB) * 1024 * 1024
+
+
+def safe_name(name: str) -> bool:
+    """Whether an entry's name stays inside the archive's root: relative, no "..", no drive or backslash, no control
+    character."""
+    if not name or name.startswith("/") or "\\" in name or ":" in name or any(ord(c) < 32 for c in name):
+        return False
+    return all(part not in ("", ".", "..") for part in name.rstrip("/").split("/"))
+
+
+def open_archive(data: bytes) -> tuple[zipfile.ZipFile, dict]:
+    """An archive to import, checked before anything else is read from it (ADR 0085 §5.2): at most
+    import_max_bytes(), at most MAX_ENTRIES entries, each inside the archive's root (once), none expanding more than
+    MAX_RATIO times and all together at most MAX_EXPANDED_TIMES the largest archive taken; then the manifest
+    (read_manifest(): the format, the version, every file's SHA-256 and lines), of an organisation, naming every file
+    of its kind and no other. Returns (the ZIP, the manifest); ArchiveError otherwise."""
+    if len(data) > import_max_bytes():
+        raise ArchiveError("dataImport.tooLarge", mb=import_max_bytes() // (1024 * 1024))
+    try:
+        archive = zipfile.ZipFile(io.BytesIO(data))
+        entries = archive.infolist()
+    except (zipfile.BadZipFile, ValueError, OSError) as exc:
+        raise ArchiveError("dataImport.notArchive") from exc
+    if len(entries) > MAX_ENTRIES:
+        raise ArchiveError("dataImport.tooManyEntries", max=MAX_ENTRIES)
+    if sum(entry.file_size for entry in entries) > MAX_EXPANDED_TIMES * import_max_bytes():
+        raise ArchiveError("dataImport.expands", file="*", ratio=MAX_EXPANDED_TIMES)
+    seen = set()
+    for entry in entries:
+        name = entry.filename
+        if not safe_name(name) or name in seen:
+            raise ArchiveError("dataImport.badPath", file=name[:120])
+        seen.add(name)
+        if entry.file_size > RATIO_FLOOR and entry.file_size > MAX_RATIO * max(entry.compress_size, 1):
+            raise ArchiveError("dataImport.expands", file=name[:120], ratio=MAX_RATIO)
+    archive, found = read_manifest(archive)
+    if found.get("kind") != "organisation":
+        raise ArchiveError("dataImport.notOrganisation")
+    named = {entry.get("name") for entry in found.get("files") or [] if isinstance(entry, dict)}
+    unknown = sorted(n for n in named if n not in ORGANISATION_FILES and not str(n).startswith("brands/"))
+    if unknown:
+        raise ArchiveError("dataImport.fileUnknown", file=str(unknown[0])[:120])
+    missing = [n for n in ORGANISATION_FILES if n not in named]
+    if missing:
+        raise ArchiveError("dataImport.fileMissing", file=missing[0])
+    return archive, found
+
+
+# A JSON Schema checker for the keywords portal/export_schema uses (draft 2020-12: type, enum, const, pattern, minimum,
+# required, properties, additionalProperties, items, prefixItems, anyOf, not, dependentRequired), so that the portal's
+# image needs no library for it; the development test compares it with the jsonschema library on every file.
+_TYPES = {"object": dict, "array": list, "string": str, "boolean": bool, "null": type(None)}
+_SCHEMAS: dict = {}
+
+
+def _is(value, kind: str) -> bool:
+    if kind == "integer":
+        return isinstance(value, int) and not isinstance(value, bool)
+    if kind == "number":
+        return isinstance(value, (int, float)) and not isinstance(value, bool)
+    return isinstance(value, _TYPES[kind])
+
+
+def schema_errors(value, schema: dict, path: str = "") -> list[str]:
+    """Where a value breaks its schema: ["<path>: <keyword>", …], empty when it holds."""
+    if schema is True or not isinstance(schema, dict):
+        return []
+    found = []
+    kinds = schema.get("type")
+    if kinds is not None and not any(_is(value, k) for k in ([kinds] if isinstance(kinds, str) else kinds)):
+        return [f"{path or '/'}: type"]
+    if "const" in schema and value != schema["const"]:
+        found.append(f"{path or '/'}: const")
+    if "enum" in schema and value not in schema["enum"]:
+        found.append(f"{path or '/'}: enum")
+    if isinstance(value, str) and "pattern" in schema and not re.search(schema["pattern"], value):
+        found.append(f"{path or '/'}: pattern")
+    if _is(value, "number") and "minimum" in schema and value < schema["minimum"]:
+        found.append(f"{path or '/'}: minimum")
+    if isinstance(value, dict):
+        found += [f"{path}/{name}: required" for name in schema.get("required", []) if name not in value]
+        for name, needs in (schema.get("dependentRequired") or {}).items():
+            if name in value:
+                found += [f"{path}/{need}: required" for need in needs if need not in value]
+        properties = schema.get("properties") or {}
+        extra = schema.get("additionalProperties", True)
+        for name, item in value.items():
+            if name in properties:
+                found += schema_errors(item, properties[name], f"{path}/{name}")
+            elif extra is False:
+                found.append(f"{path}/{name}: additionalProperties")
+            elif isinstance(extra, dict):
+                found += schema_errors(item, extra, f"{path}/{name}")
+    if isinstance(value, list):
+        first = schema.get("prefixItems") or []
+        for i, item in enumerate(value):
+            rule = first[i] if i < len(first) else schema.get("items")
+            if rule is not None:
+                found += schema_errors(item, rule, f"{path}/{i}")
+    if "anyOf" in schema and not any(not schema_errors(value, option, path) for option in schema["anyOf"]):
+        found.append(f"{path or '/'}: anyOf")
+    if "not" in schema and not schema_errors(value, schema["not"], path):
+        found.append(f"{path or '/'}: not")
+    return found
+
+
+def schema_of(kind: str, file: str) -> dict | None:
+    name = schema_name(kind, file)
+    if name is None:
+        return None
+    if name not in _SCHEMAS:
+        with open(os.path.join(SCHEMA_DIR, name), encoding="utf-8") as fh:
+            _SCHEMAS[name] = json.load(fh)
+    return _SCHEMAS[name]
+
+
+def read_checked(archive: zipfile.ZipFile, name: str, kind: str = "organisation"):
+    """A file of an archive read and checked against its JSON Schema: a JSON Lines file as a list of objects, another
+    as its JSON value. ArchiveError dataImport.schema {file, line, where} at the first line that breaks it (line 0 for
+    a file that is not JSON Lines), dataImport.notJson for one that is not JSON."""
+    text = archive.read(name).decode("utf-8", errors="strict") if name in archive.namelist() else ""
+    schema = schema_of(kind, name)
+    if not name.endswith(".jsonl"):
+        try:
+            value = json.loads(text)
+        except ValueError as exc:
+            raise ArchiveError("dataImport.notJson", file=name, line=0) from exc
+        problems = schema_errors(value, schema) if schema else []
+        if problems:
+            raise ArchiveError("dataImport.schema", file=name, line=0, where=problems[0][:120])
+        return value
+    values = []
+    for number, line in enumerate(text.split("\n"), 1):
+        if not line.strip():
+            continue
+        try:
+            value = json.loads(line)
+        except ValueError as exc:
+            raise ArchiveError("dataImport.notJson", file=name, line=number) from exc
+        problems = schema_errors(value, schema) if schema else []
+        if problems:
+            raise ArchiveError("dataImport.schema", file=name, line=number, where=problems[0][:120])
+        values.append(value)
+    return values
+
+
+def summary(found: dict) -> dict:
+    """What step 1 of an import shows of a checked archive: its origin and organisation, and each file's lines."""
+    counts = {entry["name"]: entry.get("lines") for entry in found.get("files") or [] if isinstance(entry, dict)}
+    organisation = found.get("organisation") if isinstance(found.get("organisation"), dict) else {}
+    return {"format": found.get("format"), "version": found.get("version"), "madeAt": found.get("madeAt"),
+            "madeBy": found.get("madeBy"), "suiteVersion": found.get("suiteVersion"),
+            "installation": found.get("installation"), "files": len(counts) + 1,
+            "organisation": {"id": organisation.get("id"), "name": organisation.get("name")},
+            "counts": {name: counts.get(name) for name in ORGANISATION_FILES if counts.get(name) is not None}}
+
+
+# ----------------------------------------------------------------------------------------------- an upload
+def save_part(upload: str, n: int, data: bytes, user: str) -> int:
+    """Keeps one part of an archive being uploaded (in FILES, as an archive's chunks, for FILE_SECONDS); returns the
+    bytes received so far."""
+    _files().replace_one({"_id": f"{upload}:{n:05d}"},
+                         {"_id": f"{upload}:{n:05d}", "export": upload, "n": n, "data": data, "user": user,
+                          "upload": True, "expiresAt": store.now() + timedelta(seconds=FILE_SECONDS)}, upsert=True)
+    return sum(len(bytes(doc["data"])) for doc in _files().find({"export": upload}, {"data": 1}))
+
+
+def upload_parts(upload: str, user: str) -> int:
+    """How many parts of an upload of this user are kept (0: unknown, someone else's or gone)."""
+    return _files().count_documents({"export": upload, "user": user, "upload": True,
+                                     "expiresAt": {"$gt": store.now()}})
+
+
+def upload_data(upload: str, user: str) -> bytes | None:
+    """An uploaded archive's bytes, for the user who sent it, None when it is unknown, incomplete or gone."""
+    if not upload_parts(upload, user):
+        return None
+    return load(upload)
 
 
 # ----------------------------------------------------------------------------------------------- keeping a file

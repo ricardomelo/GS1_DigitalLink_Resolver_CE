@@ -104,9 +104,10 @@ try:
                {"role": "requestLogPrune", "db": "resolver_log"}, {"role": "journalAppend", "db": JOURNAL_DB}],
               key=lambda r: (r["db"], r["role"])), roles)
     append = root[JOURNAL_DB].command("rolesInfo", "journalAppend", showPrivileges=True)["roles"]
-    check("db_init: the journal's role reads and inserts events, and moves heads forward, nothing else",
-          append and sorted((p["resource"]["collection"], sorted(p["actions"])) for p in append[0]["privileges"])
-          == [("journal", ["find", "insert", "listIndexes"]), ("journal_heads", ["find", "insert", "listIndexes", "update"])]
+    check("db_init: the journal's role reads and inserts events and imported journals, and moves heads forward, nothing "
+          "else", append and sorted((p["resource"]["collection"], sorted(p["actions"])) for p in append[0]["privileges"])
+          == [("journal", ["find", "insert", "listIndexes"]), ("journal_heads", ["find", "insert", "listIndexes", "update"]),
+              ("journal_imported", ["find", "insert", "listIndexes"])]
           and all(p["resource"]["db"] == JOURNAL_DB for p in append[0]["privileges"]), append)
     moved = {d["_id"]: d for d in root[JOURNAL_DB]["journal"].find()}
     check("db_init: the journal of an earlier version moved to its own database, the old collections dropped",
@@ -201,6 +202,10 @@ try:
                            "category": "session"})
         check("portal user: inserts and reads journal events", events.find_one({"_id": "probe"})["action"] == "login"
               and events.count_documents({"category": "session"}) >= 1)
+        imported = client[JOURNAL_DB]["journal_imported"]
+        imported.insert_one({"_id": "probe:0000000", "import": "probe", "into": None, "event": {"action": "login"}})
+        check("portal user: inserts and reads an imported journal's events (ADR 0085 §5.5)",
+              imported.find_one({"_id": "probe:0000000"})["event"]["action"] == "login")
         heads.update_one({"_id": "probe/session", "seq": {"$lt": 1}}, {"$set": {"seq": 1, "hash": "h"}}, upsert=True)
         check("portal user: moves a chain's head forward", heads.find_one({"_id": "probe/session"})["seq"] == 1)
         refusals = {
@@ -211,6 +216,9 @@ try:
             "make an index (a TTL could delete every event)": lambda: events.create_index("at", expireAfterSeconds=1),
             "change the collection (collMod)": lambda: client[JOURNAL_DB].command("collMod", "journal"),
             "delete a head": lambda: heads.delete_one({"_id": "probe/session"}),
+            "change an imported event": lambda: imported.update_one({"_id": "probe:0000000"},
+                                                                     {"$set": {"event.action": "forged"}}),
+            "delete an imported event": lambda: imported.delete_one({"_id": "probe:0000000"}),
             "write the move's marker": lambda: client[JOURNAL_DB]["journal_moved"].insert_one({"_id": "x"}),
         }
         for what, attempt in refusals.items():
@@ -222,6 +230,7 @@ try:
         check("… the event is unchanged", events.find_one({"_id": "probe"})["user"] == "u")
         root[JOURNAL_DB]["journal"].delete_one({"_id": "probe"})
         root[JOURNAL_DB]["journal_heads"].delete_one({"_id": "probe/session"})
+        root[JOURNAL_DB]["journal_imported"].delete_one({"_id": "probe:0000000"})
 
     root[NAME]["journal"].insert_one({"_id": "late", "at": datetime(2026, 9, 3), "user": "u", "action": "login",
                                       "category": "session"})          # an old replica writing after the move

@@ -4371,6 +4371,266 @@ async function tenantCall(method, tn, body) {
   }
 }
 
+/* ------------------------------------------------------------------ import an organisation (ADR 0085 §5)
+   Server administrators, from Organisations: 1 the archive sent in parts of 512 KB (under the proxies' 1 MB per
+   request) and checked; where it goes (a new organisation, an existing one whose prefixes hold it, the operator's codes
+   for the operator's archive); 2 the preview, a job of the worker, polled; 3 the import, another job, polled, then its
+   results. Nothing is written before step 3. */
+const IMPORT_PART = 512 * 1024;
+const IMPORT_PARTS = ["records", "users", "domains", "brands", "forwarding", "requestCounts"];
+const orgImport = { upload: null, archive: null, targets: null, preview: null, token: null, poll: null };
+
+function orgImportStatus(kind, key, params) {
+  const box = $("#org-import-status");
+  box.hidden = !key;
+  box.className = "status " + (kind === "ok" ? "is-ok" : kind === "busy" ? "" : "is-error");
+  if (key) I18N.set(box, key, params);
+}
+
+function orgImportStep(step) {
+  $$("#org-import-steps li").forEach(li => li.classList.toggle("is-on", li.dataset.step === String(step)));
+  $("#org-import-file-step").hidden = step !== 1;
+  $("#org-import-preview-step").hidden = step !== 2;
+  $("#org-import-result-step").hidden = step !== 3;
+  $("#org-import-next").hidden = step !== 1;
+  $("#org-import-back").hidden = step !== 2;
+  $("#org-import-apply").hidden = step !== 2;
+  $("#org-import-done").hidden = step !== 3;
+  $("#org-import-cancel").hidden = step === 3;
+}
+
+function openOrgImport() {
+  clearTimeout(orgImport.poll);
+  Object.assign(orgImport, { upload: null, archive: null, targets: null, preview: null, token: null });
+  $("#org-import-file").value = "";
+  $("#org-import-manifest").hidden = true;
+  $("#org-import-targets").hidden = true;
+  $("#org-import-next").disabled = true;
+  $("#org-import-reason").value = "";
+  orgImportStatus();
+  orgImportStep(1);
+  $("#org-import-dialog").showModal();
+}
+
+function closeOrgImport() {
+  clearTimeout(orgImport.poll);
+  $("#org-import-dialog").close();
+}
+
+function bytesToBase64(bytes) {
+  let text = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(text);
+}
+
+async function chooseOrgImportFile() {
+  const file = $("#org-import-file").files[0];
+  $("#org-import-manifest").hidden = true;
+  $("#org-import-targets").hidden = true;
+  $("#org-import-next").disabled = true;
+  if (!file) return;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let upload = null;
+  try {
+    for (let index = 0, start = 0; start < bytes.length || index === 0; index++, start += IMPORT_PART) {
+      orgImportStatus("busy", "dataImport.sending", { percent: Math.floor(Math.min(start, bytes.length) * 100 / bytes.length) });
+      const answer = await api("POST", "organisation/import/parts", {
+        index, data: bytesToBase64(bytes.subarray(start, start + IMPORT_PART)), ...(upload ? { upload } : {}) });
+      upload = answer.upload;
+      if (start + IMPORT_PART >= bytes.length) break;
+    }
+    orgImportStatus("busy", "dataImport.checking");
+    const { archive, targets } = await api("POST", "organisation/import/check", { upload });
+    Object.assign(orgImport, { upload, archive, targets });
+    orgImportStatus();
+    showOrgImportArchive();
+  } catch (e) {
+    orgImportStatus("error", e.code, e.params);
+  }
+}
+
+function showOrgImportArchive() {
+  const { archive, targets } = orgImport;
+  const dl = $("#org-import-manifest");
+  const row = (key, ...content) => { dl.append(el("dt", "", t(key))); const dd = el("dd"); dd.append(...content); dl.append(dd); };
+  dl.replaceChildren();
+  row("dataImport.format", t("dataImport.formatValue", { format: archive.format, version: archive.version }), " ",
+      el("span", "badge badge-created", t("dataImport.verified", { files: archive.files })));
+  row("dataImport.origin", t("dataImport.originValue", {
+    installation: archive.installation || "—", version: archive.suiteVersion || "—",
+    when: formatWhen(archive.madeAt), by: archive.madeBy }));
+  row("dataImport.organisation", (archive.organisation.operator ? t("users.operatorName") : archive.organisation.name)
+      + (archive.organisation.prefixes.length ? " · " + t("dataImport.prefixes", { prefixes: archive.organisation.prefixes.join(", ") }) : ""));
+  const c = archive.counts;
+  row("dataImport.content", t("dataImport.contentValue", {
+    records: nf(c["records.jsonl"] || 0), users: nf(c["users.jsonl"] || 0), domains: nf(c["domains.jsonl"] || 0),
+    brands: nf(c["brands.jsonl"] || 0), rules: nf(c["forwarding.jsonl"] || 0), keys: nf(c["api-keys.jsonl"] || 0),
+    events: nf(c["journal.jsonl"] || 0) }));
+  dl.hidden = false;
+  const operator = targets.operator;
+  $("#org-import-operator-choice").hidden = !operator;
+  $("#org-import-new-choice").hidden = operator;
+  $("#org-import-name-box").hidden = operator;
+  $("#org-import-existing-choice").hidden = operator;
+  $("#org-import-existing-list").hidden = operator;
+  $("#org-import-operator").checked = operator;
+  if (!operator) {
+    const possible = targets.new.possible;
+    $("#org-import-new").disabled = !possible;
+    $("#org-import-name").disabled = !possible;
+    $("#org-import-name").value = archive.organisation.name;
+    const text = $("#org-import-new-text");
+    text.replaceChildren(el("b", "", t("dataImport.new")), " — ",
+                         possible ? t("dataImport.newHint") : t(targets.new.code, targets.new.params));
+    const list = $("#org-import-existing-list");
+    list.replaceChildren(...targets.existing.map(x => new Option(x.name, x.id)));
+    $("#org-import-existing").disabled = !targets.existing.length;
+    list.hidden = !targets.existing.length;
+    $("#org-import-existing-text").replaceChildren(el("b", "", t("dataImport.existing")), " — ",
+      t(targets.existing.length ? "dataImport.existingHint" : "dataImport.existingNone"));
+    $("#org-import-new").checked = possible;
+    $("#org-import-existing").checked = !possible && targets.existing.length > 0;
+  }
+  $("#org-import-targets").hidden = false;
+  $("#org-import-next").disabled = !document.querySelector("input[name=org-import-target]:checked");
+}
+
+function orgImportTarget() {
+  const chosen = document.querySelector("input[name=org-import-target]:checked")?.value;
+  if (chosen === "existing") return { target: $("#org-import-existing-list").value };
+  if (chosen === "new") return { target: "new", name: $("#org-import-name").value.trim() };
+  return { target: chosen };
+}
+
+async function pollOrgImport(token, onDone) {
+  clearTimeout(orgImport.poll);
+  let job;
+  try {
+    job = await api("GET", "organisation/import/" + encodeURIComponent(token));
+  } catch (e) {
+    orgImportStatus("error", e.code, e.params);
+    return;
+  }
+  if (job.state === "queued" || job.state === "running") {
+    const key = job.phase === "preview" ? "dataImport.previewing" : "dataImport.applying";
+    orgImportStatus("busy", job.stalled ? "job.stalled" : key, { percent: job.total ? Math.floor(job.done * 100 / job.total) : 0 });
+    orgImport.poll = setTimeout(() => pollOrgImport(token, onDone), 1000);
+    return;
+  }
+  if (job.state !== "finished") {
+    orgImportStatus("error", job.error || "job.failed", job.params || {});
+    return;
+  }
+  orgImportStatus();
+  onDone(job);
+}
+
+async function startOrgImportPreview() {
+  $("#org-import-next").disabled = true;
+  try {
+    const { token } = await api("POST", "organisation/import/preview", { upload: orgImport.upload, ...orgImportTarget() });
+    orgImportStatus("busy", "dataImport.previewing", { percent: 0 });
+    pollOrgImport(token, job => { orgImport.token = token; orgImport.preview = job.preview; showOrgImportPreview(); });
+  } catch (e) {
+    orgImportStatus("error", e.code, e.params);
+  }
+  $("#org-import-next").disabled = false;
+}
+
+function reasonLabel(code) {
+  const own = "dataImport.reason." + code;
+  return t(own) !== own ? t(own) : t(code).replace(/\s*\{\w+\}/g, "");
+}
+
+function orgImportTable(parts, journalInfo, origin) {
+  const rows = IMPORT_PARTS.map(name => {
+    const p = parts[name];
+    const refused = el("span", "", p.refused ? nf(p.refused) : "—");
+    Object.entries(p.reasons || {}).filter(([code]) => code !== "replaced").forEach(([code]) =>
+      refused.append(" ", el("span", "badge badge-failed reason-pill", reasonLabel(code))));
+    const differs = el("span", "", p.differs ? nf(p.differs) : "—");
+    if (p.reasons?.replaced) differs.append(" ", el("span", "badge badge-update reason-pill", t("dataImport.replacedCount", { count: p.reasons.replaced })));
+    return [t("dataImport.part." + name), name === "requestCounts" && p.added ? t("dataImport.days", { count: nf(p.added) }) : (p.added ? nf(p.added) : "—"),
+            p.identical ? nf(p.identical) : "—", differs, refused];
+  });
+  const table = orgTable(["dataImport.col.part", "dataImport.col.added", "dataImport.col.identical",
+                          "dataImport.col.differs", "dataImport.col.refused"], rows);
+  table.querySelectorAll("tr").forEach(tr => [...tr.children].slice(1).forEach(td => td.classList.add("n")));
+  const tr = el("tr");
+  const head = el("td", "", t("dataImport.part.journal"));
+  const cell = el("td", "", t(journalInfo.ok ? "dataImport.journalOk" : "dataImport.journalBroken", {
+    count: nf(journalInfo.events), origin: origin || "—", chain: journalInfo.problem?.chain || "", seq: journalInfo.problem?.seq ?? "" }));
+  cell.colSpan = 4;
+  tr.append(head, cell);
+  table.querySelector("tbody").append(tr);
+  const named = IMPORT_PARTS.flatMap(name => (parts[name].items || []).map(x => el("li", "",
+    `${t("dataImport.part." + name)} · ${x.item}: ${x.code ? reasonLabel(x.code) : t("dataImport.differsItem")}`)));
+  const box = el("div");
+  box.append(table);
+  if (named.length) {
+    const details = el("details", "org-import-items");
+    const list = el("ul");
+    list.append(...named);
+    details.append(el("summary", "", t("dataImport.itemsTitle")), list);
+    box.append(details);
+  }
+  return box;
+}
+
+function showOrgImportPreview() {
+  const p = orgImport.preview;
+  I18N.set($("#org-import-preview-intro"), p.target.new ? "dataImport.previewNew" : "dataImport.previewExisting",
+           { name: p.target.name || t("users.operatorName") });
+  $("#org-import-health-note").hidden = !p.safetyCritical;     // records with safety-critical links to be written
+  $("#org-import-preview-table").replaceChildren(orgImportTable(p, p.journal, p.archive.installation));
+  const after = [];
+  const a = p.after;
+  if (a.invited) after.push(t("dataImport.after.invited", { count: a.invited }));
+  if (a.withoutLink) after.push(t("dataImport.after.withoutLink", { count: a.withoutLink }));
+  if (a.serverAdmins) after.push(t("dataImport.after.serverAdmins", { count: a.serverAdmins }));
+  if (a.domains) after.push(t("dataImport.after.domains", { count: a.domains }));
+  if (a.apiKeys) after.push(t("dataImport.after.apiKeys", { count: a.apiKeys }));
+  if (a.sso) after.push(t("dataImport.after.sso"));
+  if (a.ssoKept) after.push(t("dataImport.after.ssoKept"));
+  after.push(t(a.settings === "applied" ? "dataImport.after.settingsApplied" : "dataImport.after.settingsKept"));
+  $("#org-import-after-list").replaceChildren(...after.map(x => el("li", "", x)));
+  $("#org-import-replace-box").hidden = !p.records.differs;
+  $("#org-import-replace").checked = false;
+  I18N.set($("#org-import-replace-text"), "dataImport.replace", { count: p.records.differs });
+  orgImportStep(2);
+}
+
+async function applyOrgImport() {
+  $("#org-import-apply").disabled = true;
+  const typed = $("#org-import-reason").value.trim();
+  try {
+    const answer = await sendWithReason((reason, signature) => api("POST", "organisation/import/apply", {
+      token: orgImport.token, replace: $("#org-import-replace").checked, ...(reason ? { reason } : {}),
+      ...(signature ? { signature } : {}) }), "import", typed);
+    if (!answer) return;
+    orgImportStatus("busy", "dataImport.applying", { percent: 0 });
+    pollOrgImport(answer.token, job => showOrgImportResult(job.results));
+  } catch (e) {
+    orgImportStatus("error", e.code, e.params);
+  } finally {
+    $("#org-import-apply").disabled = false;
+  }
+}
+
+function showOrgImportResult(results) {
+  orgImportStep(3);
+  orgImportStatus("ok", results.created ? "dataImport.doneNew" : "dataImport.doneExisting",
+                  { name: results.created?.name || orgImport.preview?.target.name || t("users.operatorName") });
+  $("#org-import-result-table").replaceChildren(orgImportTable(results.parts, results.journal, orgImport.archive?.installation));
+  const list = [
+    ...results.users.map(u => t(u.how === "invited" ? "dataImport.result.invited" : "dataImport.result.withoutLink", { user: u.user })),
+    ...results.settings.map(s => t("dataImport.result.setting", { name: s.item, reason: reasonLabel(s.code) })),
+  ];
+  if (results.apiKeys) list.push(t("dataImport.after.apiKeys", { count: results.apiKeys }));
+  $("#org-import-result-list").replaceChildren(...list.map(x => el("li", "", x)));
+  loadTenants();
+}
+
 /* ------------------------------------------------------------------ support access */
 let supportTenant = null;
 
@@ -4415,7 +4675,7 @@ function showTenant() {
 /* ------------------------------------------------------------------ audit trail */
 function auditQuery() {
   const params = new URLSearchParams();
-  [["user", "#audit-user"], ["from", "#audit-from"], ["to", "#audit-to"], ["q", "#audit-q"]]
+  [["user", "#audit-user"], ["from", "#audit-from"], ["to", "#audit-to"], ["q", "#audit-q"], ["origin", "#audit-origin"]]
     .forEach(([name, sel]) => { if ($(sel).value) params.set(name, $(sel).value); });
   return params.toString();
 }
@@ -4433,10 +4693,13 @@ async function loadAudit(event) {
   }
   I18N.set($("#audit-count"), "records.loading");
   try {
-    const { events } = await api("GET", "audit?" + auditQuery());
+    const { events, imports } = await api("GET", "audit?" + auditQuery());
+    showAuditOrigins(imports || []);
     $("#audit-body").replaceChildren(...events.map(e => {
       const tr = document.createElement("tr");
-      const values = [formatWhen(e.at), e.user, e.tenantName || t("users.operatorName"), t("audit.action." + e.action),
+      const trail = e.imported ? t("audit.importedFrom", { origin: e.origin || "—" })
+        : e.tenantName || t("users.operatorName");
+      const values = [formatWhen(e.at), e.user, trail, t("audit.action." + e.action),
                       e.anchor ? e.anchor + (e.qpath || "") : "",
                       [e.detail, e.reason ? t("audit.reason", { reason: e.reason }) : "", signaturesText(e.signatures)]
                         .filter(Boolean).join(" · ")];
@@ -4461,6 +4724,17 @@ async function loadAudit(event) {
   }
 }
 
+/* The journals of organisations imported into this trail (ADR 0085 §5.5): read only, chosen as the trail's origin. */
+function showAuditOrigins(imports) {
+  const select = $("#audit-origin"), chosen = select.value;
+  $("#audit-origin-box").hidden = !imports.length;
+  const here = new Option(t("audit.originHere"), "");
+  here.dataset.i18n = "audit.originHere";
+  select.replaceChildren(here, ...imports.map(x => new Option(
+    t("audit.originImported", { origin: x.origin || "—", when: formatWhen(x.at), count: nf(x.events) }), x.id)));
+  select.value = imports.some(x => x.id === chosen) ? chosen : "";
+}
+
 function downloadAudit() {
   location.href = BASE + "api/audit.csv?" + auditQuery();
 }
@@ -4482,8 +4756,9 @@ async function verifyAudit(event) {
       tr.dataset.chain = c.chain;
       const [trail, category] = c.chain.split("/");
       const name = document.createElement("td");
-      name.textContent = (trail === "operator" ? t("users.operatorName") : (c.tenantName || trail)) + " · " +
-                         t("audit.category." + category);
+      name.textContent = c.imported
+        ? t("audit.importedChain", { origin: c.origin || "—", category: t("audit.category." + c.chain.split("/").pop()) })
+        : (trail === "operator" ? t("users.operatorName") : (c.tenantName || trail)) + " · " + t("audit.category." + category);
       const count = document.createElement("td");
       count.textContent = c.events;
       const result = document.createElement("td");
@@ -8008,6 +8283,16 @@ async function init() {
   $("#support-cancel").addEventListener("click", () => $("#support-dialog").close());
   $("#support-leave").addEventListener("click", endSupport);
   $("#audit-csv").addEventListener("click", downloadAudit);
+  $("#audit-origin").addEventListener("change", () => loadAudit());
+  $("#org-import-open").addEventListener("click", openOrgImport);
+  $("#org-import-close").addEventListener("click", closeOrgImport);
+  $("#org-import-cancel").addEventListener("click", closeOrgImport);
+  $("#org-import-done").addEventListener("click", closeOrgImport);
+  $("#org-import-file").addEventListener("change", chooseOrgImportFile);
+  $("#org-import-next").addEventListener("click", startOrgImportPreview);
+  $("#org-import-back").addEventListener("click", () => { orgImportStatus(); orgImportStep(1); });
+  $("#org-import-apply").addEventListener("click", applyOrgImport);
+  $$("input[name=org-import-target]").forEach(r => r.addEventListener("change", () => { $("#org-import-next").disabled = false; }));
   $("#audit-verify-open").addEventListener("click", verifyAudit);
   $("#audit-receipt-form").addEventListener("submit", verifyAudit);
   $("#requests-filters").addEventListener("submit", e => loadRequests(e));

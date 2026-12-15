@@ -135,3 +135,50 @@ As decided, with these details settled in the code:
 - **The reader** of version 1 (`read_manifest()`, `check_chain()`) is in place for delivery 2: not an archive, a later
   version, a missing file and a wrong SHA-256 are refused; the journal's hashes and links checked from the archive alone.
 
+
+## 13. Delivery 2
+
+As decided, with these details settled in the code (the owner's standing decision: the recommended option each time):
+
+- **The file arrives in parts.** The browser sends the archive in parts of 512 kB (`POST
+  /portal/api/organisation/import/parts`), each under the 1 MB that the portal, the installation's proxy and the host's
+  nginx take per request, so that no proxy's limit changes on any installation; the parts wait in `export_files` for
+  24 hours, for the administrator who sent them, and the archive is discarded once imported. `PORTAL_IMPORT_MAX_MB` (50)
+  bounds the whole.
+- **The checks of §5.2**, in order, before anything is read: the size; at most 50,000 entries; each inside the root
+  (relative, no `..`, no drive, backslash or control character, never twice); none expanding more than 100 times once
+  larger than 64 kB (a small file of repeated characters is harmless), and all together at most ten times the largest
+  archive taken; the manifest's format and version, every file's SHA-256 and lines (read in blocks); an organisation's
+  kind, every file of the kind and no other. Each line against its schema with a checker of the keywords the schemas use,
+  in the portal (`datatransfer.schema_errors()`): no new dependency in the image; the development test compares it with
+  the `jsonschema` library on sound and broken lines.
+- **Step 1 and the preview.** Step 1 (the checks, what the archive holds, where it may go) answers at once; the preview
+  and the import are jobs of the worker (type `data-import`), so that an archive of many records never holds a web
+  process. A new organisation is offered only when no organisation holds one of its prefixes; an existing one when its
+  prefixes hold the archive's; the operator's archive goes into the operator's codes only. A preview into a new
+  organisation sees it as it will be (its prefixes and list of hosts), so that its numbers are the import's.
+- **What "the same" means.** A record is identical when its description, its targets as the portal shows them, its
+  default, its informative qualifiers and its state (switched off, a recall) are; the item's page on another
+  installation is the same option, written on this installation's domain. A user, a domain, a brand or a rule already in
+  the organisation is identical (kept as it is); only records that differ may be replaced, with `If-Match` on the
+  revision the preview read, so a record changed since is not (`dataImport.changedMeanwhile`). A preview is applied once,
+  within 30 minutes.
+- **Settings** arrive as typed into a new organisation only (into an existing one they stay as they are); approval by a
+  second person, a reason and a signature are set after the records, so that they do not hold or stop the import's own
+  writes. Into an existing organisation that requires a reason or a signature, they are asked once, at *Apply*, as for a
+  spreadsheet import. Who made each record added keeps from `record-meta.jsonl`; its last change is the import's.
+- **Users** without an address, or with mail off, get a password nobody knows and must change it: an administrator
+  resets it in *Users* to give them one. Users of an operator's archive with the role of administrator become server
+  administrators: the preview says how many.
+- **Request counts** are taken for days this installation will not count again (before the first day its aggregation
+  may still recount) and keeps (`PORTAL_STATS_DAYS`), and only where it holds no count for that key and day.
+- **The journal kept apart** (§5.5): a collection of its own, `journal_imported`, in the journal's database, where the
+  portal may read and insert only (`portal-db-init` adds it to the role `journalAppend`); each event as the archive
+  sealed it, so that every chain is checked from its own hashes; kept as long as this installation keeps its category.
+  The audit trail offers each import's journal as an *Origin*; its verification lists the imported chains beside the
+  live ones, never in the live alert. The live trail records the import (`data-import`) with the archive's SHA-256, its
+  origin, every part's numbers and the reason.
+- **During support access** a server administrator may not import (403 `access.serverAdmin`): an import is the whole
+  installation's, as the check of records outside the rules (ADR 0056).
+- **An import that a stopping worker hands back** continues: the organisation it made is noted on the job, what is
+  already here is identical, and the journal's events keep their ids, so nothing is made twice.

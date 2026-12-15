@@ -14,6 +14,7 @@ the front end renders them in the user's language from static/i18n.js.
 import base64
 import copy
 import csv
+import hashlib
 import io
 import itertools
 import json
@@ -23,6 +24,7 @@ import os
 import re
 import secrets
 import time
+import uuid
 from contextlib import ExitStack, contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -37,6 +39,7 @@ import gs1
 import answers
 import approvals
 import datatransfer
+import dataimport
 import details
 import jobs
 import journal
@@ -4618,11 +4621,18 @@ def _audit_events():
     (a tenant's; during support access the tenant's; for a server administrator the operator's and what operator
     users did to tenants), limited to the user's own prefixes."""
     args = request.args
+    limit = min(int(args.get("limit", 500) or 500), 5000)
+    if args.get("origin"):
+        # the journal of an organisation imported into this trail (ADR 0085 §5.5): read only, under its origin
+        return dataimport.imported_events(g.tenant, str(args["origin"]), user=args.get("user") or None,
+                                          since=args.get("from") or None, until=args.get("to") or None,
+                                          text=args.get("q") or None,
+                                          allowed=lambda anchor: gs1.within_prefixes(anchor, g.prefixes), limit=limit)
     scope = journal.scope_query(g.tenant, operator_view=g.server_admin and not g.support)
     events = journal.search(user=args.get("user") or None, since=args.get("from") or None,
                             until=args.get("to") or None, text=args.get("q") or None,
                             allowed=lambda anchor: gs1.within_prefixes(anchor, g.prefixes), scope=scope,
-                            limit=min(int(args.get("limit", 500) or 500), 5000))
+                            limit=limit)
     for event in events:
         if event.get("tenant"):
             event["tenantName"] = tenant_name(event["tenant"])
@@ -4633,8 +4643,9 @@ def _audit_events():
 @require_login
 @admin_required
 def audit_trail():
-    """The audit trail as JSON, newest first (administrators)."""
-    return jsonify({"events": _audit_events()})
+    """The audit trail as JSON, newest first (administrators); ?origin=<import> the journal of an organisation imported
+    into the trail. "imports": the imports whose journal the trail holds, for the choice of origin."""
+    return jsonify({"events": _audit_events(), "imports": dataimport.imports_of(g.tenant)})
 
 
 @app.get("/portal/api/audit/verify")
@@ -4658,7 +4669,8 @@ def audit_verify():
     for result in results:
         trail = result["chain"].split("/", 1)[0]
         result["tenantName"] = None if trail == "operator" else tenant_name(trail)
-    return jsonify({"chains": results, "keyed": bool(journal.key())})
+    # the journals imported into this trail, each checked from its own hashes (ADR 0085 §5.5); never the live alert's
+    return jsonify({"chains": results + dataimport.verify_imported(g.tenant), "keyed": bool(journal.key())})
 
 
 def signature_cells(signed) -> list[str]:
@@ -5742,11 +5754,460 @@ def export_account():
                     headers={"Content-Disposition": f'attachment; filename="{datatransfer.file_name(g.user)}"'})
 
 
+# --------------------------------------------------------------------------- data import (ADR 0085 §5, delivery 2)
+# A server administrator imports an organisation's archive in three steps: the file is sent in parts (each under the
+# proxies' 1 MB per request) and checked (step 1, datatransfer.open_archive()); the preview, a job of the worker, says
+# what each part would add into the organisation chosen (step 2); the import, another job, adds it (step 3). Nothing is
+# written before step 3, and step 3 never overwrites, but for the records that differ when the administrator chooses to
+# replace them (each with If-Match on the revision the preview read).
+IMPORT_PREVIEW_SECONDS = 30 * 60      # a preview may be applied this long after it finished (jobs.FINISHED_SECONDS)
+
+
+@app.errorhandler(datatransfer.ArchiveError)
+def on_archive_error(err):
+    """An archive refused by the checks of ADR 0085 §5.2: 422 with the code and its parameters."""
+    return message(err.code, 422, params=err.params)
+
+
+@app.errorhandler(dataimport.ImportRefused)
+def on_import_refused(err):
+    """An archive that cannot go into the organisation chosen: 422 with the code."""
+    return message(err.code, 422, params=err.params)
+
+
+@app.post("/portal/api/organisation/import/parts")
+@require_login
+@server_admin_required
+def import_part():
+    """{"upload"?: id, "index": n, "data": base64 of at most datatransfer.PART_BYTES}: one part of an archive to import,
+    in order from 0 (the first without an upload id: a new upload); kept for the administrator who sends it. 200
+    {"upload", "received"} (bytes so far); 422 dataImport.tooLarge past PORTAL_IMPORT_MAX_MB, dataImport.partInvalid
+    for a part out of order, too large or not base64."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    index = data.get("index")
+    if not isinstance(index, int) or isinstance(index, bool) or not 0 <= index < 100_000:
+        raise ValidationError("dataImport.partInvalid")
+    try:
+        part = base64.b64decode(data.get("data") or "", validate=True)
+    except ValueError as exc:
+        raise ValidationError("dataImport.partInvalid") from exc
+    if not part or len(part) > datatransfer.PART_BYTES:
+        raise ValidationError("dataImport.partInvalid")
+    upload = data.get("upload")
+    if index == 0 and not upload:
+        upload = "import-" + uuid.uuid4().hex
+    elif not isinstance(upload, str) or datatransfer.upload_parts(upload, g.user) != index:
+        raise ValidationError("dataImport.partInvalid")
+    if index * datatransfer.PART_BYTES + len(part) > datatransfer.import_max_bytes():
+        datatransfer.discard(upload)
+        raise datatransfer.ArchiveError("dataImport.tooLarge", mb=datatransfer.import_max_bytes() // (1024 * 1024))
+    received = datatransfer.save_part(upload, index, part, g.user)
+    return jsonify({"upload": upload, "received": received})
+
+
+def import_archive(upload) -> tuple[bytes, object, dict]:
+    """The administrator's uploaded archive, checked (ADR 0085 §5.2): (its bytes, the ZIP, the manifest)."""
+    data = datatransfer.upload_data(upload, g.user) if isinstance(upload, str) else None
+    if data is None:
+        raise ValidationError("dataImport.uploadGone")
+    archive, found = datatransfer.open_archive(data)
+    return data, archive, found
+
+
+@app.post("/portal/api/organisation/import/check")
+@require_login
+@server_admin_required
+def import_check():
+    """{"upload"}: step 1, the archive checked (its size, entries, paths and expansion, its manifest and every file's
+    SHA-256): what it holds, and where it may go (a new organisation, the existing ones whose prefixes hold it, or the
+    operator's codes for the operator's archive). 422 with the refusal's code otherwise."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data, archive, found = import_archive((request.get_json(silent=True) or {}).get("upload"))
+    organisation = datatransfer.read_checked(archive, "organisation.json")
+    summary = datatransfer.summary(found)
+    summary["organisation"].update(prefixes=organisation.get("prefixes") or [], operator=bool(organisation.get("operator")))
+    return jsonify({"archive": {**summary, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()},
+                    "targets": dataimport.new_targets(organisation, g.tenants)})
+
+
+@app.post("/portal/api/organisation/import/preview")
+@require_login
+@server_admin_required
+def import_preview_start():
+    """{"upload", "target": "new" | an organisation's id | "operator", "name"?}: step 2, the preview, queued for the
+    worker (every line against its schema, every record through the editor's checks, each part compared with what is
+    here); 202 with its token, then GET /portal/api/organisation/import/<token>. The target is checked here first."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    _, archive, _ = import_archive(data.get("upload"))
+    organisation = datatransfer.read_checked(archive, "organisation.json")
+    target, _ = dataimport.target_of(data.get("target"), data.get("name"), organisation, g.tenants)
+    token = jobs.create("data-import", g.user, "queued", 0, phase="preview", upload=data["upload"],
+                        target=str(data.get("target")), name=target["name"] if target["new"] else None)
+    worker.wake()
+    return message("dataImport.previewStarted", 202, token=token)
+
+
+@app.post("/portal/api/organisation/import/apply")
+@require_login
+@server_admin_required
+def import_apply_start():
+    """{"token": the preview's, "replace": true|false, "reason"?, "signature"?}: step 3, the import, queued for the
+    worker from a preview that finished within IMPORT_PREVIEW_SECONDS. The reason for change goes with every record and
+    the import's own event; an organisation that requires a signature asks for it here, once (ADR 0075 §3.3)."""
+    if g.support:
+        return message("access.serverAdmin", 403)        # the whole installation's, never in support access
+    data = request.get_json(silent=True) or {}
+    reason = reasons.clean(data.get("reason"))
+    preview = jobs.get(data.get("token") or "", g.user, "data-import")
+    if not preview or preview.get("phase") != "preview" or preview["state"] != "finished" or \
+            (store.now() - preview["finishedAt"]).total_seconds() > IMPORT_PREVIEW_SECONDS:
+        raise ValidationError("dataImport.previewExpired")
+    if preview.get("applied"):
+        raise ValidationError("dataImport.alreadyApplied")
+    if datatransfer.upload_data(preview["upload"], g.user) is None:
+        raise ValidationError("dataImport.uploadGone")
+    owner = None if preview["target"] in ("new", "operator") else preview["target"]
+    signed = take_signature(data.get("signature"), importing=True)
+    if preview["target"] != "new" and not signed and signatures.required(owner):
+        if not signatures.can_sign(g.user):
+            raise signatures.SignatureError("signature.unavailable", importing=True)
+        raise signatures.SignatureError("change.signatureRequired", importing=True, **signatures.ask(g.user))
+    if preview["target"] != "new" and not reason and reasons.required(owner):
+        raise ValidationError("change.reasonRequired", record="", changes=[])
+    if jobs.active("data-import", phase="apply", upload=preview["upload"]):
+        return message("dataImport.running", 409)
+    # a preview is applied once: the first request to mark it goes on, another one meanwhile is refused
+    if not store.col("jobs").find_one_and_update({"_id": preview["_id"], "applied": {"$exists": False}},
+                                                 {"$set": {"applied": store.now()}}):
+        raise ValidationError("dataImport.alreadyApplied")
+    total = (preview.get("preview") or {}).get("items") or 0
+    sid = session.get(sessions.COOKIE_KEY)
+    token = jobs.create("data-import", g.user, "queued", total, phase="apply", upload=preview["upload"],
+                        target=preview["target"], name=preview.get("name"), previewToken=preview["_id"],
+                        differs=preview.get("differs") or [], replace=data.get("replace") is True,
+                        accountUid=(users.get(g.user) or {}).get("uid"),
+                        session=sessions.digest(sid) if sid else None, appliedAt=store.now(),
+                        **({"reason": reason} if reason else {}), **({"signatures": [signed]} if signed else {}))
+    worker.wake()
+    return message("dataImport.started", 202, token=token)
+
+
+@app.get("/portal/api/organisation/import/<token>")
+@require_login
+@server_admin_required
+def import_job_status(token):
+    """A preview's or an import's state and progress; once finished, the preview's numbers per part or the import's
+    results. Only for the administrator who started it."""
+    job = jobs.get(token, g.user, "data-import")
+    if not job:
+        return message("dataImport.unknown", 404)
+    out = {**jobs.status(job), "phase": job.get("phase"), "target": job.get("target"), "name": job.get("name")}
+    if job["state"] == "failed":
+        out["params"] = job.get("errorParams") or {}
+    if job["state"] == "finished":
+        out.update(preview=job.get("preview"), results=job.get("results"))
+    return jsonify(out)
+
+
+def archive_form(entry: dict) -> dict:
+    """An archive's record in the form the editor sends (build_document()): its targets as the portal shows them, the
+    item's page as the option, its own default link type."""
+    ai, value = gs1.split_anchor(entry["anchor"])
+    pairs, informative = gs1.pairs_from(entry.get("qualifiers")), gs1.pairs_from(entry.get("informativeQualifiers"))
+    shown, landing, own_default = gs1.record_view(entry.get("links") or [], entry.get("defaultLinktype"))
+    return {"key": ai, "value": value, "qualifiers": dict(gs1.join_informative(pairs, informative)),
+            "description": entry.get("itemDescription") or "",
+            "defaultLinkType": None if landing or own_default == gs1.LANDING_TYPE else own_default,
+            "landingPage": landing,
+            "links": [{"linkType": l.get("linktype"), "url": l.get("href"), "hreflang": l.get("hreflang") or [],
+                       "title": l.get("title") or "", "context": l.get("context") or [],
+                       "validFrom": l.get("validFrom"), "validUntil": l.get("validUntil")} for l in shown]}
+
+
+def archive_document(entry: dict) -> tuple[str, list, dict]:
+    """An archive's record checked as the editor checks a save (the key, the qualifiers, the targets and the rule of
+    target addresses, the dates) and built for the data entry API, with its state (switched off, a recall); raises
+    ValidationError as the editor would."""
+    anchor, pairs, doc = build_document(archive_form(entry))
+    for field in ("switchedOff", "recall"):
+        if entry.get(field):
+            doc[field] = entry[field]
+    return anchor, pairs, doc
+
+
+def record_shape(entry: dict) -> tuple:
+    """What makes two records the same for an import: the description, the targets as the portal shows them (an item's
+    page on another installation is the same option), the default, the informative qualifiers, the state."""
+    shown, landing, default = gs1.record_view(entry.get("links") or [], entry.get("defaultLinktype"))
+    links = sorted((l.get("linktype"), l.get("href"), l.get("title") or "", tuple(sorted(l.get("hreflang") or [])),
+                    tuple(sorted(l.get("context") or [])), l.get("validFrom") or "", l.get("validUntil") or "")
+                   for l in shown)
+    return (entry.get("itemDescription") or "", landing, default, links,
+            tuple(gs1.pairs_from(entry.get("informativeQualifiers"))), bool(entry.get("switchedOff")),
+            json.dumps(entry.get("recall") or None, sort_keys=True))
+
+
+def record_label(entry: dict) -> str:
+    return entry["anchor"] + gs1.qualifier_path(gs1.pairs_from(entry.get("qualifiers")), encode=False)
+
+
+def archive_records(found: dict) -> list[dict]:
+    """The archive's records, each key's own record before its qualified ones (a new key starts with its default)."""
+    return sorted(found["records.jsonl"], key=lambda e: (e["anchor"], len(e.get("qualifiers") or [])))
+
+
+class KeyReader:
+    """Each key's records on the data entry API, read once per key while a preview walks the archive."""
+
+    def __init__(self):
+        self.cache: dict[str, list[dict]] = {}
+
+    def __call__(self, anchor: str) -> list[dict]:
+        if anchor not in self.cache:
+            self.cache[anchor] = read_entries(anchor)[0]
+        return self.cache[anchor]
+
+
+def record_outcome(entry: dict, entries) -> tuple[str, str | None, dict | None, tuple | None]:
+    """(outcome, refusal code, the record here, the built document) of one record of the archive, in the scope of the
+    import (g.tenant: the organisation it goes into)."""
+    anchor = entry["anchor"]
+    if tenants.owner(anchor, g.tenants) != g.tenant:
+        return "refused", "dataImport.prefixElsewhere", None, None
+    try:
+        built = archive_document(entry)
+    except ValidationError as exc:
+        return "refused", exc.code, None, None
+    here = find_entry(entries(anchor), built[2].get("qualifiers", []))
+    if here is None:
+        return "added", None, None, built
+    return ("identical" if record_shape(here) == record_shape(entry) else "differs"), None, here, built
+
+
+def import_scope(job: dict, account: dict, target: dict, view: list[dict]) -> None:
+    """The scope of an import's worker: the administrator, writing into the organisation chosen as one of its own
+    administrators would (no prefix limit), its records' events in its trail."""
+    set_scope(job["user"], account)
+    g.tenants = view
+    g.tenant, g.role, g.prefixes = target["id"], "admin", []
+
+
+def import_refusal_now(job: dict) -> tuple[str | None, dict | None]:
+    """Why the administrator of a queued import may no longer run it (as a spreadsheet import, ADR 0041): their account
+    removed, replaced, disabled, no longer a server administrator, or the session that applied it ended."""
+    account = users.get(job["user"])
+    if account is None:
+        return "removed", None
+    if "accountUid" in job and account.get("uid") != job["accountUid"]:
+        return "replaced", account
+    if account.get("disabled"):
+        return "disabled", account
+    if not users.is_server_admin(account):
+        return "role", account
+    if sessions.ended(account.get("sessionsEnded"), job.get("session"), job.get("appliedAt")):
+        return "sessions", account
+    return None, account
+
+
+def run_data_import_job(job: dict, reporter: "jobs.Reporter") -> None:
+    """Worker: a preview (phase "preview") or an import (phase "apply") of an organisation's archive (ADR 0085 §5)."""
+    data = datatransfer.upload_data(job["upload"], job["user"])
+    if data is None:
+        reporter.give_up("dataImport.uploadGone")
+        return
+    try:
+        archive, manifest = datatransfer.open_archive(data)
+        found = dataimport.read(archive)
+    except datatransfer.ArchiveError as exc:
+        reporter.give_up(exc.code, errorParams=exc.params)
+        return
+    why, account = import_refusal_now(job)
+    if why:
+        audit.warning("user=%s action=data-import-refused reason=%s", job["user"], why)
+        reporter.give_up("dataImport.accountChanged")
+        return
+    with app.test_request_context():
+        tenant_list = tenants.load()
+        try:
+            target, view = dataimport.target_of(job["target"], job.get("name"), found["organisation.json"], tenant_list)
+        except (dataimport.ImportRefused, users.UserError) as exc:
+            reporter.give_up(exc.code, errorParams=exc.params)
+            return
+        import_scope(job, account, target, view)
+        if job["phase"] == "preview":
+            preview_archive(found, manifest, target, reporter)
+        else:
+            apply_archive(job, data, found, manifest, target, reporter)
+
+
+def preview_archive(found: dict, manifest: dict, target: dict, reporter: "jobs.Reporter") -> None:
+    """Step 2: every part compared with what is here; finishes with the numbers (and the revisions of the records that
+    differ, for If-Match when they are replaced)."""
+    records = archive_records(found)
+    part, differs, last, critical = dataimport.Part(), [], [0.0], 0
+    entries = KeyReader()
+    for done, entry in enumerate(records, 1):
+        reporter.check_stop()
+        try:
+            outcome, code, here, _ = record_outcome(entry, entries)
+        except UpstreamError:
+            reporter.defer(60)
+        part.add(outcome, record_label(entry), code)
+        if outcome == "differs":
+            differs.append([record_label(entry), revision.of(here)])
+        if outcome in ("added", "differs") and any(safetylinks.is_critical(l.get("linktype"))
+                                                   for l in entry.get("links") or []):
+            critical += 1                               # the notice of healthcare (not validated) goes with them
+        now = time.monotonic()
+        if done == len(records) or now - last[0] >= 1:
+            reporter.progress(done, len(records))
+            last[0] = now
+    preview = dataimport.preview_parts(found, target, g.tenants, _installation_host(), forwarding_own_hosts())
+    preview["records"] = part.out()
+    preview["safetyCritical"] = critical
+    preview["journal"] = dataimport.journal_check(found["journal.jsonl"])
+    preview["items"] = sum(preview[name][k] for name in ("records", "users", "domains", "brands", "forwarding",
+                                                       "requestCounts")
+                           for k in ("added", "identical", "differs", "refused"))
+    preview["target"] = {"new": target["new"], "id": None if target["new"] else target["id"], "name": target["name"],
+                         "prefixes": target["prefixes"]}
+    preview["archive"] = datatransfer.summary(manifest)
+    reporter.finish(preview=preview, differs=differs)
+
+
+def apply_archive(job: dict, data: bytes, found: dict, manifest: dict, target: dict, reporter: "jobs.Reporter") -> None:
+    """Step 3: the organisation made (a new one), then users, domains, brands, forwarding rules, settings, records,
+    request counts and the journal kept apart; the live trail records the import. A record that changed since the
+    preview is not replaced (If-Match); one made meanwhile is not overwritten (If-None-Match)."""
+    user = job["user"]
+    organisation = found["organisation.json"]
+    results: dict = {"created": None, "users": [], "refused": [], "settings": []}
+    counts = {name: dataimport.Part() for name in ("records", "users", "domains", "brands", "forwarding",
+                                                   "requestCounts")}
+    done, last = [0], [0.0]
+    g.change_reason = job.get("reason")
+    g.signatures = job.get("signatures")
+    g.safety_batch = []
+    created = tenants.get(job["createdTenant"]) if job.get("createdTenant") else None
+    if target["new"] or created:
+        # made once: an import that a stopping worker handed back continues in the organisation it made
+        tenant = created or tenants.create(target["name"], target["prefixes"], user)
+        if not created:
+            reporter.note(createdTenant=tenant["id"])
+            log_event("tenant-create", tenant=tenant["id"],
+                      detail=f'{tenant["name"]} prefixes={",".join(tenant["prefixes"])} import')
+            tell_covered(tenant, [])
+        target = {**target, "id": tenant["id"], "new": False, "created": True, "prefixes": tenant["prefixes"]}
+        g.tenants = tenants.load()
+        g.tenant = tenant["id"]
+        results["created"] = {"id": tenant["id"], "name": tenant["name"]}
+        taken = [p for t in g.tenants for p in t["prefixes"]]
+        results["settings"] += dataimport.apply_settings(
+            organisation, tenant["id"], tenant["prefixes"], taken, user,
+            [n for n in dataimport.SETTINGS if n not in dataimport.AFTER_RECORDS])
+        g.tenants = tenants.load()
+        refused = dataimport.apply_sso(found[dataimport.SSO_FILE], tenant["id"], user)
+        if refused:
+            results["settings"].append({"item": "sso", "code": refused})
+    installation, own_hosts = _installation_host(), forwarding_own_hosts()
+
+    def step():
+        done[0] += 1
+        now = time.monotonic()
+        if now - last[0] >= 1:                          # at most one write a second
+            reporter.progress(done[0])
+            last[0] = now
+
+    walk_target = {**target, "new": False}
+    for part, item, label, outcome, code in dataimport.walk(found, walk_target, g.tenants, installation, own_hosts):
+        if outcome == "added":
+            try:
+                if part == "users":
+                    invite = bool(mail.enabled() and item.get("email"))
+                    how = dataimport.create_user(item, target["id"], invite)
+                    if invite and not send_link(item["username"], "invite", "invite", language=item.get("language")):
+                        how = "withoutLink"
+                    results["users"].append({"user": item["username"], "how": how})
+                else:
+                    dataimport.apply_item(part, item, target["id"], user, installation, own_hosts, found["logos"],
+                                          job["_id"])
+            except (users.UserError, forwarding.ForwardingError, ValueError) as exc:
+                outcome, code = "refused", getattr(exc, "code", None) or "dataImport.failed"
+        counts[part].add(outcome, label, code)
+        step()
+    reporter.check_stop()
+    apply_records(job, found, counts["records"], step)
+    if target.get("created"):
+        results["settings"] += dataimport.apply_settings(organisation, target["id"], target["prefixes"],
+                                                        [p for t in tenants.load() for p in t["prefixes"]], user,
+                                                        dataimport.AFTER_RECORDS)
+    kept = dataimport.keep_journal(found["journal.jsonl"], job["_id"], target["id"],
+                                   manifest.get("installation") or "unknown")
+    if g.safety_batch:
+        safetylinks.tell_import(g.safety_batch, user)
+    results["parts"] = {name: part.out() for name, part in counts.items()}
+    results["journal"] = {**dataimport.journal_check(found["journal.jsonl"]), "events": kept}     # what was kept
+    results["apiKeys"] = len(found["api-keys.jsonl"])
+    results["tenant"] = target["id"]
+    detail = (f'archive={hashlib.sha256(data).hexdigest()[:16]} origin={manifest.get("installation") or "-"} '
+              f'organisation={(manifest.get("organisation") or {}).get("name") or "-"} '
+              + " ".join(f'{name}={p.added}/{p.differs}/{p.refused}' for name, p in counts.items())
+              + f' replaced={results["parts"]["records"]["reasons"].get("replaced", 0)} journal={kept}')
+    audit.info("user=%s action=data-import tenant=%s %s", user, target["id"] or "-", detail)
+    log_event("data-import", tenant=target["id"], detail=detail, reason=job.get("reason"),
+              signatures=job.get("signatures"))
+    datatransfer.discard(job["upload"])
+    reporter.finish(results=results)
+
+
+def apply_records(job: dict, found: dict, part: "dataimport.Part", step) -> None:
+    """The archive's records written as the editor writes them (store_record()): those absent with If-None-Match, those
+    that differ kept, or replaced with If-Match on the revision the preview read when the administrator chose so."""
+    differs = {label: rev for label, rev in job.get("differs") or []}
+    for entry in archive_records(found):
+        label = record_label(entry)
+        try:
+            outcome, code, here, built = record_outcome(entry, lambda anchor: read_entries(anchor)[0])
+            if outcome == "added" or outcome == "differs" and job.get("replace") and label in differs:
+                anchor, pairs, doc = built
+                precondition = (None, ["*"]) if outcome == "added" else ([differs[label]], None)
+                store_record(anchor, pairs, doc, precondition)
+                if outcome == "added":
+                    meta_from_archive(found, entry, anchor, pairs)
+                else:
+                    outcome, code = "differs", "replaced"
+        except UpstreamError as exc:
+            outcome, code = ("refused", "dataImport.changedMeanwhile") if exc.code == "record.changed" else \
+                ("refused", exc.code)
+        except approvals.Held:
+            outcome, code = "refused", "dataImport.heldForApproval"
+        except (ValidationError, approvals.ApprovalError, signatures.SignatureError) as exc:
+            outcome, code = "refused", exc.code
+        part.add(outcome, label, code)
+        step()
+
+
+def meta_from_archive(found: dict, entry: dict, anchor: str, pairs) -> None:
+    """A record added keeps who made it and when, as the archive says (record-meta.jsonl); its last change is the
+    import's."""
+    qpath = gs1.qualifier_path(pairs, encode=False)
+    info = next((m for m in found["record-meta.jsonl"] if m["anchor"] == anchor and m["qpath"] == qpath), None)
+    if info and info.get("createdAt"):
+        store.col("record_meta").update_one({"_id": meta.key(anchor, qpath)},
+                                            {"$set": {"createdAt": info["createdAt"],
+                                                      "createdBy": info.get("createdBy") or "-"}})
+
+
 # --------------------------------------------------------------------------- background jobs
 # What the worker runs for each type of job (worker.py). With PORTAL_WORKER=embedded a worker thread runs
 # them inside this process; otherwise the portal-worker service does.
 JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job,
-               "export": run_export_job}
+               "export": run_export_job, "data-import": run_data_import_job}
 # What the worker runs about once an hour, outside any job (worker.HOUSEKEEPING_SECONDS)
 def safety_checks() -> dict:
     """The scheduled checks of the safety-critical links (ADR 0073, section 3), a housekeeping task; the resolver not

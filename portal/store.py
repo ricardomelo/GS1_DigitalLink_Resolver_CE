@@ -40,7 +40,9 @@ from pymongo.errors import DuplicateKeyError, OperationFailure
 log = logging.getLogger("portal.store")
 
 DB_NAME = os.environ.get("PORTAL_DB_NAME", "").strip() or "resolver_portal"
-JOURNAL_COLLECTIONS = ("journal", "journal_heads")   # in journal_db_name(), insert-only for the portal (ADR 0026)
+# in journal_db_name(), insert-only for the portal (ADR 0026); journal_imported: the journals of organisations imported
+# from an archive, kept apart and read only (dataimport.py, ADR 0085 §5.5)
+JOURNAL_COLLECTIONS = ("journal", "journal_heads", "journal_imported")
 UNAUTHORIZED = 13                                     # MongoDB's error code for an action the user may not take
 LOGIN_FAILURE_SECONDS = 15 * 60          # how long a failed sign-in counts (app.LOCKOUT_SECONDS)
 WORKER_RECORD_SECONDS = 10 * 60          # a worker not seen for this long is forgotten (jobs.announce)
@@ -58,6 +60,11 @@ INDEXES = {
         # The hash chains of ADR 0026: one event per sequence number of a chain (unsealed events are left out)
         ([("chain", ASCENDING), ("seq", ASCENDING)], {"unique": True,
                                                       "partialFilterExpression": {"seq": {"$exists": True}}}),
+    ],
+    "journal_imported": [
+        ([("into", ASCENDING), ("import", ASCENDING), ("at", DESCENDING)], {}),
+        ([("into", ASCENDING), ("import", ASCENDING), ("chain", ASCENDING), ("event.seq", ASCENDING)], {}),
+        ([("expiresAt", ASCENDING)], {"expireAfterSeconds": 0}),
     ],
     "login_failures": [
         ([("key", ASCENDING), ("at", ASCENDING)], {}),
@@ -203,7 +210,8 @@ def db():
 
 
 def col(name: str):
-    """One collection of the portal's database; journal and journal_heads come from the journal's database."""
+    """One collection of the portal's database; journal, journal_heads and journal_imported come from the journal's
+    database."""
     database = db()
     return _journal_db[name] if name in JOURNAL_COLLECTIONS else database[name]
 

@@ -46,8 +46,99 @@ operation tools a production service needs. Free and open source, installed with
   [the stack and the architecture](#software-stack-and-an-architecture-built-to-scale).
 - **Yours, in looks and in language.** Your logo, your colours, your title — in twelve languages, Arabic (right to
   left) included.
-- **Tested like a product.** More than 4,700 automated checks in 68 programs — resolver, APIs, portal, browsers,
+- **Tested like a product.** More than 9,400 automated checks in 121 programs — resolver, APIs, portal, browsers,
   installer — run on every change.
+
+### Features at a glance
+
+Small features, each one tested, that make the difference once codes are on packs in the market. Every line links to
+where the user guide explains it.
+
+**Patient and consumer safety** — for medicines and medical devices, and just as useful for food, cosmetics or toys
+
+- **Recalls in two clicks.** *Start a recall…* on a product or on one batch: from that moment every scan of it opens
+  the recall notice, and an app asking for `gs1:recallStatus` receives it too; the organisation's administrators are
+  told by e-mail, the records list and the Requests screen mark it, and *End the recall* restores the links
+  ([guide](Documentation/portal-user-guide.md#starting-a-recall)).
+- **Switch a record off without deleting it.** Its scans stop at once and come back when it is switched on again, with
+  the history kept ([guide](Documentation/portal-user-guide.md#switching-a-record-off)).
+- **Safety-critical links as a class.** Recall status, safety information, patient leaflets, summaries of product
+  characteristics and instructions for use are watched: warnings when a batch or serial number would fall back to a
+  less specific record, scheduled checks that their addresses answer, an alert when a recall request walks up to a
+  product-level answer, and a strict mode that never lets a scan of one batch receive another batch's leaflet.
+- **Four eyes on what matters.** A change of a safety-critical link can wait for a second person of the organisation
+  to approve it, and can ask for a reason and an electronic signature (password, and the second factor when the person
+  has one) — the kind of control regulated industries ask for.
+- **Only trusted destinations.** Each organisation may list the hosts its links may point to — for every link, or only
+  for the safety-critical ones.
+
+<p align="center">
+  <img src="Documentation/images/highlights/recall.png" alt="Starting a recall of one batch" width="300">
+  &nbsp;
+  <img src="Documentation/images/highlights/approvals.png" alt="A change of a patient leaflet waiting for a second person" width="520">
+</p>
+
+**Links that follow time**
+
+- **Validity dates on every link.** A promotion that ends on 26 December, a new leaflet that starts on a given day and
+  time, in the installation's time zone: the resolver serves each link only within its dates, the editor marks links
+  *Ended* or *Scheduled*, and the item's page shows only what is current ([guide](Documentation/portal-user-guide.md#step-3--targets)).
+- **Warnings before a link ends.** The records list filters *Links ending within 14 days*, the overview counts them and
+  administrators receive a daily e-mail listing the links about to end, the safety-critical ones marked.
+
+<p align="center">
+  <img src="Documentation/images/highlights/link-dates.png" alt="A link that ended and one scheduled, with their validity dates" width="520">
+  &nbsp;
+  <img src="Documentation/images/highlights/links-ending.png" alt="The records list filtered on links ending within 14 days" width="300">
+</p>
+
+**Seeing exactly what a scan will receive**
+
+- **The answer map.** In the editor, one picture shows how the resolver answers every kind of scan of a code — the code
+  alone, another language, a batch, a serial number without a record, each link type, the list of links — which record
+  answers, and which links no scan can reach and why ([guide](Documentation/portal-user-guide.md#how-the-resolver-answers-this-code)).
+- **The item's page in your brand,** with structured data in the GS1 Web Vocabulary for search engines and apps, and
+  the organisation's legal name, GLN, address and contact when it chooses to publish them.
+- **History of every record,** with any earlier version restored in one click; a **sealed audit trail** whose hash
+  chains administrators verify from the portal.
+
+<p align="center">
+  <img src="Documentation/images/highlights/answer-map.png" alt="The answer map of a code with a batch record" width="720">
+</p>
+
+**Organisations, people and their data**
+
+- **Export everything.** An organisation's administrators download all its data — records, settings, users, domains,
+  brands, the audit trail with its seals — in a documented format, to move to another installation or keep a copy;
+  no password or secret ever leaves. Everyone can download a copy of their own data from *Options*
+  ([guide](Documentation/portal-user-guide.md#an-organisations-page-administrators), [format](Documentation/export-format.md)).
+- **Its own domain in every QR code,** its brands on the item's page, sign-in with its own identity provider, API keys
+  for its systems, limits on what each role may export.
+- **Accounts that are hard to take over:** two-step verification (required of server administrators, optional per
+  organisation), passwords found in breaches refused, every open session listed and ended from *Options*.
+- **Support without surprises.** When the operator opens an organisation's data for support, its administrators are
+  told by e-mail and the access is in their audit trail.
+
+<p align="center">
+  <img src="Documentation/images/highlights/export.png" alt="The tab Export everything of an organisation's page" width="620">
+</p>
+
+**Twelve languages, natively**
+
+Every text people read — the portal, the resolver's pages, the item's page, the home page and the e-mail messages —
+exists in these languages, chosen from the browser and switched at any time:
+
+| Language | Tag | | Language | Tag |
+|---|---|---|---|---|
+| Portuguese (Brazil) | `pt-BR` | | Turkish | `tr` |
+| English (United Kingdom) | `en-GB` | | Chinese (Simplified) | `zh-Hans` |
+| Spanish | `es` | | Japanese | `ja` |
+| French | `fr` | | Korean | `ko` |
+| German | `de` | | Hindi | `hi` |
+| Italian | `it` | | Arabic (right to left) | `ar` |
+
+Portuguese and English are reviewed; the other ten are drafts written with a
+[glossary](Documentation/translation-glossary.md) until a native speaker reviews them — corrections are welcome.
 
 > **Important notice and disclaimer (from the official project).** This freely licensed open source
 > software is not maintained by GS1. Issues raised here may be answered by the community but will not be

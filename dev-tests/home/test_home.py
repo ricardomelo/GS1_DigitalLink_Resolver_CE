@@ -13,6 +13,9 @@ replaced by frontend_proxy_server/home) and checks:
     that are not addresses are left out without stopping nginx (frontend_proxy_server/api-access.sh writes the file);
   * the portal on a host name of its own (ADR 0057): with PORTAL_ORIGIN naming another host, the portal only there
     and nothing else there; its addresses on the other names redirected, but for the tenant API and the public files;
+  * the resolver alone (SUITE_PROFILE=core, ADR 0084): /portal and every path under it answer 404 from nginx itself,
+    PORTAL_ORIGIN is not used, the home page leaves out the portal's menu entry, card and footer links; any other value
+    is the whole Suite, as before;
   * HTTPS only (ADR 0038): Strict-Transport-Security on every answer to a request made over HTTPS (the 429s too),
     none over plain HTTP;
   * replicas (item 2.3, step 4): nginx starts while a service is missing and finds it later, shares
@@ -53,6 +56,7 @@ API_ACCESS_PATH = "/etc/nginx/api-access.conf"   # where the proxy image keeps t
 REAL_IP_PATH = "/etc/nginx/real-ip.conf"
 ACCESS_LOG_PATH = "/etc/nginx/access-log.conf"   # the access log's choice, written by api-access.sh (ADR 0043)
 PORTAL_HOST_PATH = "/etc/nginx/portal-host.conf"  # where the portal answers, written by api-access.sh (ADR 0057)
+SUITE_PATH = "/etc/nginx/suite-profile.conf"      # the installation's profile, written by api-access.sh (ADR 0084)
 # the request limits' files api-access.sh writes there too (ADR 0031)
 LIMIT_FILES = ("limits-http", "limit-exempt", "limit-server", "limit-resolve", "limit-portal", "limit-signin")
 HOME_DIR = PACKAGE / "frontend_proxy_server" / "home"
@@ -223,7 +227,12 @@ def start_nginx(workdir: Path, dns: StubDNS, ports: dict[str, int]) -> tuple[sub
     conf = conf.replace("/var/log/nginx/access.log", str(workdir / "access.log"))
     conf = conf.replace("/var/run/nginx.pid", str(workdir / "nginx.pid"))
     conf = conf.replace("listen 80;", f"listen 127.0.0.1:{listen};")
-    conf = conf.replace(MOUNT_PATH, str(HOME_DIR))
+    # a copy of the home page's files: api-access.sh writes suite.json among them, as in the image
+    # (readable by nginx's workers, which do not run as the user who made the folder: mkdtemp makes it 0700)
+    shutil.copytree(HOME_DIR, workdir / "home", dirs_exist_ok=True)
+    os.chmod(workdir, 0o755)
+    conf = conf.replace(MOUNT_PATH, str(workdir / "home"))
+    conf = conf.replace(SUITE_PATH, str(workdir / "suite-profile.conf"))
     conf = conf.replace(API_ACCESS_PATH, str(workdir / "api-access.conf"))
     conf = conf.replace(REAL_IP_PATH, str(workdir / "real-ip.conf"))
     conf = conf.replace(ACCESS_LOG_PATH, str(workdir / "access-log.conf"))
@@ -268,7 +277,8 @@ def write_api_access(workdir: Path, settings: dict[str, str]) -> str:
     env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin"), "API_ACCESS_FILE": str(workdir / "api-access.conf"),
            "REAL_IP_FILE": str(workdir / "real-ip.conf"), "API_ACCESS_ROUTES": str(workdir / "route"),
            "LIMITS_DIR": str(workdir), "ACCESS_LOG_FILE": str(workdir / "access-log.conf"),
-           "PORTAL_HOST_FILE": str(workdir / "portal-host.conf"), **settings}
+           "PORTAL_HOST_FILE": str(workdir / "portal-host.conf"), "SUITE_FILE": str(workdir / "suite-profile.conf"),
+           "SUITE_JSON_FILE": str(workdir / "home" / "suite.json"), **settings}
     run = subprocess.run(["sh", str(API_ACCESS_SCRIPT)], env=env, capture_output=True, text=True)
     check(run.returncode == 0, f"api-access.sh runs with {settings or 'no settings'}" + (f" ({run.stderr.strip()})" if run.returncode else ""))
     return run.stderr
@@ -976,6 +986,61 @@ def replica_checks(base: str, cluster: Cluster) -> None:
     check(cluster.dns.queries > 0, "nginx asked the DNS for the service names")
 
 
+def core_checks(base: str, workdir: Path, shots: Path) -> None:
+    """The resolver alone (SUITE_PROFILE=core, Documentation/adr/0084-installation-profiles.md): nginx answers 404 to
+    /portal and every path under it, whatever PORTAL_ORIGIN says; the resolver, the home page and /api answer as
+    before; suite.json tells the home page, which leaves the portal out. Another value is the whole Suite. The whole
+    Suite is restored at the end."""
+    printed = write_api_access(workdir, {"SUITE_PROFILE": "core", "PORTAL_ORIGIN": "https://portal.example.org",
+                                         "FQDN": RESOLVER_NAME, "DATA_ENTRY_API_ALLOW": "127.0.0.1"})
+    reload_nginx(workdir)
+    check("installation: core (the resolver alone)" in printed, "core: api-access.sh says the installation is the resolver alone")
+    for path in ("/portal", "/portal/", "/portal/login", "/portal/api/v1/records", "/portal/api/login",
+                 "/portal/healthz", "/portal/api/appearance", "/portal/privacy", "/PORTAL/../portal/x"):
+        for host in (RESOLVER_NAME, "portal.example.org", "localhost"):
+            status, location, seen, _ = answered_by(base, path, host)
+            check(status == 404 and not seen and not location,
+                  f"core: {path} on {host} answers 404 from nginx, nothing reaches a service ({status}, {location}, {seen})")
+    status, _, seen, _ = answered_by(base, "/portalx/01/09506000134352", RESOLVER_NAME)
+    check(seen == ["resolver"], f"core: a path that only begins like /portal still reaches the resolver ({status}, {seen})")
+    status, _, seen, _ = answered_by(base, "/01/09506000134352", "portal.example.org")
+    check(seen == ["resolver"], f"core: PORTAL_ORIGIN is not used, the resolver answers on every name ({status}, {seen})")
+    status, _, seen, _ = answered_by(base, "/api/docs", RESOLVER_NAME)
+    check(seen == ["data-entry"], f"core: /api reaches the data entry API as before ({status}, {seen})")
+    status, answer, body = fetch(base + "/home/suite.json", accept="application/json")
+    check(status == 200 and json.loads(body) == {"profile": "core", "portal": False},
+          f"core: /home/suite.json says there is no portal ({status}, {body!r})")
+    with sync_playwright() as p:
+        browser = p.chromium.launch()
+        page = browser.new_page(locale="en-GB")
+        asked = []
+        page.on("request", lambda r: asked.append(r.url) if "/portal" in r.url else None)
+        page.route(re.compile(r"https://fonts\.(googleapis|gstatic)\.com/.*"),
+                   lambda route: route.fulfill(status=200, body="", content_type="text/css"))
+        page.goto(base + "/")
+        page.locator("#operator").wait_for(state="visible")
+        page.wait_for_timeout(500)
+        hrefs = page.eval_on_selector_all("a", "els => els.map(a => a.getAttribute('href'))")
+        check(not [h for h in hrefs if h and h.startswith("/portal")],
+              f"core: the home page links nothing under /portal ({[h for h in hrefs if h and h.startswith('/portal')]})")
+        check(page.locator("#here-title").count() == 0 and page.locator('[data-suite="portal"]').count() == 0,
+              "core: …no portal card, menu entry or footer links")
+        check(not asked, f"core: …and the page asks the portal for nothing (its appearance) ({asked})")
+        page.screenshot(path=str(shots / "home-core.png"))
+        browser.close()
+    printed = write_api_access(workdir, {"SUITE_PROFILE": "lite"})
+    reload_nginx(workdir)
+    check("'lite' is neither full nor core; read as full" in printed and "installation: full" in printed,
+          "another SUITE_PROFILE is read as the whole Suite, with a warning")
+    printed = write_api_access(workdir, {})
+    reload_nginx(workdir)
+    status, _, seen, _ = answered_by(base, "/portal/login", "localhost")
+    status_json, _, body = fetch(base + "/home/suite.json", accept="application/json")
+    check("installation: full (the whole Suite)" in printed and seen == ["portal"]
+          and json.loads(body) == {"profile": "full", "portal": True},
+          f"without SUITE_PROFILE: the whole Suite, the portal behind /portal again ({status}, {seen}, {body!r})")
+
+
 def browser_checks(base: str, port: int, shots: Path) -> None:
     expected_links = {
         "/portal/",
@@ -1186,6 +1251,7 @@ def main() -> int:
         limits_checks(base, workdir)
         access_log_checks(base, workdir)
         replica_checks(base, cluster)
+        core_checks(base, workdir, shots)
         browser_checks(base, port, shots)
     finally:
         proc.terminate()

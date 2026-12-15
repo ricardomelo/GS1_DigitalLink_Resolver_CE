@@ -19,7 +19,8 @@ RUN chmod 755 /docker-entrypoint.d/40-api-access.sh && : > /etc/nginx/api-access
     && for f in limits-http limit-exempt limit-server limit-resolve limit-portal limit-signin; do : > /etc/nginx/$f.conf; done \
     && printf '%s\n' 'map $host $access_log_minimal { default 1; }' 'map $host $access_log_full { default 0; }' \
        'limit_req_log_level info;' 'limit_conn_log_level info;' > /etc/nginx/access-log.conf \
-    && printf '%s\n' 'map $host $host_redirect { default ""; }' > /etc/nginx/portal-host.conf
+    && printf '%s\n' 'map $host $host_redirect { default ""; }' > /etc/nginx/portal-host.conf \
+    && printf '%s\n' 'map $uri $portal_off { default 0; }' > /etc/nginx/suite-profile.conf
 # Home page served at "/" (see nginx.conf)
 COPY home /usr/share/nginx/home
 RUN chmod -R a+rX /usr/share/nginx/home

@@ -40,12 +40,20 @@
 #   RESOLVER_PUBLIC_URL     the resolver's address (else https://FQDN)
 #   FQDN                    the installation's name
 #
+# and which installation this is (Documentation/adr/0084-installation-profiles.md), suite-profile.conf and the home
+# page's suite.json:
+#
+#   SUITE_PROFILE           full (the default: the whole Suite) or core (the resolver alone: no portal, so /portal and
+#                           every path under it answer 404, PORTAL_ORIGIN is not used, and the home page leaves the
+#                           portal out); another value is read as full, with a warning
+#
 # 0 turns a limit off; a value that is not a whole number keeps the default, with a warning.
 #
 # An entry that is not an address or a network is left out with a warning (it opens nothing); the proxy still
 # starts, so a typing error never takes the resolver down. For the tests: API_ACCESS_FILE and REAL_IP_FILE (the files
 # written), LIMITS_DIR (the folder of the limits' files) and API_ACCESS_ROUTES (the kernel's routing table, read for
-# the gateway), ACCESS_LOG_FILE (the access log's file), PORTAL_HOST_FILE (where the portal answers).
+# the gateway), ACCESS_LOG_FILE (the access log's file), PORTAL_HOST_FILE (where the portal answers), SUITE_FILE and
+# SUITE_JSON_FILE (the installation's profile, for nginx and for the home page).
 set -eu
 
 OUT="${API_ACCESS_FILE:-/etc/nginx/api-access.conf}"
@@ -262,4 +270,29 @@ $(stays 0)
 elif [ -z "$portal_host" ]; then
   write "$PORTAL_HOST_OUT" "map \$host \$host_redirect { default \"\"; }"
   say "portal: on every name (one origin with the resolver)"
+fi
+
+# ---- The installation's profile (Documentation/adr/0084-installation-profiles.md) ----
+# core: the resolver alone. Nothing answers under /portal (404, before any location: suite-profile.conf sets
+# $portal_off, which nginx.conf tests first), no request goes to the portal's name, and suite.json tells the home page
+# to leave the portal out. full: the whole Suite, as before.
+SUITE_OUT="${SUITE_FILE:-/etc/nginx/suite-profile.conf}"
+SUITE_JSON="${SUITE_JSON_FILE:-/usr/share/nginx/home/suite.json}"
+profile=$(printf '%s' "${SUITE_PROFILE:-full}" | tr -d ' ' | tr '[:upper:]' '[:lower:]')
+case $profile in
+  full|core) ;;
+  *) say "SUITE_PROFILE: '${SUITE_PROFILE}' is neither full nor core; read as full"; profile=full ;;
+esac
+if [ "$profile" = core ]; then
+  write "$SUITE_OUT" "map \$uri \$portal_off {
+    default 0;
+    \"~^/portal(?:/|\$)\" 1;
+}"
+  write "$PORTAL_HOST_OUT" "map \$host \$host_redirect { default \"\"; }"
+  printf '%s\n' '{"profile": "core", "portal": false}' > "$SUITE_JSON.tmp.$$"; mv "$SUITE_JSON.tmp.$$" "$SUITE_JSON"
+  say "installation: core (the resolver alone): /portal answers 404, the home page leaves the portal out"
+else
+  write "$SUITE_OUT" "map \$uri \$portal_off { default 0; }"
+  printf '%s\n' '{"profile": "full", "portal": true}' > "$SUITE_JSON.tmp.$$"; mv "$SUITE_JSON.tmp.$$" "$SUITE_JSON"
+  say "installation: full (the whole Suite)"
 fi

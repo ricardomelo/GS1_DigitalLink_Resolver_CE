@@ -21,12 +21,15 @@
 # collection; (3) the official containers stopped (the database volume is kept); (4) the
 # GS1 Digital Link Resolver Suite CE's branch fetched and checked out in the same folder (the official branch stays, for a rollback);
 # (5) the database credentials and the data entry API token written into .env so that the installer keeps them;
-# (6) scripts/install.sh, which builds and starts every service, the portal included; (7) the records counted again
+# (6) scripts/install.sh, which builds and starts every service, the portal included (or, with INSTALL_PROFILE=core,
+# the resolver alone, closest to the official installation: Documentation/adr/0084-installation-profiles.md); (7) the
+# records counted again
 # and compared. Rollback instructions are printed at the end and kept in the log.
 #
 # Settings (environment): UPGRADE_REPOSITORY (the GS1 Digital Link Resolver Suite CE's git address), UPGRADE_BRANCH (gs1br/develop),
 # UPGRADE_REMOTE (expansion), BACKUP_DIR (/var/backups/resolver), BACKUP_KEY_FILE (/etc/resolver-backup.key; the
-# installer and the daily backups use the same key), INSTALL_ARGS (passed to scripts/install.sh).
+# installer and the daily backups use the same key), INSTALL_ARGS (passed to scripts/install.sh), INSTALL_PROFILE (full,
+# the default, or core: read by scripts/install.sh, which asks when it is not set).
 set -euo pipefail
 
 UPGRADE_REPOSITORY="${UPGRADE_REPOSITORY:-https://github.com/ricardomelo/GS1_DigitalLink_Resolver_CE.git}"
@@ -199,8 +202,9 @@ say ".env: the database's user and password kept$([[ -n $session_token ]] && ech
 
 # ------------------------------------------------------------------------------------------------ 6. installer
 step "6. The installer (scripts/install.sh)"
-say "It asks for the domain, HTTPS, the operator and the portal's first user; the answers of an existing .env are"
-say "offered as defaults. With your own reverse proxy in front, choose the HTTPS mode 'external'."
+say "It asks for the installation (full, the whole Suite; or core, the resolver alone, like the official one), the"
+say "domain, HTTPS, the operator and, in full, the portal's first user; the answers of an existing .env are offered as"
+say "defaults. With your own reverse proxy in front, choose the HTTPS mode 'external'."
 # shellcheck disable=SC2086  # INSTALL_ARGS split on purpose: empty for the interactive installer
 bash scripts/install.sh $INSTALL_ARGS
 
@@ -225,7 +229,11 @@ if (( problems )); then
   exit 1
 fi
 say ""
-say "Upgrade done: the records are all there. Sign in at the portal with the first user the installer created."
+if grep -Eq '^COMPOSE_FILE=.*docker-compose\.core\.yml' .env 2>/dev/null; then
+  say "Upgrade done: the records are all there. The resolver alone answers as before; records through the data entry API."
+else
+  say "Upgrade done: the records are all there. Sign in at the portal with the first user the installer created."
+fi
 [[ $mongo_password == gs1resolver ]] && say "Recommended: replace the official default database password with scripts/rotate-secrets.sh."
 say "The backup taken before the upgrade: $archive (encrypted to the key in $BACKUP_KEY_FILE)"
 rollback

@@ -524,6 +524,17 @@
     } catch { /* the original stays */ }
   }
 
+  // The installation's profile, written by the proxy when it starts (Documentation/adr/0084-installation-profiles.md):
+  // the resolver alone (core) has no portal, so its menu entry, card and footer links leave the page and the portal's
+  // appearance is not asked for. Without the file (or when it cannot be read) the page is the whole Suite's.
+  async function suite() {
+    try {
+      const response = await fetch("/home/suite.json", { headers: { Accept: "application/json" } });
+      if (!response.ok) return true;
+      return (await response.json()).portal !== false;
+    } catch { return true; }
+  }
+
   // Loaded synchronously in <head> so the "js" class is set before first paint (no menu flash);
   // everything that touches the page waits for the document.
   document.addEventListener("DOMContentLoaded", () => {
@@ -531,6 +542,9 @@
     initLocalePicker();
     initNavToggle();
     showOperator();
-    showAppearance();
+    suite().then(portal => {
+      if (portal) { showAppearance(); return; }
+      document.querySelectorAll('[data-suite="portal"]').forEach(element => element.remove());
+    });
   });
 })();

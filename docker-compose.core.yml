@@ -1,0 +1,40 @@
+# The resolver alone: the "core" installation (Documentation/adr/0084-installation-profiles.md).
+#
+# An override of docker-compose.yml, which stays the whole Suite. One line of .env names it, so every docker compose
+# command uses it without -f:
+#
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.core.yml
+#
+# (with the records in PostgreSQL, :docker-compose.postgres.yml after them: ADR 0083). SUITE_PROFILE=core is given to
+# the services below, never written to .env (every service reads .env: there it would close the proxy to a running
+# portal). The portal and its worker are
+# given a profile no command activates, so they are neither built nor started; the proxy stops waiting for them and
+# answers 404 under /portal; portal-db-init makes the users of the resolver and the data entry API only; the request
+# log is off unless .env sets RESOLVER_LOG_DAYS. Back to the whole Suite: remove the line from .env (or run
+# scripts/install.sh with INSTALL_PROFILE=full), then docker compose up -d --build. To the resolver alone from the
+# whole Suite: add it, then
+# docker compose up -d --build --remove-orphans (the portal's data stay in the database).
+
+services:
+  portal-service:
+    profiles: ["full"]
+
+  portal-worker:
+    profiles: ["full"]
+
+  portal-db-init:
+    environment:
+      SUITE_PROFILE: core
+
+  web-service:
+    environment:
+      SUITE_PROFILE: core
+      # nothing reads the request log without the portal: off unless .env sets a number of days (ADR 0006)
+      RESOLVER_LOG_DAYS: ${RESOLVER_LOG_DAYS:-0}
+
+  frontend-proxy-service:
+    depends_on: !override
+      - web-service
+      - data-entry-service
+    environment:
+      SUITE_PROFILE: core

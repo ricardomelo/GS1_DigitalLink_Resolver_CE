@@ -33,6 +33,9 @@ FORMER_TITLES = ('GS1 Resolver Community Edition', 'GS1 Digital Link Resolver Su
 # Operator shown in the footer (see .env.example), beside the link to the installation's privacy notice (ADR 0017).
 ORG_NAME = os.getenv('RESOLVER_ORG_NAME', '').strip()
 ORG_URL = os.getenv('RESOLVER_ORG_URL', '').strip()
+# The resolver alone (SUITE_PROFILE=core, Documentation/adr/0084-installation-profiles.md): no portal, so the pages do
+# not link its privacy notice
+PORTAL = os.getenv('SUITE_PROFILE', 'full').strip().lower() != 'core'
 LOCALE_COOKIE = 'gs1resolver_lang'
 # The texts of the pages, the item's page (landing.py) and the link types' names in every language, each language
 # with its own name (Documentation/adr/0014-interface-languages.md)
@@ -236,7 +239,7 @@ footer{max-width:60rem;margin:0 auto;padding:0 clamp(1rem,4vw,2rem) 2rem;font-si
 </div></header>
 <section class="hero"><div><h1>{{ title }}</h1></div></section>
 <main><div class="card">{{ body|safe }}</div></main>
-<footer>{% if org %}{{ footer }} {% if org_url %}<a href="{{ org_url }}">{{ org }}</a>{% else %}{{ org }}{% endif %}. {% endif %}<a href="/portal/privacy">{{ privacy_label }}</a></footer>
+<footer>{% if org %}{{ footer }} {% if org_url %}<a href="{{ org_url }}">{{ org }}</a>{% else %}{{ org }}{% endif %}. {% endif %}{% if portal %}<a href="/portal/privacy">{{ privacy_label }}</a>{% endif %}</footer>
 <script>
 /* Language menu: remembers the choice in a cookie (shared with the portal) and re-renders the page.
    A cookie rather than a query parameter keeps the Digital Link URI untouched. */
@@ -373,6 +376,7 @@ def _page(locale: str, title: str, body: str, fonts: bool = True, icon: str | No
                                   appearance_style=style,
                                   org=ORG_NAME, org_url=ORG_URL, footer=_t(locale, 'footer'),
                                   privacy_label=_t(locale, 'privacy'),
+                                  portal=PORTAL,
                                   language_label=_t(locale, 'language'), home_label=_t(locale, 'home'),
                                   locales=SUPPORTED_LOCALES, direction='rtl' if locale in RIGHT_TO_LEFT else 'ltr',
                                   cookie=LOCALE_COOKIE, body=body)

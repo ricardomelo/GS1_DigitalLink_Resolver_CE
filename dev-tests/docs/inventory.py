@@ -46,7 +46,7 @@ AREAS = [
       "safety_warnings", "safety_warnings_e2e", "appearance", "appearance_e2e", "legacy", "legacy_e2e"]),
     ("Interface and languages", ["portal_config", "i18n", "languages_e2e"]),
     ("The documents", ["docs"]),
-    ("Data store, installation and operation", ["store", "store_mongodb", "postgres_backend", "home", "install", "deploy", "least_privilege",
+    ("Data store, installation and operation", ["store", "store_mongodb", "postgres_backend", "home", "install", "deploy", "least_privilege", "profiles",
                                                 "supply_chain", "static_analysis"]),
 ]
 CI_ONLY = {"store_mongodb", "postgres_backend"}

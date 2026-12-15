@@ -46,8 +46,13 @@ BACKUP_RECIPIENTS="$(setting BACKUP_RECIPIENTS)"
 # setting "backup.last" of the portal's database with mongosh inside the database container (the credentials stay in
 # the container). A failure to write it never fails the backup.   record <1|0> <file> <size> <error> [<1|0 encrypted>]
 # The record says whether the archives were encrypted (ADR 0044 §2.5): the portal alerts on a backup written in clear.
+# The resolver alone (COMPOSE_FILE naming docker-compose.core.yml; Documentation/adr/0084-installation-profiles.md):
+# no portal reads the result, so it is not written into a database the installation does not have.
+CORE=0
+grep -Eq '^COMPOSE_FILE=.*docker-compose\.core\.yml' .env 2>/dev/null && CORE=1
 record() {
   local db
+  (( CORE )) && return 0
   db="$(sed -n "s/^PORTAL_DB_NAME=['\"]\{0,1\}\([^'\"]*\)['\"]\{0,1\}$/\1/p" .env.example .env 2>/dev/null | tail -1 || true)"
   docker compose exec -T -e BACKUP_OK="$1" -e BACKUP_FILE="$2" -e BACKUP_SIZE="$3" -e BACKUP_ERROR="$4" \
     -e BACKUP_ENCRYPTED="${5:-}" \

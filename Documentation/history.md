@@ -2703,3 +2703,13 @@ Chromium, which needed the home page copied into a folder nginx's workers may re
 The documents' test also caught the developer guide's count of the supply chain's checks, behind since the official
 unit tests' workflow came in with item 8.2.
 
+## Session 95 — two tests that depended on the hour
+
+Two portal programs had failed once each on the CI, just after a midnight, and passed when run again. The Requests
+screen's summary counted one request fewer than the events: the portal's embedded worker counts the days at its start,
+and its count of yesterday, taken before the program's last event, could be stored after the program's own; two threads
+reproduced it, and the programs that count days now hold the worker's own lock. The overview's Forwarding group was
+missing when the program ran in the first three minutes of the day: its events, three minutes old, were yesterday's;
+writing them a minute before midnight reproduced it, and a small helper now gives the programs a moment of today. The
+portal was not at fault: there only the locked hourly run counts days (`23c4ce4`).
+

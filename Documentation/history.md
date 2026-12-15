@@ -2686,3 +2686,20 @@ every official change since `bf885fd`. Upstream's inventory was regenerated from
 owner then asked whether the Suite should come in two installations, the resolver alone or everything, and whether the
 contribution to GS1 should be one pull request or several: both became backlog items 8.3 and 8.4.
 
+## Session 95 — two installations, the whole Suite or the resolver alone; item 8.3 done
+
+The owner chose installation profiles in one repository over separate projects. [ADR 0084](adr/0084-installation-profiles.md)
+kept `docker-compose.yml` as the whole Suite and made the resolver alone an override, so no installation changes by
+itself on an update: Compose profiles in the main file would have dropped the portal of every `.env` that does not name
+them. A first draft wrote both `SUITE_PROFILE` and `COMPOSE_FILE` to `.env`; since every service reads `.env`, the first
+without the second would have closed the proxy to a running portal, so only `COMPOSE_FILE` is written and the override
+gives the services their setting (`b816713`).
+
+The proxy answers 404 under `/portal` from a map written at its start, the home page drops the portal's elements from a
+small `suite.json`, the resolver's footer drops the portal's privacy notice, `portal-db-init` makes only the two
+services' users, and the installer, the backup, the restore rehearsal and the secret rotation follow the choice. A new
+program checks both compositions without Docker; the home page's program runs the core through the real nginx and
+Chromium, which needed the home page copied into a folder nginx's workers may read. Twenty-three mutations, all caught.
+The documents' test also caught the developer guide's count of the supply chain's checks, behind since the official
+unit tests' workflow came in with item 8.2.
+

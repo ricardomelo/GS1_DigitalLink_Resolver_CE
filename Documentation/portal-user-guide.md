@@ -7,7 +7,9 @@ needed. The portal is available in Brazilian Portuguese and British English; the
 English version.
 
 For installation and operation see the [README](../README.md); for how the portal works inside see the
-[developer guide](developer-guide.md).
+[developer guide](developer-guide.md). An installation may also be the resolver alone, without this portal: then
+`/portal/` answers *not found* and records come in through the data entry API from the operator's own systems
+([ADR 0084](adr/0084-installation-profiles.md)).
 
 ## Contents
 

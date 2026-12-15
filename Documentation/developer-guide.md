@@ -2438,7 +2438,10 @@ run against it. Setup and commands are in
 Playwright's `new_page()` to watch each page's console and fails the program on any Content-Security-Policy message
 (ADR 0038 §2.6; 2 of its 23 mutations, an image source and a style attribute, caught by it). The programs that do not test the second factor import `dev-tests/portal/second_factor_off.py` after the
 portal, which lifts only the requirement for server administrators in that process ([ADR 0072](adr/0072-second-factor.md));
-`test_second_factor.py` and `test_second_factor_e2e.py` test the real one.
+`test_second_factor.py` and `test_second_factor_e2e.py` test the real one. Programs that write request-log events
+"a few minutes ago" and read today's counts take the moment from `dev-tests/portal/today.py` (never before today's start
+in `PORTAL_TIME_ZONE`), and those that make the day aggregates themselves hold `store.lock("request-stats")`, as
+`requestlog.aggregate()` does, so the embedded worker's first housekeeping cannot store an older count after theirs.
 
 | Program | Checks | Covers |
 |---|---:|---|

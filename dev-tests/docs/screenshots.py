@@ -648,6 +648,7 @@ def seed_requests() -> None:
     import random
     from datetime import datetime, timedelta, timezone
     import requestlog
+    import store
     events = requestlog.events()
     if events.estimated_document_count():
         return
@@ -691,8 +692,13 @@ def seed_requests() -> None:
             events.insert_one(doc)
     events.insert_one({"t": now - timedelta(minutes=3), "expiresAt": now + timedelta(days=90), "m": "GET", "f": "uri",
                        "s": 400, "o": "invalid", "p": "/wp-login.php", "dev": "automated", "ms": 2})
-    for day in range(1, 31):
-        requestlog.count_day(requestlog.today() - timedelta(days=day))
+    # Under the worker's own lock (store.lock("request-stats"), as requestlog.aggregate() takes it): the embedded worker
+    # counts the days too, once at its start (its housekeeping), and a count of a day taken while the events above were
+    # being written and stored after this one left that day short of an event (seen on the CI just after midnight in
+    # PORTAL_TIME_ZONE, when the last of "today's" events is yesterday's)
+    with store.lock("request-stats", hold_seconds=1800, wait_seconds=120):
+        for day in range(1, 31):
+            requestlog.count_day(requestlog.today() - timedelta(days=day))
 
 
 def requests_images(browser, folder: str, locale: str) -> None:

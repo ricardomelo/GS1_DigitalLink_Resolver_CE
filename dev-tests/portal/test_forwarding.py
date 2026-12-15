@@ -46,6 +46,7 @@ import app as portal  # noqa: E402
 import second_factor_off  # noqa: E402,F401 — server administrators without a second factor (ADR 0072)
 import forwarding  # noqa: E402
 import requestlog  # noqa: E402
+import today  # noqa: E402
 
 threading.Thread(target=make_server("127.0.0.1", DATA_ENTRY_PORT, mock_data_entry.app, threaded=True).serve_forever,
                  daemon=True).start()
@@ -377,7 +378,7 @@ check("the rules as they were before this section", [x["prefix"] for x in forwar
 
 # ================================================================== the request log and the overview
 EVENTS = requestlog.events()
-NOW = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(minutes=2)
+NOW = today.moment(minutes=2)      # always today: the overview counts today from the events (dev-tests/portal/today.py)
 
 
 def event(value, o, n=1, to=None):

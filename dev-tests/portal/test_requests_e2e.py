@@ -39,6 +39,7 @@ import tenants  # noqa: E402
 import app as portal  # noqa: E402
 import second_factor_off  # noqa: E402,F401 — server administrators without a second factor (ADR 0072)
 import requestlog  # noqa: E402
+import store  # noqa: E402
 
 acme = tenants.create("Acme Foods", ["7891234"], "root")
 users.create("root", "root-password-long", "admin", must_change=False)
@@ -87,9 +88,13 @@ for i in range(1, 12):
 for i in range(205):                                       # enough for a second page
     event(OPER, minutes=8 + i / 60, dev="tablet")
 # The past days' counts after every event: shortly after midnight (PORTAL_TIME_ZONE) some of "today's" events are
-# yesterday's
-for day in range(1, 12):
-    requestlog.count_day(requestlog.today() - timedelta(days=day))
+# yesterday's. Under the worker's own lock (store.lock("request-stats"), as requestlog.aggregate() takes it): the embedded worker
+# counts the days too, once at its start (its housekeeping), and a count of a day taken while the events above were
+# being written and stored after this one left that day short of an event (seen on the CI just after midnight in
+# PORTAL_TIME_ZONE, when the last of "today's" events is yesterday's)
+with store.lock("request-stats", hold_seconds=1800, wait_seconds=120):
+    for day in range(1, 12):
+        requestlog.count_day(requestlog.today() - timedelta(days=day))
 
 
 def sign_in(page, user, password):

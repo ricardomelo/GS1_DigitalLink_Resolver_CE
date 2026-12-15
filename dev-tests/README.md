@@ -29,6 +29,13 @@ policy.
 lifts only that requirement, in that process, so their administrators sign in by password as before.
 `test_second_factor.py` and `test_second_factor_e2e.py` do not import it.
 
+**The request log around midnight.** The portal counts today from the events and earlier days from the aggregates,
+in `PORTAL_TIME_ZONE` (UTC by default). A program that writes events "a few minutes ago" and reads today's counts takes
+the moment from `dev-tests/portal/today.py` (`today.moment(minutes)`: never before today's start), and a program that
+makes the aggregates itself (`requestlog.count_day`) does so under the worker's lock, `store.lock("request-stats")`: the
+embedded worker counts the days too, once at its start, and a count stored after the program's own left a day short of
+an event (both seen on the CI just after midnight).
+
 **E-mail.** `test_mail.py` sends to an SMTP relay of its own (`dev-tests/portal/fake_smtp.py`, on 127.0.0.1 and a free
 port, with a certificate made by the `openssl` command); no real relay and no network are needed.
 

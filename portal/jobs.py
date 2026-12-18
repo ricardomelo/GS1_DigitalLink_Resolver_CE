@@ -23,7 +23,7 @@ Workers announce themselves in the "workers" collection ({_id: name, seen, mode,
 the browser use it to tell "waiting in the queue" from "no worker is running".
 
 Document of a job:
-  {_id: token, type: "import" | "linkcheck" | "mail" | "export", user, state, created, queuedAt, startedAt, finishedAt,
+  {_id: token, type: "import" | "linkcheck" | "mail" | "export" | "data-import" | "organisation-delete", user, state, created, queuedAt, startedAt, finishedAt,
    heartbeat, worker, attempts, done, total, expiresAt, error, notBefore, cancelRequested, ...the fields of its type}
   import:    plan, keyRecords, results (one per record written, in plan order: len(results) == done), tenant and
              accountCreated (the organisation and creation date of the account that prepared it: the worker writes
@@ -40,6 +40,9 @@ Document of a job:
              ([[record, revision]]); an import: previewToken, differs, replace, reason, signatures, accountUid, session,
              appliedAt, createdTenant (the organisation it made, kept when it is made), and once finished results
              (dataimport.py, app.py, ADR 0085 §5)
+  organisation-delete: tenant (the organisation whose grace period ended; "user" is the administrator who asked), and
+             once finished deleted and kept (its records deleted, and left to the installation; deletion.py, app.py,
+             Documentation/adr/0086-account-and-organisation-deletion.md §5.3)
 """
 import logging
 import os
@@ -62,7 +65,7 @@ MAX_ATTEMPTS = 3                     # claims of one job before it is marked fai
 WORKER_ALIVE_SECONDS = 30            # a worker seen within this time counts as running
 STALLED_SECONDS = 15                 # a job queued this long with no worker running is shown as stalled
 
-TYPES = ("import", "linkcheck", "mail", "export", "data-import")
+TYPES = ("import", "linkcheck", "mail", "export", "data-import", "organisation-delete")
 STATES = ("prepared", "queued", "running", "finished", "failed", "cancelled")
 CANCELLABLE = ("import", "linkcheck")   # the jobs a person starts and watches; a message is not stopped
 

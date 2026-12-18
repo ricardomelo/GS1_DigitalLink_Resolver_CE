@@ -887,6 +887,17 @@
     <form class="dialog-body" id="deletion-form" novalidate>
       <div id="deletion-status" class="status" role="status" aria-live="polite" hidden></div>
       <div id="deletion-content" hidden>
+        <!-- an organisation's last administrator: someone else first, or the organisation too (ADR 0086 §2.3, mock-up 67) -->
+        <div id="deletion-organisation" hidden>
+          <p class="field-msg" id="deletion-org-lede"></p>
+          <label class="deletion-choice"><input type="radio" name="deletion-way" value="admin" id="deletion-way-admin">
+            <span><b data-i18n="deletion.wayAdmin"></b> — <span data-i18n="deletion.wayAdminHint"></span></span></label>
+          <label class="deletion-choice"><input type="radio" name="deletion-way" value="organisation" id="deletion-way-organisation" checked>
+            <span><b data-i18n="deletion.wayOrganisation"></b></span></label>
+          <p id="deletion-users-step" hidden><button type="button" class="btn btn-secondary" id="deletion-open-users" data-i18n="deletion.openUsers"></button></p>
+          <div class="deletion-counts" id="deletion-counts"></div>
+        </div>
+        <div id="deletion-details">
         <div class="deletion-boxes">
           <div class="deletion-box gone">
             <h3 id="deletion-goes-title" data-i18n="deletion.goesTitle"></h3>
@@ -894,6 +905,10 @@
               <li data-i18n="deletion.goesAccount"></li>
               <li data-i18n="deletion.goesSessions"></li>
               <li id="deletion-keys" data-i18n="deletion.goesKeys" data-i18n-params='{"count":0}'></li>
+              <li class="deletion-org-only" id="deletion-goes-people" data-i18n="deletion.goesPeople" data-i18n-params='{"count":0}'></li>
+              <li class="deletion-org-only" data-i18n="deletion.goesOrganisation"></li>
+              <li class="deletion-org-only" data-i18n="deletion.goesOrgKeys"></li>
+              <li class="deletion-org-only" data-i18n="deletion.goesCounts"></li>
             </ul>
           </div>
           <div class="deletion-box stays">
@@ -901,10 +916,20 @@
             <ul>
               <li data-i18n="deletion.staysJournal"></li>
               <li data-i18n="deletion.staysBackups"></li>
+              <li class="deletion-org-only" id="deletion-stays-recalls" data-i18n="deletion.staysRecalls" data-i18n-params='{"count":0}'></li>
             </ul>
           </div>
         </div>
-        <p><button type="button" class="link-button" id="deletion-download" data-i18n="yourData.download"></button></p>
+        <div class="deletion-org-only" id="deletion-records">
+          <h3 data-i18n="deletion.recordsTitle"></h3>
+          <label class="deletion-choice"><input type="radio" name="deletion-records" value="delete" id="deletion-records-delete" checked>
+            <span><b id="deletion-records-delete-label" data-i18n="deletion.recordsDelete" data-i18n-params='{"count":0}'></b> — <span data-i18n="deletion.recordsDeleteHint"></span></span></label>
+          <label class="deletion-choice"><input type="radio" name="deletion-records" value="operator" id="deletion-records-operator">
+            <span><b data-i18n="deletion.recordsOperator"></b> — <span data-i18n="deletion.recordsOperatorHint"></span></span></label>
+        </div>
+        <p><button type="button" class="link-button deletion-org-only" id="deletion-org-export" data-i18n="deletion.exportOrganisation"></button>
+          <span class="field-msg deletion-org-only">·</span>
+          <button type="button" class="link-button" id="deletion-download" data-i18n="yourData.download"></button></p>
         <h3 data-i18n="deletion.confirmTitle"></h3>
         <div class="deletion-fields">
           <div>
@@ -921,6 +946,7 @@
           </div>
         </div>
         <p class="field-msg" id="deletion-note"></p>
+        </div>
       </div>
       <div class="dialog-actions">
         <button type="button" class="btn btn-ghost" id="deletion-cancel" data-i18n="options.cancel"></button>

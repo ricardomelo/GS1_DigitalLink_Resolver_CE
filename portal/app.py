@@ -379,13 +379,16 @@ def session_ends_in() -> float:
     return session.get("since", time.time()) + SESSION_MAX_HOURS * 3600 - time.time()
 
 
-def tenant_blocked(account: dict | None) -> bool:
+def tenant_blocked(account: dict | None, person: bool = True) -> bool:
     """Whether the account belongs to a tenant that was disabled or removed (its users cannot sign in, and their
-    sessions end at the next request)."""
+    sessions end at the next request), or, for a person (not an API key: person False), to an organisation closed for
+    its deletion, except the administrator who asked for it (ADR 0086 §4.3: its records and API keys keep working)."""
     if not account or not account.get("tenant"):
         return False
     tenant = tenants.get(account["tenant"])
-    return tenant is None or tenant["disabled"]
+    if tenant is None or tenant["disabled"]:
+        return True
+    return bool(person and deletion.tenant_closing(tenant) and not deletion.requester(account))
 
 
 def session_valid(username: str) -> bool:
@@ -3871,7 +3874,8 @@ def list_tenants():
             members[account["tenant"]] = members.get(account["tenant"], 0) + 1
     owners = record_owners()
     return jsonify({"tenants": [{**t, "users": members.get(t["id"], 0), "prefixChecks": prefix_checks(t["prefixes"]),
-                                 "records": None if owners is None else owners.get(t["id"], 0)} for t in g.tenants],
+                                 "records": None if owners is None else owners.get(t["id"], 0),
+                                 "deletion": deletion_view(deletion.tenant_closing(t))} for t in g.tenants],
                     "operatorRecords": None if owners is None else owners.get(None, 0),
                     "exportMaximum": exportlimits.maximum(), "gcpTable": gcp_summary(), "support": g.support,
                     # the installation's requirement of a list for safety-critical links (ADR 0074 §2.2)
@@ -5786,11 +5790,42 @@ def deletion_day(at) -> str | None:
 
 
 def deletion_view(value: dict | None) -> dict | None:
-    """A scheduled deletion as the page shows it."""
+    """A scheduled deletion as the page shows it (an account's, or an organisation's with who asked for it and the
+    records' choice)."""
     if not value:
         return None
-    return {"at": store.iso(value["at"]), "day": deletion_day(value["at"]), "requested": store.iso(value.get("requested")),
-            "organisation": bool(value.get("organisation"))}
+    view = {"at": store.iso(value["at"]), "day": deletion_day(value["at"]), "requested": store.iso(value.get("requested")),
+            "organisation": bool(value.get("organisation")), "records": value.get("records")}
+    if value.get("by"):
+        view["by"] = value["by"]
+    return view
+
+
+def organisation_lines(tenant_id: str) -> list[dict] | None:
+    """The data entry API's summary lines of the organisation's records (one per record, with its recall), or None
+    when the resolver cannot be read."""
+    try:
+        status, body = resolver("GET", "/summary")
+    except UpstreamError:
+        return None
+    if status == 404:
+        return []
+    if status != 200 or not isinstance(body, dict):
+        return None
+    tenant_list = getattr(g, "tenants", None) or tenants.load()
+    return [line for line in body.get("data") or [] if gs1.split_anchor(line.get("anchor") or "")
+            and tenants.owner(line["anchor"], tenant_list) == tenant_id]
+
+
+def organisation_counts(tenant_id: str) -> dict:
+    """What deleting the organisation would take (ADR 0086 §3.1): people, records (None when the resolver cannot be
+    read), those that stay because their key has a recall in force, those deleted, domains, API keys that work."""
+    lines = organisation_lines(tenant_id)
+    plan = deletion.records_plan(lines) if lines is not None else {"records": None, "recalls": None, "deleted": None}
+    now = store.now()
+    return {"people": sum(1 for a in users.load().values() if a.get("tenant") == tenant_id), **plan,
+            "domains": len(domains.load(tenant_id)),
+            "apiKeys": sum(1 for doc in apikeys.load(tenant_id) if apikeys.state(doc, now) == "active")}
 
 
 def last_tenant_admin(username: str, account: dict) -> bool:
@@ -5834,6 +5869,9 @@ def deletion_plan():
         "apiKeys": deletion.active_keys(g.user),
         "lastAdmin": last_tenant_admin(g.user, account), "lastServerAdmin": last_server_admin(g.user, account),
         "organisation": tenant_summary(account.get("tenant")),
+        # what goes with the organisation, for its last administrator (ADR 0086 §3.1, delivery 2)
+        "organisationCounts": organisation_counts(account["tenant"]) if last_tenant_admin(g.user, account) else None,
+        "records": list(deletion.RECORDS),
         "support": bool(g.support), "scheduled": deletion_view(g.closing),
     })
 
@@ -5841,10 +5879,12 @@ def deletion_plan():
 @app.post("/portal/api/account/deletion")
 @require_login
 def ask_deletion():
-    """{username, password, code}: the signed-in person asks for their account's deletion (ADR 0086 §3). The user name
-    typed must be theirs; the password (and a code with two-step verification) is checked as a signature, or a single
-    sign-on account must have signed in within 15 minutes. With an e-mailed link: 202 deletion.linkSent; otherwise the
-    account is closed at once: 200 deletion.scheduled with the day."""
+    """{username, password, code, organisation, records}: the signed-in person asks for their account's deletion (ADR
+    0086 §3). The user name typed must be theirs; the password (and a code with two-step verification) is checked as a
+    signature, or a single sign-on account must have signed in within 15 minutes. An organisation's last administrator
+    must send organisation true (the organisation is deleted with the account; 409 deletion.lastAdmin otherwise) and
+    records "delete" (the default) or "operator" (left to the installation). With an e-mailed link: 202
+    deletion.linkSent; otherwise the account is closed at once: 200 deletion.scheduled with the day."""
     if g.support:
         return message("deletion.readOnly", 403)
     if g.closing:
@@ -5855,8 +5895,15 @@ def ask_deletion():
         raise deletion.DeletionError("deletion.nameWrong")
     if last_server_admin(g.user, account):
         raise users.UserError("users.lastAdmin")
-    if last_tenant_admin(g.user, account):         # the organisation with the account: delivery 2 (ADR 0086 §2.3)
-        raise deletion.DeletionError("deletion.lastAdmin", 409)
+    organisation = last_tenant_admin(g.user, account)   # the organisation goes with the account (ADR 0086 §2.3)
+    records = str(data.get("records") or "delete")
+    if organisation:
+        if data.get("organisation") is not True:
+            raise deletion.DeletionError("deletion.lastAdmin", 409,
+                                         organisation=(tenant_summary(account["tenant"]) or {}).get("name", ""))
+        if records not in deletion.RECORDS:
+            raise deletion.DeletionError("deletion.recordsInvalid")
+    choice = {"organisation": True, "records": records} if organisation else None
     if signatures.can_sign(g.user):
         take_signature({"password": data.get("password"), "code": data.get("code")}, "deletion")
         how = "password"
@@ -5865,27 +5912,58 @@ def ask_deletion():
     else:
         raise deletion.DeletionError("deletion.signInAgain", 403)
     if deletion_mail(account):
-        token = tokens.issue(g.user, "delete")
+        token = tokens.issue(g.user, "delete", choice)
         notify.send(g.user, "deletion-confirm", link=tokens.link(token, "delete", notify.link_base()),
                     hours=round(tokens.validity_hours("delete")), days=deletion.grace_days())
         audit.info("user=%s action=deletion-request by=%s", g.user, how)
-        log_event("deletion-request", tenant=g.account_tenant, detail=f"confirmed by {how}; link sent",
+        log_event("deletion-request", tenant=g.account_tenant,
+                  detail=f"confirmed by {how}; link sent{choice_text(choice)}",
                   **({"signatures": g.signatures} if g.get("signatures") else {}))
         return message("deletion.linkSent", 202, params={"email": account.get("email")})
-    value = schedule_deletion(g.user, account, f"confirmed by {how}", g.get("signatures"))
+    value = schedule_deletion(g.user, account, f"confirmed by {how}", g.get("signatures"), choice)
     return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"])})
 
 
-def schedule_deletion(username: str, account: dict, how: str, signed: list | None = None) -> dict:
-    """Closes the account for the grace period, journalled and told by e-mail (ADR 0086 §3.4)."""
-    value = deletion.schedule(username)
+def organisation_name(tenant_id: str | None) -> str:
+    """An organisation's name read from the database (also outside a signed-in request: the e-mailed link's pages)."""
+    return (tenants.get(tenant_id) or {}).get("name", "")
+
+
+def choice_text(choice: dict | None) -> str:
+    """The organisation's part of a deletion, as the journal's detail says it."""
+    return f"; with the organisation, records {choice['records']}" if choice else ""
+
+
+def schedule_deletion(username: str, account: dict, how: str, signed: list | None = None,
+                      choice: dict | None = None) -> dict:
+    """Closes the account for the grace period, journalled and told by e-mail (ADR 0086 §3.4); with choice
+    {organisation, records}, the organisation too, told to its other people and to the server administrators."""
+    value = deletion.schedule(username, bool(choice), (choice or {}).get("records", "delete"))
     day = deletion_day(value["at"])
-    audit.info("user=%s action=deletion-scheduled at=%s", username, store.iso(value["at"]))
+    if choice:
+        closed = deletion.schedule_organisation(account["tenant"], username, value)
+        tell_organisation_closing(account["tenant"], username, closed)
+    audit.info("user=%s action=deletion-scheduled at=%s%s", username, store.iso(value["at"]),
+               f" tenant={account['tenant']} records={choice['records']}" if choice else "")
     log_event("deletion-scheduled", user=username, tenant=account.get("tenant"), actor_tenant=account.get("tenant"),
-              detail=f"{how}; deletion on {day}", **({"signatures": signed} if signed else {}))
+              detail=f"{how}; deletion on {day}{choice_text(choice)}", **({"signatures": signed} if signed else {}))
     notify.send(username, "deletion-scheduled", day=day, days=deletion.grace_days(),
                 link=notify.link_base() + "/portal/")
     return value
+
+
+def tell_organisation_closing(tenant_id: str, username: str, closed: dict) -> None:
+    """organisation-closing to the organisation's other people and to the server administrators (ADR 0086 §5.4): the
+    day, who asked, what happens to the records."""
+    counts = organisation_counts(tenant_id)
+    deleted = counts["deleted"] if closed["records"] == "delete" else 0
+    kept = None if counts["records"] is None else counts["records"] - (deleted or 0)
+    params = {"organisation": organisation_name(tenant_id), "day": deletion_day(closed["at"]), "by": username,
+              "deleted": "—" if deleted is None else deleted, "kept": "—" if kept is None else kept,
+              "link": notify.link_base() + "/portal/"}
+    people = [name for name, a in users.load().items() if a.get("tenant") == tenant_id and name != username]
+    for name in sorted(set(people + monitor.recipients(None))):
+        notify.send(name, "organisation-closing", **params)
 
 
 @app.post("/portal/api/account/deletion/check")
@@ -5896,10 +5974,14 @@ def check_deletion_link():
     if throttle.over(key, BAD_LINKS_PER_ADDRESS):
         return message("password.linkLimit", 429, params={"minutes": LOCKOUT_SECONDS // 60})
     found = tokens.peek((request.get_json(silent=True) or {}).get("token"), DELETE_PURPOSE)
-    if not found or not users.get(found["user"]):
+    account = users.get(found["user"]) if found else None
+    if not account:
         return _bad_deletion_link(key)
     at = store.now() + timedelta(days=deletion.grace_days())
-    return jsonify(user=found["user"], day=deletion_day(at), graceDays=deletion.grace_days())
+    choice = found.get("data") if isinstance(found.get("data"), dict) else None
+    return jsonify(user=found["user"], day=deletion_day(at), graceDays=deletion.grace_days(),
+                   organisation=organisation_name(account.get("tenant")) if choice else None,
+                   records=(choice or {}).get("records"))
 
 
 @app.post("/portal/api/account/deletion/confirm")
@@ -5908,13 +5990,23 @@ def confirm_deletion():
     key = f"link-addr:{client_address()}"
     if throttle.over(key, BAD_LINKS_PER_ADDRESS):
         return message("password.linkLimit", 429, params={"minutes": LOCKOUT_SECONDS // 60})
-    used = tokens.consume((request.get_json(silent=True) or {}).get("token"), DELETE_PURPOSE)
-    account = users.get(used["user"]) if used else None
+    token = (request.get_json(silent=True) or {}).get("token")
+    found = tokens.peek(token, DELETE_PURPOSE)
+    account = users.get(found["user"]) if found else None
     if not account:
         return _bad_deletion_link(key)
     if deletion.closing(account):
         return message("deletion.already", 409, params={"day": deletion_day(account["deletion"]["at"])})
-    value = schedule_deletion(used["user"], account, "confirmed by e-mail")
+    choice = found.get("data") if isinstance(found.get("data"), dict) else None
+    # the last administrator since the link was sent, which asked for the account alone: refused, the link kept
+    if not choice and last_tenant_admin(found["user"], account):
+        return message("deletion.lastAdmin", 409, params={"organisation": organisation_name(account.get("tenant"))})
+    if choice and not account.get("tenant"):
+        choice = None
+    used = tokens.consume(token, DELETE_PURPOSE)
+    if not used:
+        return _bad_deletion_link(key)
+    value = schedule_deletion(used["user"], account, "confirmed by e-mail", choice=choice)
     if session.get("user") == used["user"]:
         session.clear()
     return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"])}, user=used["user"])
@@ -5929,10 +6021,11 @@ def _bad_deletion_link(key: str):
 @require_login
 def cancel_own_deletion():
     """The person cancels their account's deletion during the grace period (ADR 0086 §4.4)."""
+    account = users.get(g.user) or {}
     before = deletion.cancel(g.user)
     if not before:
         return message("deletion.none", 404)
-    deletion_cancelled(g.user, g.user, users.get(g.user) or {})
+    deletion_cancelled(g.user, g.user, account, before)
     return message("deletion.cancelled", 200)
 
 
@@ -5942,26 +6035,51 @@ def cancel_own_deletion():
 def cancel_user_deletion(username):
     """An administrator cancels the deletion of an account they manage (ADR 0086 §4.4)."""
     target = managed_account(username)
-    if not deletion.cancel(username):
+    before = deletion.cancel(username)
+    if not before:
         return message("deletion.none", 404)
-    deletion_cancelled(username, g.user, target)
+    deletion_cancelled(username, g.user, target, before)
     return message("deletion.cancelledFor", 200, params={"user": username})
 
 
-def deletion_cancelled(username: str, by: str, account: dict) -> None:
-    audit.info("user=%s action=deletion-cancel target=%s", by, username)
-    log_event("deletion-cancel", tenant=account.get("tenant"), detail=username if by == username else f"{username} by {by}")
-    notify.send(username, "deletion-cancelled", by=by, when=notify.now_text())
+@app.delete("/portal/api/tenants/<tenant_id>/deletion")
+@require_login
+@server_admin_required
+def cancel_tenant_deletion(tenant_id):
+    """A server administrator cancels an organisation's deletion during the grace period (ADR 0086 §4.4, mock-up 70):
+    the organisation and the account of the administrator who asked for it open again."""
+    if not tenants.get(tenant_id):
+        return message("tenants.unknown", 404)
+    before = deletion.cancel_organisation(tenant_id)
+    if not before:
+        return message("deletion.none", 404)
+    account = users.get(before.get("by")) or {"tenant": tenant_id}
+    deletion_cancelled(before.get("by") or "-", g.user, account, {**before, "organisation": True}, tenant_id)
+    return message("deletion.cancelledOrganisation", 200, params={"name": organisation_name(tenant_id)})
+
+
+def deletion_cancelled(username: str, by: str, account: dict, before: dict, tenant_id: str | None = None) -> None:
+    tenant_id = tenant_id or account.get("tenant")
+    organisation = f" with the organisation {tenant_id}" if before.get("organisation") else ""
+    audit.info("user=%s action=deletion-cancel target=%s%s", by, username, organisation)
+    log_event("deletion-cancel", tenant=tenant_id,
+              detail=(username if by == username else f"{username} by {by}") + organisation)
+    if users.get(username):
+        notify.send(username, "deletion-cancelled", by=by, when=notify.now_text())
 
 
 def delete_due_accounts() -> int:
     """Housekeeping of the worker (hourly): deletes the accounts whose grace period has ended (ADR 0086 §6.1), one at
-    a time under the users' lock; the last e-mail goes before the account. Returns how many."""
+    a time under the users' lock; the last e-mail goes before the account. An organisation's is queued as a job of the
+    worker (queue_due_organisations()), which deletes its administrator's account with it. Returns how many."""
+    queue_due_organisations()
     done = 0
     for username in deletion.due():
         account = users.get(username)
         if not account or not deletion.closing(account):
             continue
+        if deletion.requester(account) and deletion.tenant_closing(tenants.get(account.get("tenant"))):
+            continue                                    # the organisation's job deletes it
         try:
             notify.send(username, "deletion-done", final=True, when=notify.now_text())
             counts = deletion.clean_up(username, revoke_keys=True)
@@ -5975,6 +6093,102 @@ def delete_due_accounts() -> int:
         log_event("account-delete", user=username, tenant=account.get("tenant"), actor_tenant=account.get("tenant"),
                   detail=detail)
         done += 1
+    return done
+
+
+def queue_due_organisations() -> int:
+    """The organisations whose grace period has ended, each queued once as a job of the worker (ADR 0086 §5.3)."""
+    queued = 0
+    for doc in store.col("tenants").find({"deletion.at": {"$lte": store.now()}}, {"deletion": 1}):
+        if jobs.active(deletion.ORGANISATION_JOB, tenant=doc["_id"]):
+            continue
+        jobs.create(deletion.ORGANISATION_JOB, doc["deletion"].get("by") or "-", "queued", 0, tenant=doc["_id"])
+        log.info("deletion: organisation %s queued", doc["_id"])
+        queued += 1
+    return queued
+
+
+def run_organisation_job(job: dict, reporter: "jobs.Reporter") -> None:
+    """Worker: deletes an organisation whose grace period has ended (ADR 0086 §5, §6.2). Its records, a key at a time,
+    each journalled before the data entry API is called with the reason "Organisation deleted" and the administrator
+    who asked as author — unless they are left to the installation; a key with a recall in force always stays. Then
+    what it owns, its people (each with the last message) and the tenant: journalled tenant-remove, told to the server
+    administrators. Ends quietly when the deletion was cancelled; a resolver not answering puts it back in the queue,
+    and the next run goes on from the records that are left."""
+    tid = job["tenant"]
+    tenant = tenants.get(tid)
+    closed = deletion.tenant_closing(tenant)
+    if not closed or closed["at"] > store.now():
+        reporter.finish(skipped=True)
+        return
+    by = closed.get("by") or "-"
+    with app.test_request_context():
+        set_scope(by, {**(users.get(by) or {}), "tenant": tid, "role": "admin"})
+        g.change_reason = deletion.REASON
+        lines = organisation_lines(tid)
+        if lines is None:
+            reporter.defer(600)
+        kept = deletion.kept_keys(lines)
+        anchors = sorted({line["anchor"] for line in lines if line["anchor"] not in kept})
+        deleted = job.get("deleted", 0)
+        if closed["records"] == "delete":
+            for index, anchor in enumerate(anchors, 1):
+                reporter.check_stop()
+                if not deletion.tenant_closing(tenants.get(tid)):       # cancelled meanwhile: what is done stays done
+                    reporter.finish(cancelled=True, deleted=deleted)
+                    return
+                try:
+                    deleted += delete_organisation_key(anchor)
+                except (UpstreamError, JournalUnavailable) as exc:
+                    log.warning("deletion: organisation %s, key %s not deleted yet: %s", tid, anchor,
+                                getattr(exc, "code", type(exc).__name__))
+                    reporter.note(deleted=deleted)
+                    reporter.defer(600)
+                reporter.note(deleted=deleted)
+                reporter.progress(index, len(anchors))
+        left = organisation_lines(tid)
+        if left is None:
+            reporter.defer(600)
+        removed = deletion.remove_organisation(tenant, g.tenants)
+        people = sorted(name for name, a in users.load().items() if a.get("tenant") == tid)
+        for name in people:
+            notify.send(name, "deletion-done", final=True, when=notify.now_text())
+            counts = deletion.clean_up(name, revoke_keys=False)
+            users.remove(name)
+            detail = " ".join(f"{k}={v}" for k, v in counts.items())
+            audit.info("user=%s action=account-delete %s organisation=%s", name, detail, tid)
+            log_event("account-delete", user=name, tenant=tid, actor_tenant=tid, detail=f"{detail} organisation")
+        tenants.remove(tid)
+        detail = " ".join([f'{tenant["name"]} prefixes={",".join(tenant["prefixes"])} records={closed["records"]}',
+                           f"deleted={deleted} left={len(left)} people={len(people)}"]
+                          + [f"{k}={v}" for k, v in removed.items()])
+        log.info("deletion: organisation %s deleted (%s)", tid, detail)
+        audit.info("user=%s action=tenant-remove tenant=%s %s", by, tid, detail)
+        log_event("tenant-remove", user=by, tenant=tid, actor_tenant=tid, detail=detail)
+        for name in monitor.recipients(None):
+            notify.send(name, "organisation-deleted", organisation=tenant["name"], by=by, deleted=deleted,
+                        kept=len(left), people=len(people), when=notify.now_text(),
+                        prefixes=", ".join(tenant["prefixes"]) or "—")
+        reporter.finish(deleted=deleted, kept=len(left))
+
+
+def delete_organisation_key(anchor: str) -> int:
+    """Deletes every record of one key of an organisation being deleted, each journalled first (ADR 0086 §5.3); none
+    when a recall started on the key meanwhile. How many were deleted."""
+    entries, _ = read_entries(anchor)
+    if any(recalls.in_effect(entry) for entry in entries):
+        return 0
+    done = 0
+    for entry in entries:
+        pairs = gs1.pairs_from(entry.get("qualifiers"))
+        try:
+            with journal_first(anchor, pairs, entry, "delete"):
+                delete_one_record(anchor, entry.get("qualifiers") or [])
+        except ValidationError:                         # already gone
+            continue
+        done += 1
+    if done:
+        audit.info("user=%s action=delete anchor=%s records=%d reason=organisation-deleted", g.user, anchor, done)
     return done
 
 
@@ -6431,7 +6645,8 @@ def meta_from_archive(found: dict, entry: dict, anchor: str, pairs) -> None:
 # What the worker runs for each type of job (worker.py). With PORTAL_WORKER=embedded a worker thread runs
 # them inside this process; otherwise the portal-worker service does.
 JOB_RUNNERS = {"import": run_import_job, "linkcheck": run_link_job, "mail": notify.run_mail_job,
-               "export": run_export_job, "data-import": run_data_import_job}
+               "export": run_export_job, "data-import": run_data_import_job,
+               deletion.ORGANISATION_JOB: run_organisation_job}
 # What the worker runs about once an hour, outside any job (worker.HOUSEKEEPING_SECONDS)
 def safety_checks() -> dict:
     """The scheduled checks of the safety-critical links (ADR 0073, section 3), a housekeeping task; the resolver not

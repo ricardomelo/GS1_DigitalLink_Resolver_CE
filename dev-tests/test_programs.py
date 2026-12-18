@@ -132,6 +132,7 @@ PROGRAMS = [
     Program("data_export", "portal", "portal/test_data_export.py"),
     Program("data_import", "portal", "portal/test_data_import.py"),
     Program("account_deletion", "portal", "portal/test_account_deletion.py"),
+    Program("organisation_deletion", "portal", "portal/test_organisation_deletion.py"),
     Program("org_details_e2e", "e2e", "portal/test_org_details_e2e.py"),
     Program("answer_map_e2e", "e2e", "portal/test_answer_map_e2e.py"),
     Program("data_export_e2e", "e2e", "portal/test_data_export_e2e.py"),

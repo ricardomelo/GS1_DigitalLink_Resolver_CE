@@ -4317,7 +4317,13 @@ function tenantRow(tn) {
   if (warnings) prefixCell.append(warnings);
   cell("tenants.users", String(tn.users)).classList.add("count");
   cell("tenants.records", tn.records === null ? "—" : String(tn.records)).classList.add("count");
-  cell("users.state", t(tn.disabled ? "users.disabled" : "users.active"));
+  const state = cell("users.state", t(tn.disabled ? "users.disabled" : "users.active"));
+  if (tn.deletion) {                                 // closed for its deletion (ADR 0086 §4.3, mock-up 70)
+    const detail = el("span", "field-msg tenant-deletion-detail",
+                      t(tn.deletion.records === "operator" ? "tenants.deletionOperator" : "tenants.deletionDelete",
+                        { user: tn.deletion.by || "—" }));
+    state.replaceChildren(el("span", "user-deletion", t("users.deletionOn", { day: deletionDay(tn.deletion.day) })), detail);
+  }
   const actions = document.createElement("div");
   actions.className = "user-actions";
   const button = (key, handler, cls = "btn-ghost") => {
@@ -4329,6 +4335,7 @@ function tenantRow(tn) {
     return b;
   };
   button("users.save", () => saveTenant(tn, { name: name.value, prefixes: tn.prefixes }), "btn-secondary");
+  if (tn.deletion) button("users.cancelDeletion", () => tenantCall("DELETE", tn, undefined, "/deletion"), "btn-secondary");
   button("tenants.open", () => { location.hash = "#organisation?id=" + encodeURIComponent(tn.id); });
   button(tn.disabled ? "users.enable" : "users.disable", () => toggleTenant(tn));
   button("tenants.support", () => openSupport(tn));
@@ -4374,9 +4381,9 @@ async function removeTenant(tn) {
   await tenantCall("DELETE", tn);
 }
 
-async function tenantCall(method, tn, body) {
+async function tenantCall(method, tn, body, sub = "") {
   try {
-    const result = await api(method, "tenants/" + encodeURIComponent(tn.id), body);
+    const result = await api(method, "tenants/" + encodeURIComponent(tn.id) + sub, body);
     tenantsStatus("ok", result.code, result.params);
     loadTenants();
   } catch (e) {
@@ -8205,6 +8212,13 @@ function setupOptions() {
   $("#deletion-cancel").addEventListener("click", () => $("#deletion-dialog").close());
   $("#deletion-close").addEventListener("click", () => $("#deletion-dialog").close());
   $("#deletion-download").addEventListener("click", e => downloadMyData(e, e.currentTarget, $("#deletion-status")));
+  for (const radio of $$("input[name=deletion-way]")) radio.addEventListener("change", deletionWay);
+  $("#deletion-open-users").addEventListener("click", () => { $("#deletion-dialog").close(); location.hash = "#users"; });
+  $("#deletion-org-export").addEventListener("click", () => {
+    $("#deletion-dialog").close();
+    orgState.tab = "export";
+    location.hash = "#organisation";
+  });
   dialog.addEventListener("click", e => { if (e.target === dialog) dialog.close(); });   // click on the backdrop
 }
 
@@ -8230,6 +8244,11 @@ async function openDeletion() {
   deletionStatus();
   $("#deletion-content").hidden = true;
   $("#deletion-submit").hidden = true;
+  $("#deletion-dialog").classList.remove("is-organisation");
+  $("#deletion-organisation").hidden = true;
+  I18N.set($("#deletion-dialog-title"), "deletion.dialogTitle");
+  deletionPlan = null;
+  deletionWay();
   $("#options-dialog").close();
   $("#deletion-dialog").showModal();
   let plan;
@@ -8241,7 +8260,8 @@ async function openDeletion() {
   }
   if (plan.support) return deletionStatus("error", "deletion.readOnly");
   if (plan.lastServerAdmin) return deletionStatus("error", "users.lastAdmin");
-  if (plan.lastAdmin) return deletionStatus("error", "deletion.lastAdmin", { organisation: plan.organisation?.name || "" });
+  deletionPlan = plan;
+  if (plan.lastAdmin) showOrganisationDeletion(plan);
   I18N.set($("#deletion-goes-title"), "deletion.goesTitle", { days: plan.graceDays });
   I18N.set($("#deletion-keys"), "deletion.goesKeys", { count: plan.apiKeys });
   $("#deletion-keys").hidden = !plan.apiKeys;
@@ -8249,11 +8269,48 @@ async function openDeletion() {
   $("#deletion-password-field").hidden = sso;
   $("#deletion-code-field").hidden = sso || !plan.withCode;
   I18N.set($("#deletion-note"), plan.mail ? "deletion.noteMail" : "deletion.noteNow", { days: plan.graceDays });
-  I18N.set($("#deletion-submit"), plan.mail ? "deletion.submitMail" : "deletion.submit");
+  I18N.set($("#deletion-submit"), plan.mail ? "deletion.submitMail"
+                                 : plan.lastAdmin ? "deletion.submitOrganisation" : "deletion.submit");
   $("#deletion-content").hidden = false;
   if (sso && !plan.ssoRecent) return deletionStatus("error", "deletion.signInAgain");
   $("#deletion-submit").hidden = false;
-  $("#deletion-username").focus();
+  deletionWay();
+  if (!plan.lastAdmin) $("#deletion-username").focus();
+}
+
+let deletionPlan = null;
+
+/* The last administrator of an organisation (ADR 0086 §2.3, mock-up 67): make someone else administrator first, or
+   delete the organisation with the account; the counts of what goes, the records' choice. */
+function showOrganisationDeletion(plan) {
+  const c = plan.organisationCounts || {};
+  const number = n => n === null || n === undefined ? "—" : nf(n);
+  $("#deletion-dialog").classList.add("is-organisation");
+  I18N.set($("#deletion-dialog-title"), "deletion.dialogTitleOrganisation");
+  I18N.set($("#deletion-org-lede"), "deletion.orgLede", { organisation: plan.organisation?.name || "" });
+  $("#deletion-way-organisation").checked = true;
+  $("#deletion-records-delete").checked = true;
+  const counts = [["deletion.countPeople", c.people], ["deletion.countRecords", c.records],
+                  ["deletion.countRecalls", c.recalls], ["deletion.countDomains", c.domains],
+                  ["deletion.countKeys", c.apiKeys]].map(([key, n]) => {
+    const span = el("span", "");
+    span.append(el("b", "", number(n)), document.createTextNode(t(key)));
+    return span;
+  });
+  $("#deletion-counts").replaceChildren(...counts);
+  I18N.set($("#deletion-goes-people"), "deletion.goesPeople", { count: number(c.people) });
+  I18N.set($("#deletion-stays-recalls"), "deletion.staysRecalls", { count: number(c.recalls) });
+  $("#deletion-stays-recalls").hidden = !c.recalls;
+  I18N.set($("#deletion-records-delete-label"), "deletion.recordsDelete", { count: number(c.deleted) });
+  $("#deletion-organisation").hidden = false;
+}
+
+/* "Make someone else administrator first" leaves only the way to Users. */
+function deletionWay() {
+  const first = Boolean(deletionPlan?.lastAdmin) && $("#deletion-way-admin").checked;
+  $("#deletion-details").hidden = first;
+  $("#deletion-users-step").hidden = !first;
+  if (deletionPlan) $("#deletion-submit").hidden = first || (deletionPlan.confirm === "sso" && !deletionPlan.ssoRecent);
 }
 
 async function askDeletion(event) {
@@ -8264,6 +8321,8 @@ async function askDeletion(event) {
     const result = await api("POST", "account/deletion", {
       username: $("#deletion-username").value.trim(), password: $("#deletion-password").value,
       code: $("#deletion-code").value.replace(/\s+/g, ""),
+      ...(deletionPlan?.lastAdmin ? { organisation: true,
+                                      records: $("#deletion-records-operator").checked ? "operator" : "delete" } : {}),
     });
     if (result.code === "deletion.scheduled") {        // without mail: closed at once, its sessions ended
       location.replace("login?reason=deletionScheduled");
@@ -8285,7 +8344,12 @@ async function askDeletion(event) {
 function showClosing() {
   const dialog = $("#closing-dialog");
   const render = () => {
-    I18N.set($("#closing-text"), "deletion.closedText", { day: deletionDay(CONFIG.deletion.day) });
+    if (CONFIG.deletion.organisation) {
+      I18N.set($("#closing-text"), "deletion.closedTextOrganisation",
+               { day: deletionDay(CONFIG.deletion.day), organisation: CONFIG.tenant?.name || "" });
+    } else {
+      I18N.set($("#closing-text"), "deletion.closedText", { day: deletionDay(CONFIG.deletion.day) });
+    }
     $("#closing-day").textContent = deletionDay(CONFIG.deletion.day);
   };
   render();

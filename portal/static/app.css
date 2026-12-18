@@ -1209,3 +1209,10 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .closing-day { font-size: 1.25rem; font-weight: 700; color: var(--err); }
 .user-deletion { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .78rem; font-weight: 600;
                  background: #FDECEC; color: #8C1D18; }
+/* An organisation deleted with its last administrator (ADR 0086 §2.3, mock-ups 67 and 70) */
+.deletion-choice { display: flex; gap: .5rem; align-items: flex-start; margin: .4rem 0; }
+.deletion-choice input[type=radio] { flex: 0 0 auto; width: 1rem; height: 1rem; min-height: 0; padding: 0; margin: .2rem 0 0; }
+.deletion-counts { display: flex; gap: 1.2rem; flex-wrap: wrap; margin: .5rem 0 .8rem; font-size: .875rem; }
+.deletion-counts b { display: block; font-size: 1.15rem; }
+#deletion-dialog:not(.is-organisation) .deletion-org-only { display: none; }
+.tenant-deletion-detail { display: block; margin-top: .2rem; }

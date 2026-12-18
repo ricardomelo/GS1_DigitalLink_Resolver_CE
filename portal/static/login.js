@@ -264,7 +264,12 @@ async function openDeleteLink(token) {
       showStatus("error", data.code || "error.unexpected", data.params || { status: res.status }, "#delete-status");
       return;
     }
-    I18N.set($("#delete-lede"), "login.deleteLede", { user: data.user, days: data.graceDays });
+    if (data.organisation) {                           // the organisation goes with the account (ADR 0086 §2.3)
+      I18N.set($("#delete-lede"), data.records === "operator" ? "login.deleteLedeOrganisationKept" : "login.deleteLedeOrganisation",
+               { user: data.user, days: data.graceDays, organisation: data.organisation });
+    } else {
+      I18N.set($("#delete-lede"), "login.deleteLede", { user: data.user, days: data.graceDays });
+    }
     $("#delete-fields").hidden = false;
     $("#delete-submit").focus();
   } catch {

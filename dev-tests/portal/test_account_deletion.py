@@ -166,7 +166,7 @@ r = solo.get("/portal/api/account/deletion")
 check("the plan says when the person is their organisation's last administrator",
       r.get_json().get("lastAdmin") is True, r.get_json())
 r = solo.post("/portal/api/account/deletion", json={"username": "solo", "password": "solo-password-long"})
-check("an organisation's last administrator is refused (the organisation comes with delivery 2)",
+check("an organisation's last administrator is refused without choosing the organisation (ADR 0086 §2.3)",
       r.status_code == 409 and code(r) == "deletion.lastAdmin" and not deletion.closing(users.get("solo")), r.get_json())
 
 root_two = signed_in("root-two")

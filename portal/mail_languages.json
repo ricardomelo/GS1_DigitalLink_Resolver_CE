@@ -249,6 +249,14 @@
    "deletion-done": [
     "Su cuenta se ha eliminado",
     "Hola:\n\nSu cuenta {user} en el portal de gestión de enlaces de {operator} se eliminó el {when} (UTC), con sus preferencias, sesiones y las claves de API que creó. Este es el último mensaje enviado a esta dirección. La pista de auditoría conserva lo que hizo durante el plazo de conservación de la instalación."
+   ],
+   "organisation-closing": [
+    "{organisation} se eliminará el {day}",
+    "Hola:\n\n{by}, última persona administradora de {organisation}, pidió eliminar la organización junto con su propia cuenta, en el portal de gestión de enlaces de {operator}. La organización está cerrada: sus personas ya no pueden entrar, mientras sus registros siguen respondiendo a las lecturas y sus claves de API siguen funcionando. Se eliminará el {day}, con las cuentas de sus personas, prefijos, dominios, marcas, inicio de sesión único y claves de API.\n\nRegistros: {deleted} se eliminarán y {kept} se quedarán con la instalación, respondiendo a las lecturas (los registros en retirada siempre se quedan).\n\nHasta entonces, un administrador del servidor puede cancelar la eliminación en Organizaciones:\n\n{link}\n\nEl registro de auditoría conserva la historia de la organización durante el plazo de retención de la instalación."
+   ],
+   "organisation-deleted": [
+    "{organisation} se eliminó",
+    "Hola:\n\nLa organización {organisation}, cuya eliminación pidió {by}, se eliminó el {when} (UTC) en el portal de gestión de enlaces de {operator}, con las cuentas de sus {people} personas, dominios, marcas, inicio de sesión único y claves de API.\n\nRegistros: se eliminaron {deleted}; {kept} se quedan con la instalación y siguen respondiendo a las lecturas. Sus prefijos ({prefixes}) son ahora de la instalación: asígnelos a otra organización, o elimine sus registros, en Organizaciones.\n\nLos sitios y certificados de sus dominios en el servidor se quitan a mano (scripts/custom-domains.sh list). El registro de auditoría conserva su historia."
    ]
   }
  },
@@ -502,6 +510,14 @@
    "deletion-done": [
     "Votre compte a été supprimé",
     "Bonjour,\n\nVotre compte {user} dans le portail de gestion des liens de {operator} a été supprimé le {when} (UTC), avec vos préférences, vos sessions et les clés d’API que vous avez créées. Ceci est le dernier message envoyé à cette adresse. La piste d’audit conserve ce que vous avez fait pendant la durée de conservation de l’installation."
+   ],
+   "organisation-closing": [
+    "{organisation} sera supprimée le {day}",
+    "Bonjour,\n\n{by}, dernier administrateur de {organisation}, a demandé la suppression de l’organisation avec son propre compte, dans le portail de gestion des liens de {operator}. L’organisation est fermée : ses membres ne peuvent plus se connecter, tandis que ses enregistrements continuent de répondre aux lectures et ses clés d’API de fonctionner. Elle sera supprimée le {day}, avec les comptes de ses membres, ses préfixes, domaines, marques, authentification unique et clés d’API.\n\nEnregistrements : {deleted} seront supprimés et {kept} resteront à l’installation, en répondant aux lectures (les enregistrements sous rappel restent toujours).\n\nD’ici là, un administrateur du serveur peut annuler la suppression dans Organisations :\n\n{link}\n\nLe journal d’audit conserve l’historique de l’organisation pendant la durée de conservation de l’installation."
+   ],
+   "organisation-deleted": [
+    "{organisation} a été supprimée",
+    "Bonjour,\n\nL’organisation {organisation}, dont {by} avait demandé la suppression, a été supprimée le {when} (UTC) dans le portail de gestion des liens de {operator}, avec les comptes de ses {people} membres, ses domaines, marques, authentification unique et clés d’API.\n\nEnregistrements : {deleted} ont été supprimés ; {kept} restent à l’installation et continuent de répondre aux lectures. Ses préfixes ({prefixes}) appartiennent désormais à l’installation : attribuez-les à une autre organisation, ou supprimez leurs enregistrements, dans Organisations.\n\nLes sites et certificats de ses domaines sur l’hôte se retirent à la main (scripts/custom-domains.sh list). Le journal d’audit conserve son historique."
    ]
   }
  },
@@ -755,6 +771,14 @@
    "deletion-done": [
     "Ihr Konto wurde gelöscht",
     "Hallo,\n\nIhr Konto {user} im Linkverwaltungsportal von {operator} wurde am {when} (UTC) gelöscht, mit Ihren Einstellungen, Sitzungen und den API-Schlüsseln, die Sie erstellt haben. Dies ist die letzte Nachricht an diese Adresse. Das Prüfprotokoll bewahrt auf, was Sie getan haben, solange die Aufbewahrungsfrist der Installation läuft."
+   ],
+   "organisation-closing": [
+    "{organisation} wird am {day} gelöscht",
+    "Hallo,\n\n{by}, die letzte Person mit Administratorrechten für {organisation}, hat im Linkverwaltungsportal von {operator} beantragt, die Organisation mit dem eigenen Konto zu löschen. Die Organisation ist geschlossen: Ihre Personen können sich nicht mehr anmelden, während ihre Einträge weiter Scans beantworten und ihre API-Schlüssel weiter funktionieren. Sie wird am {day} gelöscht, mit den Konten ihrer Personen, Präfixen, Domains, Marken, Single Sign-on und API-Schlüsseln.\n\nEinträge: {deleted} werden gelöscht und {kept} bleiben bei der Installation und beantworten weiter Scans (Einträge im Rückruf bleiben immer).\n\nBis dahin kann ein Serveradministrator die Löschung unter Organisationen abbrechen:\n\n{link}\n\nDas Prüfprotokoll bewahrt die Geschichte der Organisation für die Aufbewahrungsfrist der Installation auf."
+   ],
+   "organisation-deleted": [
+    "{organisation} wurde gelöscht",
+    "Hallo,\n\nDie Organisation {organisation}, deren Löschung {by} beantragt hatte, wurde am {when} (UTC) im Linkverwaltungsportal von {operator} gelöscht, mit den Konten ihrer {people} Personen, Domains, Marken, Single Sign-on und API-Schlüsseln.\n\nEinträge: {deleted} wurden gelöscht; {kept} bleiben bei der Installation und beantworten weiter Scans. Ihre Präfixe ({prefixes}) gehören jetzt der Installation: Geben Sie sie unter Organisationen einer anderen Organisation, oder löschen Sie ihre Einträge.\n\nDie Sites und Zertifikate ihrer Domains auf dem Host werden von Hand entfernt (scripts/custom-domains.sh list). Das Prüfprotokoll bewahrt ihre Geschichte auf."
    ]
   }
  },
@@ -1008,6 +1032,14 @@
    "deletion-done": [
     "Il suo account è stato eliminato",
     "Buongiorno,\n\nil suo account {user} nel portale di gestione dei link di {operator} è stato eliminato il {when} (UTC), con le sue preferenze, le sessioni e le chiavi API che ha creato. Questo è l’ultimo messaggio inviato a questo indirizzo. La traccia di controllo conserva ciò che ha fatto per il periodo di conservazione dell’installazione."
+   ],
+   "organisation-closing": [
+    "{organisation} sarà eliminata il {day}",
+    "Buongiorno,\n\n{by}, ultimo amministratore di {organisation}, ha chiesto di eliminare l’organizzazione insieme al proprio account, nel portale di gestione dei link di {operator}. L’organizzazione è chiusa: le sue persone non possono più accedere, mentre i suoi record continuano a rispondere alle letture e le sue chiavi API a funzionare. Sarà eliminata il {day}, con gli account delle sue persone, i prefissi, i domini, i marchi, l’accesso unico e le chiavi API.\n\nRecord: {deleted} saranno eliminati e {kept} resteranno all’installazione, rispondendo alle letture (i record in richiamo restano sempre).\n\nFino ad allora un amministratore del server può annullare l’eliminazione in Organizzazioni:\n\n{link}\n\nIl registro di controllo conserva la storia dell’organizzazione per il periodo di conservazione dell’installazione."
+   ],
+   "organisation-deleted": [
+    "{organisation} è stata eliminata",
+    "Buongiorno,\n\nL’organizzazione {organisation}, di cui {by} aveva chiesto l’eliminazione, è stata eliminata il {when} (UTC) nel portale di gestione dei link di {operator}, con gli account delle sue {people} persone, i domini, i marchi, l’accesso unico e le chiavi API.\n\nRecord: {deleted} sono stati eliminati; {kept} restano all’installazione e continuano a rispondere alle letture. I suoi prefissi ({prefixes}) ora sono dell’installazione: li assegni a un’altra organizzazione, o ne elimini i record, in Organizzazioni.\n\nI siti e i certificati dei suoi domini sull’host si rimuovono a mano (scripts/custom-domains.sh list). Il registro di controllo ne conserva la storia."
    ]
   }
  },
@@ -1261,6 +1293,14 @@
    "deletion-done": [
     "Hesabınız silindi",
     "Merhaba,\n\n{operator} bağlantı yönetim portalındaki {user} hesabınız {when} (UTC) tarihinde tercihleriniz, oturumlarınız ve oluşturduğunuz API anahtarlarıyla birlikte silindi. Bu, bu adrese gönderilen son mesajdır. Denetim izi yaptıklarınızı kurulumun saklama süresi boyunca tutar."
+   ],
+   "organisation-closing": [
+    "{organisation} {day} tarihinde silinecek",
+    "Merhaba,\n\n{organisation} kuruluşunun son yöneticisi {by}, {operator} bağlantı yönetim portalında kuruluşun kendi hesabıyla birlikte silinmesini istedi. Kuruluş kapatıldı: kişileri artık giriş yapamaz; kayıtları ise okutmalara yanıt vermeye, API anahtarları çalışmaya devam eder. Kuruluş {day} tarihinde kişilerinin hesapları, önekleri, alan adları, markaları, kuruluş oturum açması ve API anahtarlarıyla birlikte silinecek.\n\nKayıtlar: {deleted} kayıt silinecek ve {kept} kayıt kurulumda kalarak okutmalara yanıt verecek (geri çağırmadaki kayıtlar her zaman kalır).\n\nO zamana kadar bir sunucu yöneticisi Kuruluşlar bölümünden silmeyi iptal edebilir:\n\n{link}\n\nDenetim kaydı kuruluşun geçmişini kurulumun saklama süresi boyunca tutar."
+   ],
+   "organisation-deleted": [
+    "{organisation} silindi",
+    "Merhaba,\n\nSilinmesini {by} istediği {organisation} kuruluşu, {operator} bağlantı yönetim portalında {when} (UTC) tarihinde {people} kişisinin hesapları, alan adları, markaları, kuruluş oturum açması ve API anahtarlarıyla birlikte silindi.\n\nKayıtlar: {deleted} kayıt silindi; {kept} kayıt kurulumda kalıyor ve okutmalara yanıt vermeye devam ediyor. Önekleri ({prefixes}) artık kurulumun: Kuruluşlar bölümünde bunları başka bir kuruluşa verin veya kayıtlarını silin.\n\nAlan adlarının sunucudaki siteleri ve sertifikaları elle kaldırılır (scripts/custom-domains.sh list). Denetim kaydı geçmişini saklar."
    ]
   }
  },
@@ -1514,6 +1554,14 @@
    "deletion-done": [
     "您的账户已删除",
     "您好：\n\n您在 {operator} 链接管理门户中的账户 {user} 已于 {when}（UTC）删除，包括您的偏好设置、会话以及您创建的 API 密钥。这是发送到此地址的最后一封邮件。审计日志会按本安装的保留期限保留您所做的操作。"
+   ],
+   "organisation-closing": [
+    "{organisation} 将于 {day} 被删除",
+    "您好：\n\n{organisation} 的最后一位管理员 {by} 在 {operator} 的链接管理门户中请求将该组织与其本人账户一起删除。该组织已关闭：其人员无法再登录，但其记录继续响应扫描，其 API 密钥继续有效。它将于 {day} 被删除，连同其人员的账户、前缀、域名、品牌、单点登录和 API 密钥。\n\n记录：{deleted} 条将被删除，{kept} 条将留给本安装并继续响应扫描（处于召回中的记录始终保留）。\n\n在此之前，服务器管理员可以在“组织”中取消删除：\n\n{link}\n\n审计记录在本安装的保留期内保存该组织的历史。"
+   ],
+   "organisation-deleted": [
+    "{organisation} 已被删除",
+    "您好：\n\n由 {by} 请求删除的组织 {organisation} 已于 {when}（UTC）在 {operator} 的链接管理门户中被删除，连同其 {people} 人的账户、域名、品牌、单点登录和 API 密钥。\n\n记录：已删除 {deleted} 条；{kept} 条留给本安装并继续响应扫描。其前缀（{prefixes}）现归本安装所有：请在“组织”中将其分配给另一个组织，或删除其记录。\n\n其域名在主机上的站点和证书需手动移除（scripts/custom-domains.sh list）。审计记录保存其历史。"
    ]
   }
  },
@@ -1767,6 +1815,14 @@
    "deletion-done": [
     "アカウントが削除されました",
     "こんにちは。\n\n{operator} のリンク管理ポータルのアカウント {user} は、{when}（UTC）に、設定、セッション、作成した API キーとともに削除されました。これはこのアドレスに送られる最後のメッセージです。監査証跡はインストールの保存期間のあいだあなたの操作を保持します。"
+   ],
+   "organisation-closing": [
+    "{organisation} は {day} に削除されます",
+    "こんにちは。\n\n{organisation} の最後の管理者である {by} が、{operator} のリンク管理ポータルで、組織を自分のアカウントと一緒に削除するよう依頼しました。組織は閉じられています。組織の人はサインインできなくなりましたが、レコードは引き続き読み取りに応答し、API キーも引き続き使えます。{day} に、組織の人のアカウント、プレフィックス、ドメイン、ブランド、シングルサインオン、API キーとともに削除されます。\n\nレコード: {deleted} 件が削除され、{kept} 件はインストールに残って読み取りに応答します（リコール中のレコードは常に残ります）。\n\nそれまでは、サーバー管理者が「組織」で削除を取り消せます。\n\n{link}\n\n監査証跡は、インストールの保存期間のあいだ組織の履歴を保持します。"
+   ],
+   "organisation-deleted": [
+    "{organisation} は削除されました",
+    "こんにちは。\n\n{by} が削除を依頼した組織 {organisation} は、{when}（UTC）に {operator} のリンク管理ポータルで、{people} 人のアカウント、ドメイン、ブランド、シングルサインオン、API キーとともに削除されました。\n\nレコード: {deleted} 件を削除しました。{kept} 件はインストールに残り、引き続き読み取りに応答します。プレフィックス（{prefixes}）は現在インストールのものです。「組織」で別の組織に割り当てるか、そのレコードを削除してください。\n\nホスト上のドメインのサイトと証明書は手作業で削除します（scripts/custom-domains.sh list）。監査証跡はその履歴を保持します。"
    ]
   }
  },
@@ -2020,6 +2076,14 @@
    "deletion-done": [
     "계정이 삭제되었습니다",
     "안녕하세요.\n\n{operator} 링크 관리 포털의 {user} 계정이 {when}(UTC)에 환경 설정, 세션, 만든 API 키와 함께 삭제되었습니다. 이 메시지가 이 주소로 보내는 마지막 메시지입니다. 감사 기록은 설치의 보존 기간 동안 수행한 작업을 보관합니다."
+   ],
+   "organisation-closing": [
+    "{organisation}은(는) {day}에 삭제됩니다",
+    "안녕하세요.\n\n{organisation}의 마지막 관리자인 {by}님이 {operator}의 링크 관리 포털에서 조직을 본인 계정과 함께 삭제하도록 요청했습니다. 조직은 닫혔습니다. 조직의 사람들은 더 이상 로그인할 수 없지만, 레코드는 계속 스캔에 응답하고 API 키도 계속 작동합니다. {day}에 조직 사람들의 계정, 접두어, 도메인, 브랜드, 통합 로그인, API 키와 함께 삭제됩니다.\n\n레코드: {deleted}개는 삭제되고 {kept}개는 설치에 남아 계속 스캔에 응답합니다(리콜 중인 레코드는 항상 남습니다).\n\n그때까지 서버 관리자가 조직에서 삭제를 취소할 수 있습니다.\n\n{link}\n\n감사 기록은 설치의 보존 기간 동안 조직의 이력을 보관합니다."
+   ],
+   "organisation-deleted": [
+    "{organisation}이(가) 삭제되었습니다",
+    "안녕하세요.\n\n{by}님이 삭제를 요청한 조직 {organisation}이(가) {when}(UTC)에 {operator}의 링크 관리 포털에서 {people}명의 계정, 도메인, 브랜드, 통합 로그인, API 키와 함께 삭제되었습니다.\n\n레코드: {deleted}개가 삭제되었고, {kept}개는 설치에 남아 계속 스캔에 응답합니다. 접두어({prefixes})는 이제 설치의 것입니다. 조직에서 다른 조직에 배정하거나 해당 레코드를 삭제하십시오.\n\n호스트에 있는 도메인의 사이트와 인증서는 수동으로 제거합니다(scripts/custom-domains.sh list). 감사 기록은 그 이력을 보관합니다."
    ]
   }
  },
@@ -2273,6 +2337,14 @@
    "deletion-done": [
     "आपका खाता हटा दिया गया",
     "नमस्ते,\n\n{operator} के लिंक प्रबंधन पोर्टल में आपका खाता {user} {when} (UTC) को आपकी प्राथमिकताओं, सत्रों और आपके बनाए API कुंजियों के साथ हटा दिया गया। यह इस पते पर भेजा गया अंतिम संदेश है। ऑडिट ट्रेल इंस्टॉलेशन की प्रतिधारण अवधि तक आपके कार्य रखता है।"
+   ],
+   "organisation-closing": [
+    "{organisation} को {day} को हटाया जाएगा",
+    "नमस्ते,\n\n{organisation} के अंतिम व्यवस्थापक {by} ने {operator} के लिंक प्रबंधन पोर्टल में संगठन को अपने खाते के साथ हटाने का अनुरोध किया है। संगठन बंद है: इसके लोग अब साइन इन नहीं कर सकते, जबकि इसके रिकॉर्ड स्कैन का उत्तर देते रहते हैं और इसकी API कुंजियाँ काम करती रहती हैं। इसे {day} को इसके लोगों के खातों, प्रीफ़िक्स, डोमेन, ब्रांड, सिंगल साइन-ऑन और API कुंजियों के साथ हटा दिया जाएगा।\n\nरिकॉर्ड: {deleted} हटाए जाएँगे और {kept} इंस्टॉलेशन के पास रहकर स्कैन का उत्तर देते रहेंगे (रिकॉल के अधीन रिकॉर्ड हमेशा रहते हैं)।\n\nतब तक कोई सर्वर व्यवस्थापक संगठन में हटाना रद्द कर सकता है:\n\n{link}\n\nऑडिट ट्रेल इंस्टॉलेशन की प्रतिधारण अवधि तक संगठन का इतिहास रखता है।"
+   ],
+   "organisation-deleted": [
+    "{organisation} हटा दिया गया",
+    "नमस्ते,\n\nसंगठन {organisation}, जिसे हटाने का अनुरोध {by} ने किया था, {when} (UTC) को {operator} के लिंक प्रबंधन पोर्टल में अपने {people} लोगों के खातों, डोमेन, ब्रांड, सिंगल साइन-ऑन और API कुंजियों के साथ हटा दिया गया।\n\nरिकॉर्ड: {deleted} हटाए गए; {kept} इंस्टॉलेशन के पास रहते हैं और स्कैन का उत्तर देते रहते हैं। इसके प्रीफ़िक्स ({prefixes}) अब इंस्टॉलेशन के हैं: संगठन में उन्हें किसी दूसरे संगठन को दें, या उनके रिकॉर्ड हटाएँ।\n\nहोस्ट पर इसके डोमेन की साइटें और प्रमाणपत्र हाथ से हटाए जाते हैं (scripts/custom-domains.sh list)। ऑडिट ट्रेल इसका इतिहास रखता है।"
    ]
   }
  },
@@ -2526,6 +2598,14 @@
    "deletion-done": [
     "حُذف حسابك",
     "مرحبًا،\n\nحُذف حسابك {user} في بوابة إدارة الروابط لدى {operator} في {when} (UTC)، مع تفضيلاتك وجلساتك ومفاتيح API التي أنشأتها. هذه آخر رسالة تُرسل إلى هذا العنوان. يحتفظ سجل التدقيق بما قمت به طوال مدة الاحتفاظ في هذا التثبيت."
+   ],
+   "organisation-closing": [
+    "ستُحذف {organisation} في {day}",
+    "مرحبًا،\n\nطلب {by}، آخر مسؤول في {organisation}، حذف المؤسسة مع حسابه، في بوابة إدارة الروابط لدى {operator}. المؤسسة مغلقة: لم يعد بإمكان أشخاصها تسجيل الدخول، بينما تواصل سجلاتها الاستجابة للقراءات وتظل مفاتيح API الخاصة بها تعمل. ستُحذف في {day} مع حسابات أشخاصها وبادئاتها ونطاقاتها وعلاماتها وتسجيل الدخول الموحّد ومفاتيح API.\n\nالسجلات: سيُحذف {deleted} منها وسيبقى {kept} لدى التثبيت ويستجيب للقراءات (تبقى السجلات قيد الاستدعاء دائمًا).\n\nوحتى ذلك الحين يمكن لمسؤول الخادم إلغاء الحذف في المؤسسات:\n\n{link}\n\nيحتفظ سجل التدقيق بتاريخ المؤسسة طوال مدة الاحتفاظ في التثبيت."
+   ],
+   "organisation-deleted": [
+    "حُذفت {organisation}",
+    "مرحبًا،\n\nحُذفت المؤسسة {organisation}، التي طلب {by} حذفها، في {when} (UTC) في بوابة إدارة الروابط لدى {operator}، مع حسابات أشخاصها وعددهم {people} ونطاقاتها وعلاماتها وتسجيل الدخول الموحّد ومفاتيح API.\n\nالسجلات: حُذف {deleted} منها؛ ويبقى {kept} لدى التثبيت ويواصل الاستجابة للقراءات. أصبحت بادئاتها ({prefixes}) الآن للتثبيت: امنحها لمؤسسة أخرى، أو احذف سجلاتها، في المؤسسات.\n\nتُزال مواقع نطاقاتها وشهاداتها على الخادم يدويًا (scripts/custom-domains.sh list). ويحتفظ سجل التدقيق بتاريخها."
    ]
   }
  }

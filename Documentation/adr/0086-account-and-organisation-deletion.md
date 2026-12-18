@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Decided** (15 December 2026); three deliveries (§11): 1 **delivered** (session 98, code `0cdf9e4`) |
+| Status | **Decided** (15 December 2026); three deliveries (§11): 1 **delivered** (session 98, code `0cdf9e4`), 2 **delivered** (session 99, code `bf46620`; §12) |
 | Backlog item | 11.2, *A user deletes their own account and the data related to it and to their organisation* |
 | Decided by | the owner's item of 27 November 2026 and standing decision of 7 December 2026 (the recommended option on every question); mock-ups 66 to 70 (Drive folder *Mock-ups 11.2 account and organisation deletion (session 98)*, with the script that drew them on the real portal) taken as approved: (1) **anyone deletes their own account** from *Options* → *Your data*, after the archive of ADR 0085 is offered; (2) an organisation's **last enabled administrator** either makes someone else administrator first or **deletes the organisation with the account**; (3) the person confirms with **their password** (and a code of their app when they use two-step verification) and, when mail is on and the account has an address, by **a link sent by e-mail**; (4) a **grace period** of 30 days (`PORTAL_DELETION_GRACE_DAYS`) in which the account, or the organisation, is closed but can be restored; (5) at its end **everything the portal can delete is deleted**, and what it cannot — the sealed journal, the imported journal, the backups — **stays for its own retention**, which the dialog, the e-mail and the privacy notice say; (6) **records still on packs**: the administrator chooses to delete the organisation's records or to **leave them to the installation** (they keep answering scans); records under a **recall in force always stay** and pass to the installation; (7) e-mail at every step, to the person, and for an organisation to its other people and to the server administrators. Not taken: §9 |
 | Related | [ADR 0001](0001-portal-state-in-mongodb.md) §3.5 (journal retention), [ADR 0002](0002-tenants.md) (organisations), [ADR 0004](0004-e-mail.md) (single-use links), [ADR 0017](0017-privacy-notice.md) (privacy notice), [ADR 0026](0026-journal-integrity.md) (the sealed journal), [ADR 0034](0034-session-records.md) (sessions), [ADR 0044](0044-encrypted-backups-and-sealed-secrets.md) (backups), [ADR 0072](0072-second-factor.md) (two-step verification), [ADR 0075](0075-reason-for-change-and-signature.md) (signatures), [ADR 0078](0078-records-switched-off-and-recalls.md) (recalls), [ADR 0085](0085-data-export-and-import.md) (the archives) |
@@ -166,3 +166,27 @@ The dialog, the e-mail and the default privacy notice (`privacy.default`, ADR 00
    server administrators, tests.
 3. **The documents**: user guide, operator's guide (the grace period, backups, restores), privacy notice's default
    text, threat model, developer guide, CHANGELOG, `features.md`.
+
+## 12. Delivery notes
+
+Delivery 2 (session 99, code `bf46620`) made three choices the sections above left open:
+
+1. **The closed organisation is not marked disabled.** §4.3 compares it with a server administrator's *Disable*, but a
+   disabled organisation's API keys stop working (`app.tenant_blocked()`), which §4.3 does not want. The organisation
+   keeps its own state instead: `tenants.deletion` `{at, requested, by, records}` (§8 said `{at, by, records,
+   wasDisabled}`: with nothing disabled there is nothing to restore, and `requested` is kept as on the account).
+   `tenant_blocked()` refuses its people but the one who asked, and ignores the closing for API keys. Its people's
+   sessions end when it is closed, as on a *Disable*.
+2. **A recall keeps its whole key.** §5.2 keeps "records under a recall in force, with the record of their key". The
+   job keeps every record of a key that has any record under a recall in force (a product's, or a batch's): the
+   notice, the key's own record and the other batches' records answer as they did, and the dialog's count of records
+   that stay is the count of those keys' records. The key is read again just before it is deleted, so a recall
+   started during the grace period, or during the job, keeps it too.
+3. **The choice travels with the link.** The single-use link (`tokens.data`) carries `{organisation, records}`, so
+   the confirmation does what the password confirmed. A link for the account alone is refused (409
+   `deletion.lastAdmin`, the link kept) when its person has since become the organisation's last administrator.
+
+The job (`organisation-delete`) is queued by the hourly housekeeping once the day has passed, one per organisation;
+it ends quietly when the deletion was cancelled, checks for a cancellation between keys, and goes back to the queue
+for 10 minutes when the resolver or the journal does not answer, the next run going on from the records left. Its
+events are by the administrator who asked, with the reason *Organisation deleted*, in the organisation's trail.

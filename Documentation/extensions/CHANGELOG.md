@@ -2,6 +2,26 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### Deleting an organisation with its last administrator (session 99)
+- **Added: the organisation goes with its last administrator** (backlog item 11.2, delivery 2 of 3;
+  [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `bf46620`): an organisation's last enabled
+  administrator who opens *Delete my account…* now chooses between making someone else administrator first (the dialog
+  leads to *Users*) and **deleting the organisation with the account**. The dialog counts what goes (people, records,
+  domains, API keys) and the records that stay because their key has a recall in force, and asks what to do with the
+  records on packs: **delete them** (the default) or **leave them to the installation**, where they keep answering
+  scans. The choice is confirmed as before (password, and the e-mailed link). The organisation is then **closed** for
+  the same 30 days: its other people's sessions end and they cannot sign in, the administrator who asked sees only the
+  closed page (now naming the organisation), while its **records keep answering scans and its API keys keep working**.
+  Its other people and every server administrator receive *organisation-closing* with the day and how many records will
+  be deleted and kept; server administrators see *Deletion on <day>* in *Organisations*, with who asked and the choice,
+  and can **cancel it** there (`DELETE /portal/api/tenants/<id>/deletion`). At the end a worker job deletes the records a
+  key at a time, each journalled with the reason *Organisation deleted*, never a key with a recall in force; then the
+  organisation's domains, brands, forwarding rules, single sign-on, API keys, request counts, alerts, pending changes,
+  jobs and archives, its people (each with a last message) and the organisation itself (`tenant-remove`); its prefixes
+  and any records left pass to the installation, and the server administrators receive *organisation-deleted*. Texts
+  and the two messages in the twelve languages; new program `organisation_deletion` (55 checks; 17 mutations, all
+  caught), `account_deletion_e2e` extended (29), one more row in the authorisation matrix (382).
+
 ## 3.9.0 — 15 December 2026
 
 An organisation's data moves with it, and people can leave (backlog items 11.1 and 11.2, sessions 96 to 98,

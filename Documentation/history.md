@@ -2827,3 +2827,16 @@ sections since 3.8.0 (export and import of an organisation's data, the notice th
 healthcare, the GS1 Barcode Syntax badges, the fixed tab icon, deleting one's own account) became release 3.9.0, `master`
 moved to it, and the release was merged into `upstream`, which pull request #134 to the official project follows.
 
+## Session 99 — deleting an organisation with its last administrator; item 11.2, delivery 2
+
+The second delivery of [ADR 0086](adr/0086-account-and-organisation-deletion.md) (`bf46620`) lets an organisation's last
+administrator take the organisation with them, as mock-ups 67 and 70 showed: the dialog counts what goes and asks
+whether the records on packs are deleted or left to the installation, the organisation is closed for thirty days while
+its records keep answering and its API keys keep working, its people and the server administrators are told at once,
+and a server administrator can cancel it in *Organisations*. A worker job then deletes the records one key at a time,
+each journalled before the data entry API is called, and keeps every key with a recall in force, read again just before
+its turn. Three gaps in the record were settled in its new section 12: the closed organisation is not marked disabled,
+since that would stop its API keys; a recall keeps its whole key; the choice travels inside the e-mailed link. Seventeen
+mutations were all caught, three after a check was added: the recall read again per key, the day checked by the job,
+and the session records removed (until then held only by the block on every request).
+

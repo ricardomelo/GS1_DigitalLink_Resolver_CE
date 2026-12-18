@@ -88,6 +88,7 @@ flowchart LR
     de -->|"own user: the records"| db
     portal -->|"own user"| db
     worker --> db
+    worker -->|"bearer token: imports, an organisation's deletion"| de
     worker -->|"link checks"| targets
     portal --> idp
     worker --> mail
@@ -107,7 +108,7 @@ flowchart LR
 | `web-service` (resolver) | `/{AI}/{value}[/{qualifier}/{value}…]`, compressed links and EPC forms (one segment), `/.well-known/gs1resolver`, `/_click`, `/_brand/{prefix}`, `/favicon.ico`, `/robots.txt`, `/heartbeat` (with `settings`: `current` or `stale`, the only internal state it tells anyone, ADR 0053); GET, HEAD, OPTIONS; no authentication | port 4000 | `web_server/src/web_namespace.py:24-227` |
 | `data-entry-service` | `/api/new`, `/api/validate`, `/api/summary`, `/api/index`, `/api/{AI}/{value}` (GET, PUT, DELETE), `/api/docs`; bearer token; `/api/heartbeat` open | port 3000 | `data_entry_server/src/data_entry_namespace.py:54-65`, `:68-292` |
 | `portal-service` | pages, `/portal/api/*` (session), `/portal/api/v1/*` (API key), sign-in, recovery and SSO routes, `/portal/healthz` | port 8000 | `portal/app.py:696-3576`, `portal/api_v1.py:109-249` |
-| `portal-worker` | nothing | jobs, housekeeping, monitoring; outbound HTTP, DNS, SMTP | `portal/app.py:3559-3566` |
+| `portal-worker` | nothing | jobs (imports and an organisation's deletion write records through the data entry API), housekeeping, monitoring; outbound HTTP, DNS, SMTP | `portal/app.py:3559-3566` |
 | `database-service` | nothing when bound to loopback (the default, ADR 0030) | port 27017, bound as `DATABASE_BIND_ADDRESS` | `docker-compose.yml:19`, `scripts/install.sh:307` |
 
 ### 2.2 Data stores

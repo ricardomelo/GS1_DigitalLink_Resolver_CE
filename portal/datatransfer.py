@@ -202,6 +202,7 @@ def organisation_settings(scope: str | None, tenant: dict | None) -> dict:
         "createdBy": tenant.get("createdBy") if tenant else None,
         "details": {"values": plain(kept), "updated": plain(updated), "updatedBy": by},
         "requestLogDays": (tenant or {}).get("logDays"),
+        "timeZone": (tenant or {}).get("timeZone") or None,          # its own, None: the installation's (ADR 0087)
         "exportLimits": exportlimits.limits_of(tenant),
         "strictMode": {"enabled": strict["strict"], "updated": strict["updated"], "updatedBy": strict["updatedBy"]},
         "safetyChecks": safetylinks.frequency(scope),

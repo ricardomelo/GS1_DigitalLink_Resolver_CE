@@ -56,7 +56,7 @@ def require_key(scope: str | None = None):
             if not header.startswith("Bearer "):
                 return _refuse("api.keyMissing", 401, challenge)
             key = apikeys.authenticate(header[len("Bearer "):].strip())
-            if not key or portal.tenant_blocked({"tenant": key.get("tenant")}):
+            if not key or portal.tenant_blocked({"tenant": key.get("tenant")}, person=False):
                 return _refuse("api.keyInvalid", 401, challenge)
             g.api_key_seen = key                          # for the log of calls, even when refused below
             if not apikeys.allowed(key, portal.client_address()):     # the key's addresses (ADR 0076 §3)

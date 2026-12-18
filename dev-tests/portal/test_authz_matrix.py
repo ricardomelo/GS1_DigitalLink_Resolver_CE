@@ -448,6 +448,7 @@ ROUTES = [
     Route("PUT", "/portal/api/reason/required", AD, "/portal/api/reason/required", {}),
     Route("PUT", "/portal/api/signature/required", AD, "/portal/api/signature/required", {}),
     Route("PUT", "/portal/api/organisation/details", AD, "/portal/api/organisation/details", {}),
+    Route("PUT", "/portal/api/organisation/time-zone", AD, "/portal/api/organisation/time-zone", {}),   # ADR 0087
     Route("GET", "/portal/api/approvals", ED, "/portal/api/approvals"),
     Route("POST", "/portal/api/approvals/<pending_id>/approve", ED, "/portal/api/approvals/{pending}/approve",
           other="pending"),
@@ -519,6 +520,9 @@ ROUTES = [
           other="tenant", server="reach"),
     Route("DELETE", "/portal/api/tenants/<tenant_id>", SV, "/portal/api/tenants/{tenant}", other="tenant",
           server="reach"),
+    # a server administrator cancels an organisation's deletion (ADR 0086 §4.4)
+    Route("DELETE", "/portal/api/tenants/<tenant_id>/deletion", SV, "/portal/api/tenants/{tenant}/deletion",
+          other="tenant", server="reach"),
     Route("PUT", "/portal/api/exports/maximum", SV, "/portal/api/exports/maximum", {}),
     # an organisation's archive imported (ADR 0085 §5): the installation's, never during support access
     Route("POST", "/portal/api/organisation/import/parts", SV + ("no-support",), "/portal/api/organisation/import/parts",

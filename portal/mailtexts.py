@@ -537,6 +537,18 @@ TEXTS = {
         "pt-BR": ("Sua conta foi excluída",
                   "Olá,\n\nSua conta {user} no portal de gestão de links de {operator} foi excluída em {when} (UTC), com as suas preferências, sessões e as chaves de API que você criou. Esta é a última mensagem enviada a este endereço. A trilha de auditoria guarda o que você fez pelo prazo de retenção da instalação."),
     },
+    "organisation-closing": {
+        "en-GB": ("{organisation} will be deleted on {day}",
+                  "Hello,\n\n{by}, the last administrator of {organisation}, asked for the organisation to be deleted with their account, in the link management portal of {operator}. The organisation is closed: its people can no longer sign in, while its records keep answering scans and its API keys keep working. It will be deleted on {day}, with its people's accounts, prefixes, domains, brands, single sign-on and API keys.\n\nRecords: {deleted} will be deleted and {kept} will stay with the installation, answering scans (records under a recall always stay).\n\nUntil then a server administrator can cancel the deletion in Organisations:\n\n{link}\n\nThe audit trail keeps the organisation's history for the installation's retention."),
+        "pt-BR": ("{organisation} será excluída em {day}",
+                  "Olá,\n\n{by}, última pessoa administradora de {organisation}, pediu a exclusão da organização junto com a própria conta, no portal de gestão de links de {operator}. A organização está encerrada: as pessoas dela não entram mais no portal, enquanto os registros continuam respondendo às leituras e as chaves de API continuam funcionando. Ela será excluída em {day}, com as contas das pessoas, prefixos, domínios, marcas, login único e chaves de API.\n\nRegistros: {deleted} serão excluídos e {kept} ficarão com a instalação, respondendo às leituras (registros sob recall sempre ficam).\n\nAté lá um administrador do servidor pode cancelar a exclusão em Organizações:\n\n{link}\n\nA trilha de auditoria guarda o histórico da organização pelo prazo de retenção da instalação."),
+    },
+    "organisation-deleted": {
+        "en-GB": ("{organisation} was deleted",
+                  "Hello,\n\nThe organisation {organisation}, whose deletion {by} asked for, was deleted on {when} (UTC) in the link management portal of {operator}, with its {people} people's accounts, domains, brands, single sign-on and API keys.\n\nRecords: {deleted} were deleted; {kept} stay with the installation and keep answering scans. Its prefixes ({prefixes}) are now the installation's: give them to another organisation, or delete their records, in Organisations.\n\nThe sites and certificates of its domains on the host are removed by hand (scripts/custom-domains.sh list). The audit trail keeps its history."),
+        "pt-BR": ("{organisation} foi excluída",
+                  "Olá,\n\nA organização {organisation}, cuja exclusão {by} pediu, foi excluída em {when} (UTC) no portal de gestão de links de {operator}, com as contas das suas {people} pessoas, domínios, marcas, login único e chaves de API.\n\nRegistros: {deleted} foram excluídos; {kept} ficam com a instalação e continuam respondendo às leituras. Os prefixos dela ({prefixes}) agora são da instalação: dê-os a outra organização, ou exclua os registros, em Organizações.\n\nOs sites e certificados dos domínios dela no servidor são removidos à mão (scripts/custom-domains.sh list). A trilha de auditoria guarda o histórico dela."),
+    },
     "data-export-support": {
         "en-GB": ("A server administrator exported the data of {organisation}",
                   "Hello,\n\n"

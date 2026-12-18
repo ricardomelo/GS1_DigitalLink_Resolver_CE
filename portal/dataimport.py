@@ -47,13 +47,14 @@ import sso
 import store
 import targets
 import tenants
+import timezones
 import users
 from users import UserError
 
 NEW_ID = "new-organisation"          # the organisation a preview into a new one stands for
 SSO_FILE = "sso.json"
 IMPORTED = "journal_imported"
-SETTINGS = ("details", "requestLogDays", "exportLimits", "strictMode", "safetyChecks", "targetHosts",
+SETTINGS = ("details", "requestLogDays", "timeZone", "exportLimits", "strictMode", "safetyChecks", "targetHosts",
             "secondFactorRequired", "approvalRequired", "reasonRequired", "signatureRequired")
 SETTING_ERRORS = (ValueError, UserError, secondfactor.SecondFactorError)
 SHOWN = 50                           # the refused and differing items a preview names, per part
@@ -338,6 +339,8 @@ def apply_settings(organisation: dict, tenant_id: str, prefixes: list[str], take
         setting("details", lambda: details.save(tenant_id, values, prefixes, user, taken))
     if organisation.get("requestLogDays"):
         setting("requestLogDays", lambda: requestlog.set_tenant_days(tenant_id, organisation["requestLogDays"]))
+    if organisation.get("timeZone"):                     # an IANA name this installation may not know (ADR 0087 §6)
+        setting("timeZone", lambda: timezones.save(tenant_id, organisation["timeZone"], user))
     if organisation.get("exportLimits"):
         setting("exportLimits", lambda: exportlimits.set_limits(tenant_id, organisation["exportLimits"]))
     if (organisation.get("strictMode") or {}).get("enabled"):

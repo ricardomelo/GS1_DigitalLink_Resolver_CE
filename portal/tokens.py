@@ -44,25 +44,27 @@ def validity_hours(purpose: str) -> float:
     return max(value, 1 / 60)
 
 
-def issue(user: str, purpose: str) -> str:
-    """A new token for the user (the earlier one of that purpose stops working); only its hash is stored."""
+def issue(user: str, purpose: str, data: dict | None = None) -> str:
+    """A new token for the user (the earlier one of that purpose stops working); only its hash is stored. data: what the
+    link confirms besides the user (a deletion's organisation and records, ADR 0086 §3.3), returned by peek() and
+    consume()."""
     if purpose not in PURPOSES:
         raise ValueError(f"token purpose {purpose!r} unknown")
     token = secrets.token_urlsafe(32)
     now = store.now()
     _col().delete_many({"user": user, "purpose": purpose})
     _col().insert_one({"_id": _hash(token), "purpose": purpose, "user": user, "created": now,
-                       "expiresAt": now + timedelta(hours=validity_hours(purpose))})
+                       "expiresAt": now + timedelta(hours=validity_hours(purpose)), **({"data": data} if data else {})})
     return token
 
 
 def peek(token: str, purposes=PASSWORD_PURPOSES) -> dict | None:
-    """{"user", "purpose", "expiresAt"} of a valid token of one of the purposes, without using it; None when unknown,
+    """{"user", "purpose", "expiresAt", "data"?} of a valid token of one of the purposes, without using it; None when unknown,
     expired or of another purpose (a deletion's link never sets a password, nor the reverse: ADR 0086 §3.3)."""
     if not isinstance(token, str) or not 20 <= len(token) <= 100:
         return None
     return _col().find_one({"_id": _hash(token), "expiresAt": {"$gt": store.now()}, "purpose": {"$in": list(purposes)}},
-                           {"_id": 0, "user": 1, "purpose": 1, "expiresAt": 1})
+                           {"_id": 0, "user": 1, "purpose": 1, "expiresAt": 1, "data": 1})
 
 
 def consume(token: str, purposes=PASSWORD_PURPOSES) -> dict | None:

@@ -16,6 +16,7 @@ import gs1
 import linkdates
 import monitor
 import requestlog
+import timezones
 import safetylinks
 import store
 import tenants
@@ -61,12 +62,13 @@ def find(lines: list[dict], tenant_list: list[dict], now: datetime) -> dict:
     return found
 
 
-def lines(links: list[dict], count: int) -> str:
-    """The links as the message lists them, ends in the installation's time zone; "(+N)" for those left out."""
+def lines(links: list[dict], count: int, zone=None) -> str:
+    """The links as the message lists them, ends in the organisation's time zone (zone; the installation's by default,
+    ADR 0087); "(+N)" for those left out."""
     out = []
     for link in links[:MAX_LINES]:
         moment = datetime.strptime(link["until"], linkdates.STORED).replace(tzinfo=timezone.utc)
-        when = moment.astimezone(requestlog.zone()).strftime("%Y-%m-%d %H:%M")
+        when = moment.astimezone(zone or requestlog.zone()).strftime("%Y-%m-%d %H:%M")
         out.append(f"{link['record']} {link['linktype']} [{','.join(link['hreflang']) or '-'}] {link['href']} "
                    f"→ {when}{' (!)' if link['safety'] else ''}")
     if count > MAX_LINES:
@@ -83,9 +85,10 @@ def check_scope(tenant_id: str | None, found: dict | None, now) -> str | None:
                                tenant=tenant_id)
     links = found.get(tenant_id or "*") or []
     detail = {"count": len(links), "links": links[:MAX_LINES]}
+    zone = timezones.of_id(tenant_id)                   # the organisation's time zone (ADR 0087 §3.4)
     return monitor._update(doc_id(tenant_id), "alert" if links else "ok", detail, now, templates, tenant=tenant_id,
-                           params={"count": len(links), "links": lines(links, len(links)),
-                                   "zone": str(requestlog.zone()), "days": linkdates.WARNING_DAYS},
+                           params={"count": len(links), "links": lines(links, len(links), zone),
+                                   "zone": str(zone), "days": linkdates.WARNING_DAYS},
                            remind_hours=EVERY.total_seconds() / 3600)
 
 

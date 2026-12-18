@@ -8,8 +8,9 @@ left open (the resolver's rule, web_server/src/web_logic.py link_state()).
 The editor, the import and the tenant API give a date in any of these forms (parse()):
 
 - an instant with its offset, RFC 3339: 2027-04-01T00:00:00-03:00, 2027-04-01T03:00Z (the tenant API, an export);
-- a date and a time without an offset, in the installation's time zone (PORTAL_TIME_ZONE, the request log's;
-  zone()): 2027-04-01T00:00, 2027-04-01 00:00 (the editor, a spreadsheet);
+- a date and a time without an offset, in the time zone of the organisation the request reaches (zone():
+  timezones.current(), ADR 0087; the installation's, PORTAL_TIME_ZONE, for the operator and an organisation without
+  its own): 2027-04-01T00:00, 2027-04-01 00:00 (the editor, a spreadsheet);
 - a date alone, in that time zone: the start of that day for validFrom, the end of that day (the next day's midnight)
   for validUntil, so that "until 31 March" answers through 31 March (ADR 0077 section 2.4).
 
@@ -20,7 +21,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 from gs1 import ValidationError
-from requestlog import zone
+import timezones
 
 FIELDS = ("validFrom", "validUntil")
 STORED = "%Y-%m-%dT%H:%M:%SZ"
@@ -30,6 +31,11 @@ _STORED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 _DATE = re.compile(r"(\d{4})-(\d{2})-(\d{2})")
 _LOCAL = re.compile(r"(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?")
 _OFFSET = re.compile(r"(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?([Zz]|[+-]\d{2}:\d{2})")
+
+
+def zone():
+    """The zone dates are read and written in: the organisation's of this request (ADR 0087)."""
+    return timezones.current()
 
 
 def stored(moment: datetime) -> str:

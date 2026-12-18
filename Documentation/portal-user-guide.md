@@ -234,10 +234,33 @@ and its sessions end. If you sign in during that time you see only a page with t
 organisation's administrators can cancel it too, in *Users*. When the days are over the account is deleted and a last
 message says so.
 
-> [!NOTE]
-> An organisation's last administrator cannot delete their account yet: make someone else administrator first, in
-> *Users*. Deleting an organisation together with its last administrator comes with a later version. The last server
-> administrator of an installation cannot delete their account either.
+The last server administrator of an installation cannot delete their account: make someone else server administrator
+first.
+
+#### Deleting the organisation with its last administrator
+
+If you are your organisation's last enabled administrator, the dialog is **Delete my account and the organisation**,
+because no one would be left to manage it. Choose:
+
+- **Make someone else administrator first** — then delete only your account; **Open Users** takes you there.
+- **Delete the organisation with my account** — the dialog counts what goes: its people, records, domains and API
+  keys, and how many records are **under a recall**. The organisation's accounts (each person receives an e-mail),
+  prefixes, domains, brands, forwarding rules, single sign-on, API keys, settings and daily request counts are deleted.
+
+**The records on packs** are the codes already printed on products. Choose **Delete the N records** (the default): scans
+of those codes then answer *not found*. Or choose **Leave the records to the installation**: they keep answering scans,
+and the server administrators decide later what to do with them. Records under a recall always stay with the
+installation, with every other record of their key, so the recall notice keeps reaching people who hold the product.
+**Export the organisation's data** first if you want a copy of everything (*Organisation* → *Export everything*).
+
+Confirm as for your own account (user name, password, the app's code, and the e-mailed link, which names the
+organisation). The organisation is then **closed for the same 30 days**: its other people's sessions end and they cannot
+sign in, while its **records keep answering scans and its API keys keep working**, so nothing on the packs changes
+before the day. You see the closed page, naming the organisation, where **Cancel the deletion** opens the account and
+the organisation again. The organisation's people and every server administrator are told by e-mail on the day you
+confirm, and a server administrator can cancel it in *Organisations*. On the day, the records are deleted one at a
+time, each kept in the audit trail with the reason *Organisation deleted* and you as its author; then the rest of the
+organisation and its accounts.
 
 ### Two-step verification
 
@@ -391,7 +414,8 @@ Each target is one web page or document. For each target fill in:
   type's name in the link's language (Portuguese or English) — and a new one if you change the language later.
 - **Validity dates…** (optional) — when the target starts and stops answering: a campaign's dates, or the moment a
   leaflet's new version replaces the current one. Give **Starts** and **Ends** as a date and, if you want, a time, in
-  the installation's time zone, named under the fields (for example *Times in America/Sao_Paulo*). A date without a
+  your organisation's time zone (chosen in its **Details**; the installation's until it chooses one), named under the
+  fields (for example *Times in America/Sao_Paulo*, or *Times in Europe/Lisbon, the organisation Acme's*). A date without a
   time means the whole day: a start at 00:00, an end at 24:00 — *Ends 31/03/2027* answers through 31 March. Outside its
   dates a target does not exist for the resolver: someone who asks for it receives the next version, the product's
   target of that type, or *not available* — never the ended page. A chip on the target says **Scheduled** (not started),
@@ -886,7 +910,7 @@ the records the list shows —, one row per target, with the column titles in yo
 | Language | `pt`, `en`, `pt-BR`… |
 | Title | the target's title |
 | Default | *yes* on the default target of the record |
-| Valid from | the target's start, in the installation's time zone: a date (the whole day) or a date and time; empty for none |
+| Valid from | the target's start, in your organisation's time zone: a date (the whole day) or a date and time; empty for none |
 | Valid until | the target's end, the same way: the last day it answers, or the date and time it stops |
 
 The Excel file also has reference sheets: **Link types** (code, name, description), **Keys** and
@@ -903,7 +927,7 @@ buttons.
 
 Use the exported spreadsheet as a template. Rows with the same key, identifier and qualifiers form one
 record; the **Default** column marks the target that opens first. **Valid from** and **Valid until** take a date (the
-whole day), a date and time, or an Excel date, in the installation's time zone; a date that cannot be read is pointed
+whole day), a date and time, or an Excel date, in your organisation's time zone; a date that cannot be read is pointed
 out in its row. The older *Forward query string* column is still accepted and ignored (the query string is always
 passed on).
 
@@ -1178,6 +1202,12 @@ belong to no organisation (the operator's).
   still resolve.
 - **Remove**: only an organisation without users; its prefixes and records go back to the operator, and its audit
   trail is kept.
+- **Deletion on <day>**: an organisation whose last administrator asked for its deletion with their account
+  ([Deleting the organisation with its last administrator](#deleting-the-organisation-with-its-last-administrator)).
+  The status says who asked and whether its records will be deleted or left to the installation. Every server
+  administrator received an e-mail when it was confirmed. **Cancel the deletion** opens the organisation and that
+  administrator's account again, as they were. On the day, its prefixes and any records left come to the operator
+  (*organisation deleted* e-mail, with the counts); give them to another organisation, or delete them.
 - **GS1 Company Prefix length table**: GS1's list of how many digits each GS1 Company Prefix has
   (`GCPPrefixFormatList.xml`; GS1 gives access on request since December 2025). Choose the file and **Upload list**: the
   page compresses it, the portal checks it (a refused file names the problem, and the list in use stays) and replaces
@@ -1274,6 +1304,16 @@ page's structured data in the GS1 Web Vocabulary, which applications read ([ADR 
 change in the audit trail (*Organisation details changed*, with the names of the fields only), and the tab says who
 changed them last and when. The organisation's administrators and the server administrators change them; in support
 access the tab is read only.
+
+The tab ends with the organisation's **Time zone** ([ADR 0087](adr/0087-organisation-time-zone.md)): **The
+installation's** (the default, named with its offset) or any zone of the list, each with its offset now. Its people then
+read and type the targets' validity dates in that zone, in the editor and in spreadsheets; the tenant API reads a date
+without an offset in it; the daily message about links about to end gives the ends in it; a deletion's day is counted in
+it. Dates already saved do not move: a target that ended at midnight in the old zone shows, after the change, the hour
+that moment has in the new one. *Requests* and the *Overview* keep counting days in the installation's time zone, which
+they name. **Save details** saves it too, and the change is in the audit trail. The operator's page shows the
+installation's zone, set by the operator in the server's configuration. *Organisations* shows an organisation's zone
+under its name when it has its own.
 
 **Exports** is changed on the tab itself: the most rows one export may hold for **Readers**, **Editors** and the
 organisation's **API keys** (the tenant API's record listing reaches only that many records). Leave a field empty to

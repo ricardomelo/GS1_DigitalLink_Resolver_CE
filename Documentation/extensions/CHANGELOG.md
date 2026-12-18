@@ -2,6 +2,58 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.10.0 — 18 December 2026
+
+An organisation can leave with its last administrator, and keeps its own time zone (backlog items 11.2 and 11.4,
+session 99, [ADR 0086](../adr/0086-account-and-organisation-deletion.md) and
+[ADR 0087](../adr/0087-organisation-time-zone.md)): an organisation's last administrator deletes the organisation with
+their account after thirty days in which its records keep answering scans and a server administrator can cancel it,
+its records deleted one by one in the audit trail or left to the installation, and those under a recall always kept;
+the default privacy notice says how deletion works; and each organisation chooses the time zone in which its people
+read and type the dates of its links. A minor release: nothing to migrate and nothing to add to `.env`.
+**Operators:** a backup first, as before any update (`sudo scripts/resolver-backup.sh`), then `git pull` and
+`docker compose up -d --build`. If you published your own privacy notice, add to it how an account or an organisation
+is deleted (the user guide's *Privacy notice*).
+
+### A time zone per organisation (session 99)
+- **Added: an organisation's time zone** (backlog item 11.4; [ADR 0087](../adr/0087-organisation-time-zone.md); code
+  `6b80910`): the organisation's page, tab *Details*, ends with **Time zone**: the installation's (`PORTAL_TIME_ZONE`, the
+  default) or any IANA zone, each named with its offset. Its people then read and type link validity dates in it, in the
+  editor (which names it as the organisation's) and in spreadsheets; the tenant API reads dates without an offset in it;
+  the daily message about links about to end gives the ends in it; a deletion's day is counted in it. No saved date
+  moves. The request log, *Requests* and the *Overview* keep the installation's days. Server administrators set it for
+  any organisation (not in support access) and see it in *Organisations*; the operator's codes keep `PORTAL_TIME_ZONE`.
+  The change is journalled (`time-zone`), and the zone travels in the organisation's archive (`organisation.json`
+  `timeZone`). Texts in the twelve languages; new program `org_time_zone` (30 checks; 16 mutations, all caught),
+  `org_details_e2e` extended (19), one more row in the authorisation matrix (384). Nothing to add to `.env`.
+
+### Deleting an organisation with its last administrator (session 99)
+- **Added: the organisation goes with its last administrator** (backlog item 11.2, delivery 2 of 3;
+  [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `bf46620`): an organisation's last enabled
+  administrator who opens *Delete my account…* now chooses between making someone else administrator first (the dialog
+  leads to *Users*) and **deleting the organisation with the account**. The dialog counts what goes (people, records,
+  domains, API keys) and the records that stay because their key has a recall in force, and asks what to do with the
+  records on packs: **delete them** (the default) or **leave them to the installation**, where they keep answering
+  scans. The choice is confirmed as before (password, and the e-mailed link). The organisation is then **closed** for
+  the same 30 days: its other people's sessions end and they cannot sign in, the administrator who asked sees only the
+  closed page (now naming the organisation), while its **records keep answering scans and its API keys keep working**.
+  Its other people and every server administrator receive *organisation-closing* with the day and how many records will
+  be deleted and kept; server administrators see *Deletion on <day>* in *Organisations*, with who asked and the choice,
+  and can **cancel it** there (`DELETE /portal/api/tenants/<id>/deletion`). At the end a worker job deletes the records a
+  key at a time, each journalled with the reason *Organisation deleted*, never a key with a recall in force; then the
+  organisation's domains, brands, forwarding rules, single sign-on, API keys, request counts, alerts, pending changes,
+  jobs and archives, its people (each with a last message) and the organisation itself (`tenant-remove`); its prefixes
+  and any records left pass to the installation, and the server administrators receive *organisation-deleted*. Texts
+  and the two messages in the twelve languages; new program `organisation_deletion` (55 checks; 17 mutations, all
+  caught), `account_deletion_e2e` extended (29), one more row in the authorisation matrix (382).
+- **Documents: deleting an account or an organisation** (backlog item 11.2, delivery 3 — the item is done; `9ed6aa4`): the
+  default privacy notice gains a section *Deleting an account*, in the twelve languages (the grace period, what the
+  sealed audit trail and the backups keep, an organisation's records deleted or left to the operator, recalls kept);
+  the user guide explains deleting the organisation with its last administrator and *Organisations*' **Cancel the
+  deletion**; the operator's guide the closed organisation, the job and its log lines, the domains' sites removed by
+  hand and a backup restored after the day; the threat model shows the worker writing records through the data entry
+  API. Operators who published their own privacy notice should add the same points to it.
+
 ## 3.9.0 — 15 December 2026
 
 An organisation's data moves with it, and people can leave (backlog items 11.1 and 11.2, sessions 96 to 98,

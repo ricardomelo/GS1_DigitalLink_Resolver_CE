@@ -364,8 +364,26 @@ Rules, checked on the server:
 line `deletion: account <name> deleted (…)` to the portal's log and the event `account-delete` to the journal. The
 journal keeps the person's earlier events for its retention, and the nightly backups keep the account for
 `RETENTION_DAYS`: **a backup restored after a deletion brings the account back** — delete it again (*Users* →
-*Remove*), using those log lines and events to find which. The last server administrator and an organisation's last
-administrator cannot delete their accounts.
+*Remove*), using those log lines and events to find which. The last server administrator cannot delete their account.
+
+**An organisation deleted with its last administrator** (ADR 0086 §2.3, §5): an organisation's last enabled
+administrator may delete the organisation with their account, choosing to delete its records or to leave them to the
+installation. The organisation is then closed for the same grace period — its other people cannot sign in, but it is
+not marked disabled: its records keep answering scans and its API keys keep working — and every server administrator
+receives *organisation-closing* (the day, who asked, the records that will be deleted and kept). In that time a server
+administrator can cancel it in *Organisations* (**Cancel the deletion**), which opens the organisation and the
+requester's account again. At the end the worker's housekeeping queues one job per organisation (log line
+`deletion: organisation <id> queued`); the job deletes the records a key at a time, each journalled first with the
+reason *Organisation deleted* and the requester as author, keeps every key that has a record under a recall in force,
+then removes the organisation's domains, brands, forwarding rules, single sign-on, API keys, request counts, alerts,
+pending changes, jobs and archives, its people and the organisation (`deletion: organisation <id> deleted (…)`,
+journal `tenant-remove` with the counts), and sends *organisation-deleted* to the server administrators. When the
+resolver or the journal does not answer, the job waits 10 minutes and goes on from the records left. Its prefixes, and
+the records left (all of them when the administrator chose to leave them, and those under a recall), pass to the
+operator: give them to another organisation, or delete them. The sites and certificates of its domains on the host are
+removed by hand, as for any domain removed (`scripts/custom-domains.sh list`). A backup restored after the day brings
+the organisation back: remove it again, after giving away or deleting its records, using the log lines and the
+`tenant-remove` event.
 
 **Moving an organisation between installations** ([ADR 0085](../adr/0085-data-export-and-import.md)): on the old
 installation its administrators (or a server administrator) use **Export everything** on the organisation's page; on
@@ -849,8 +867,10 @@ The footer of every page links to `/portal/privacy`, the installation's privacy 
 ([ADR 0017](../adr/0017-privacy-notice.md)), open to anyone. Until a server administrator publishes a version in the
 portal (*Privacy notice*), it shows a default text in the reader's language with `RESOLVER_ORG_NAME` and the days
 requests are kept; it says that the installation is the operator's sole responsibility and that the software comes "as
-is". Each publication is a version kept in the portal's database (`privacy_notice`, part of the backup). Write the
-operator's own notice before going to production.
+is", and how an account (and, with its last administrator, an organisation) is deleted: the grace period, what the
+sealed audit trail and the backups keep ([ADR 0086](../adr/0086-account-and-organisation-deletion.md) §7). Each
+publication is a version kept in the portal's database (`privacy_notice`, part of the backup). Write the operator's own
+notice before going to production, saying the grace period, the journal's retention and `RETENTION_DAYS` it uses.
 
 ## The installation's appearance
 
@@ -927,7 +947,8 @@ space the log uses is shown on the same tab, where a server administrator can al
 of it, then at every further 5 %. What counts is the collection's used pages plus its indexes; MongoDB reuses the
 space of deleted events but does not shrink its files — to give it back to the disk, run
 `db.runCommand({compact: "requests"})` in the `resolver_log` database during a quiet hour. The portal's worker counts each day's events per key
-once an hour into the portal's collection `request_daily`, in the days of `PORTAL_TIME_ZONE` (the installer writes
+once an hour into the portal's collection `request_daily`, in the days of `PORTAL_TIME_ZONE` (for every organisation,
+whatever time zone it chose for its dates: ADR 0087 §4; the installer writes
 the server's), kept `PORTAL_STATS_DAYS` (800) days. The daily backup keeps `resolver_log` too (`mongodump` cannot leave
 a whole database out).
 

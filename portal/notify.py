@@ -56,7 +56,7 @@ TEMPLATES = {
     "approval-requested": "alerts", "approval-approved": "security", "approval-rejected": "security",
     "approval-expired": "security", "approval-conflict": "security",
     "deletion-confirm": "account", "deletion-scheduled": "account", "deletion-cancelled": "account",
-    "deletion-done": "account",
+    "deletion-done": "account", "organisation-closing": "account", "organisation-deleted": "account",
 }
 # Waits before each new try after a temporary failure, in minutes; after the last, the message has failed.
 RETRY_MINUTES = (1, 5, 15, 60, 120)

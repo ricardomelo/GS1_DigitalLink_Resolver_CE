@@ -21,6 +21,13 @@
   and any records left pass to the installation, and the server administrators receive *organisation-deleted*. Texts
   and the two messages in the twelve languages; new program `organisation_deletion` (55 checks; 17 mutations, all
   caught), `account_deletion_e2e` extended (29), one more row in the authorisation matrix (382).
+- **Documents: deleting an account or an organisation** (backlog item 11.2, delivery 3 — the item is done; `9ed6aa4`): the
+  default privacy notice gains a section *Deleting an account*, in the twelve languages (the grace period, what the
+  sealed audit trail and the backups keep, an organisation's records deleted or left to the operator, recalls kept);
+  the user guide explains deleting the organisation with its last administrator and *Organisations*' **Cancel the
+  deletion**; the operator's guide the closed organisation, the job and its log lines, the domains' sites removed by
+  hand and a backup restored after the day; the threat model shows the worker writing records through the data entry
+  API. Operators who published their own privacy notice should add the same points to it.
 
 ## 3.9.0 — 15 December 2026
 

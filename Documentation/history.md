@@ -2840,3 +2840,8 @@ since that would stop its API keys; a recall keeps its whole key; the choice tra
 mutations were all caught, three after a check was added: the recall read again per key, the day checked by the job,
 and the session records removed (until then held only by the block on every request).
 
+The third delivery, the documents (`9ed6aa4`), closed item 11.2: the default privacy notice now says how an account or an
+organisation is deleted and what the audit trail and the backups keep, in the twelve languages; the user guide and the
+operator's guide explain the organisation's deletion, its cancellation and what an operator does after a restore; the
+threat model's diagram gained the worker's calls to the data entry API, which imports already made.
+

@@ -234,10 +234,33 @@ and its sessions end. If you sign in during that time you see only a page with t
 organisation's administrators can cancel it too, in *Users*. When the days are over the account is deleted and a last
 message says so.
 
-> [!NOTE]
-> An organisation's last administrator cannot delete their account yet: make someone else administrator first, in
-> *Users*. Deleting an organisation together with its last administrator comes with a later version. The last server
-> administrator of an installation cannot delete their account either.
+The last server administrator of an installation cannot delete their account: make someone else server administrator
+first.
+
+#### Deleting the organisation with its last administrator
+
+If you are your organisation's last enabled administrator, the dialog is **Delete my account and the organisation**,
+because no one would be left to manage it. Choose:
+
+- **Make someone else administrator first** — then delete only your account; **Open Users** takes you there.
+- **Delete the organisation with my account** — the dialog counts what goes: its people, records, domains and API
+  keys, and how many records are **under a recall**. The organisation's accounts (each person receives an e-mail),
+  prefixes, domains, brands, forwarding rules, single sign-on, API keys, settings and daily request counts are deleted.
+
+**The records on packs** are the codes already printed on products. Choose **Delete the N records** (the default): scans
+of those codes then answer *not found*. Or choose **Leave the records to the installation**: they keep answering scans,
+and the server administrators decide later what to do with them. Records under a recall always stay with the
+installation, with every other record of their key, so the recall notice keeps reaching people who hold the product.
+**Export the organisation's data** first if you want a copy of everything (*Organisation* → *Export everything*).
+
+Confirm as for your own account (user name, password, the app's code, and the e-mailed link, which names the
+organisation). The organisation is then **closed for the same 30 days**: its other people's sessions end and they cannot
+sign in, while its **records keep answering scans and its API keys keep working**, so nothing on the packs changes
+before the day. You see the closed page, naming the organisation, where **Cancel the deletion** opens the account and
+the organisation again. The organisation's people and every server administrator are told by e-mail on the day you
+confirm, and a server administrator can cancel it in *Organisations*. On the day, the records are deleted one at a
+time, each kept in the audit trail with the reason *Organisation deleted* and you as its author; then the rest of the
+organisation and its accounts.
 
 ### Two-step verification
 
@@ -1178,6 +1201,12 @@ belong to no organisation (the operator's).
   still resolve.
 - **Remove**: only an organisation without users; its prefixes and records go back to the operator, and its audit
   trail is kept.
+- **Deletion on <day>**: an organisation whose last administrator asked for its deletion with their account
+  ([Deleting the organisation with its last administrator](#deleting-the-organisation-with-its-last-administrator)).
+  The status says who asked and whether its records will be deleted or left to the installation. Every server
+  administrator received an e-mail when it was confirmed. **Cancel the deletion** opens the organisation and that
+  administrator's account again, as they were. On the day, its prefixes and any records left come to the operator
+  (*organisation deleted* e-mail, with the counts); give them to another organisation, or delete them.
 - **GS1 Company Prefix length table**: GS1's list of how many digits each GS1 Company Prefix has
   (`GCPPrefixFormatList.xml`; GS1 gives access on request since December 2025). Choose the file and **Upload list**: the
   page compresses it, the portal checks it (a refused file names the problem, and the list in use stays) and replaces

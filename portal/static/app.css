@@ -1216,3 +1216,6 @@ body:not([data-operator-view="true"]) .needs-operator-view { display: none !impo
 .deletion-counts b { display: block; font-size: 1.15rem; }
 #deletion-dialog:not(.is-organisation) .deletion-org-only { display: none; }
 .tenant-deletion-detail { display: block; margin-top: .2rem; }
+/* A time zone per organisation (ADR 0087, mock-up 71) */
+.time-zone-select { width: 100%; max-width: 28rem; }
+.tenant-time-zone { display: block; margin-top: .2rem; }

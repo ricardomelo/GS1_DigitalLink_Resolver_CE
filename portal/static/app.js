@@ -2437,6 +2437,7 @@ function orgDetails(d) {
   label.append(check, el("span", "", t("details.publishLabel")));
   pub.append(label);
   out.push(pub);
+  if (d.timeZone) out.push(orgTimeZone(d));
   const state = el("p", "field-msg", x.updated ? t("details.updated", { when: formatWhen(x.updated), user: x.updatedBy || "—" }) : "");
   state.id = "org-details-state";
   if (x.editable) {
@@ -2450,8 +2451,48 @@ function orgDetails(d) {
   return out;
 }
 
+/* The organisation's time zone (ADR 0087 §2, mock-up 71): the installation's by default; the operator's codes keep it. */
+function orgTimeZone(d) {
+  const z = d.timeZone;
+  const set = el("fieldset", "details-set");
+  set.id = "org-time-zone";
+  set.append(el("legend", "", t("timeZone.group")));
+  const grid = el("div", "details-grid");
+  const cell = el("div", "wide");
+  if (d.operator) {
+    cell.append(el("p", "details-note", t("timeZone.operator", { zone: z.installation })));
+  } else {
+    const label = el("label", "", t("timeZone.label"));
+    label.htmlFor = "org-time-zone-select";
+    const select = el("select");
+    select.id = "org-time-zone-select";
+    select.className = "time-zone-select";
+    select.append(new Option(t("timeZone.installation", { zone: z.installation, offset: z.installationOffset }), ""));
+    const choices = z.choices.length ? z.choices : (z.zone ? [[z.zone, ""]] : []);
+    for (const [name, offset] of choices) select.append(new Option(offset ? `${name} (${offset})` : name, name));
+    select.value = z.zone || "";
+    select.disabled = !z.editable;
+    cell.append(label, select, el("p", "details-note", t("timeZone.note")),
+                el("p", "details-note", t("timeZone.requests", { zone: z.installation })));
+    if (z.updated) cell.append(el("p", "details-note", t("details.updated", { when: formatWhen(z.updated), user: z.by || "—" })));
+  }
+  grid.append(cell);
+  set.append(grid);
+  return set;
+}
+
 async function saveOrgDetails() {
   const d = orgState.data;
+  const zone = $("#org-time-zone-select");
+  if (zone && !zone.disabled && zone.value !== (d.timeZone.zone || "")) {
+    try {
+      const result = await api("PUT", "organisation/time-zone", { tenant: d.id, timeZone: zone.value });
+      d.timeZone = { ...d.timeZone, ...result.timeZone };
+    } catch (e) {
+      orgStatus("error", e.code, e.params);
+      return;
+    }
+  }
   const value = id => $("#org-details-" + id).value;
   const body = { published: $("#org-details-published").checked, glnDeclared: $("#org-details-glnDeclared").checked };
   for (const [, fields] of DETAILS_GROUPS) for (const [field] of fields) body[field] = value(field);
@@ -4310,7 +4351,11 @@ function tenantRow(tn) {
   };
   const name = input("name", tn.name, "tenants.name");
   name.maxLength = 80;
-  cell("tenants.name", name);
+  const nameCell = cell("tenants.name", name);
+  if (tn.timeZone) {                                 // its own time zone (ADR 0087 §2.3)
+    const zone = el("span", "field-msg tenant-time-zone", t("tenants.timeZone", { zone: tn.timeZone }));
+    nameCell.append(zone);
+  }
   const prefixCell = cell("tenants.prefixes", tn.prefixes.join(", "));         // changed on the organisation's page
   prefixCell.classList.add("code");
   const warnings = prefixWarnings(tn.prefixChecks);
@@ -7183,7 +7228,12 @@ function setupRowDates(li, data) {
       input.addEventListener("change", () => { refreshRowDates(li); scheduleWarnings(); });
     }
   }
-  I18N.set($(".dates-zone", li), "link.datesZone", { zone: CONFIG.timeZone || "UTC" });
+  if (CONFIG.timeZoneOrganisation) {                  // the organisation's own zone (ADR 0087 §3.1, mock-up 72)
+    I18N.set($(".dates-zone", li), "link.datesZoneOrganisation",
+             { zone: CONFIG.timeZone, organisation: CONFIG.timeZoneOrganisation });
+  } else {
+    I18N.set($(".dates-zone", li), "link.datesZone", { zone: CONFIG.timeZone || "UTC" });
+  }
   const open = !!(data.validFrom || data.validUntil);
   box.hidden = !open;
   toggle.setAttribute("aria-expanded", String(open));

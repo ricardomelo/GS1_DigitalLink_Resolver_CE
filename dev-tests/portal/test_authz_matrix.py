@@ -448,6 +448,7 @@ ROUTES = [
     Route("PUT", "/portal/api/reason/required", AD, "/portal/api/reason/required", {}),
     Route("PUT", "/portal/api/signature/required", AD, "/portal/api/signature/required", {}),
     Route("PUT", "/portal/api/organisation/details", AD, "/portal/api/organisation/details", {}),
+    Route("PUT", "/portal/api/organisation/time-zone", AD, "/portal/api/organisation/time-zone", {}),   # ADR 0087
     Route("GET", "/portal/api/approvals", ED, "/portal/api/approvals"),
     Route("POST", "/portal/api/approvals/<pending_id>/approve", ED, "/portal/api/approvals/{pending}/approve",
           other="pending"),

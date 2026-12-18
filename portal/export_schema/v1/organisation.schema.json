@@ -132,6 +132,13 @@
    ],
    "minimum": 1
   },
+  "timeZone": {
+   "type": [
+    "string",
+    "null"
+   ],
+   "description": "the organisation's own IANA time zone; null: the installation's (ADR 0087)"
+  },
   "exportLimits": {
    "type": "object",
    "properties": {

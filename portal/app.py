@@ -72,6 +72,7 @@ import about
 import breached
 import reasons
 import signatures
+import timezones
 import recalls
 import recallwalk
 import requestlog
@@ -1846,8 +1847,11 @@ def config():
               for ai, (name, _) in gs1.PRIMARY_KEYS.items()],
         rules=gs1.browser_rules(),
         languages=gs1.LANGUAGES,
-        # the time zone of the links' validity dates as the editor shows and takes them (ADR 0077 section 2.4)
-        timeZone=str(requestlog.zone()), linkWarningDays=linkdates.WARNING_DAYS,
+        # the time zone of the links' validity dates as the editor shows and takes them (ADR 0077 section 2.4): the
+        # organisation's the request reaches (ADR 0087), and its name when it is the organisation's own
+        timeZone=str(timezones.current()), linkWarningDays=linkdates.WARNING_DAYS,
+        timeZoneOrganisation=(tenant_name(g.tenant) if g.tenant and timezones.name_of(
+            next((t for t in g.tenants if t["id"] == g.tenant), None)) else None),
         # the five safety-critical link types, which a record switched off keeps (ADR 0078 §2.2)
         safetyTypes=list(safety.SAFETY_TYPES),
         importLimits=sheet.limits(),
@@ -3875,7 +3879,7 @@ def list_tenants():
     owners = record_owners()
     return jsonify({"tenants": [{**t, "users": members.get(t["id"], 0), "prefixChecks": prefix_checks(t["prefixes"]),
                                  "records": None if owners is None else owners.get(t["id"], 0),
-                                 "deletion": deletion_view(deletion.tenant_closing(t))} for t in g.tenants],
+                                 "deletion": deletion_view(deletion.tenant_closing(t), t["id"])} for t in g.tenants],
                     "operatorRecords": None if owners is None else owners.get(None, 0),
                     "exportMaximum": exportlimits.maximum(), "gcpTable": gcp_summary(), "support": g.support,
                     # the installation's requirement of a list for safety-critical links (ADR 0074 §2.2)
@@ -3970,6 +3974,9 @@ def organisation_page():
         "reason": {**reasons.setting(chosen), "editable": not g.support},
         "signature": {**signatures.setting(chosen), "editable": not g.support},
         "details": {**details_view(tenant), "editable": not g.support, "countries": sorted(details.COUNTRIES)},
+        # its time zone (ADR 0087 §2): the operator's is PORTAL_TIME_ZONE, read only
+        "timeZone": {**timezones.view(tenant), "editable": bool(tenant) and not g.support,
+                     "choices": timezones.choices() if tenant and not g.support else []},
         "prefixChecks": prefix_checks(tenant["prefixes"] if tenant else []),
         "gcpTable": gcp_summary(),
         "canEditPrefixes": bool(g.server_admin and not g.support and tenant),
@@ -4023,6 +4030,35 @@ def set_organisation_details():
         audit.info("user=%s action=organisation-details tenant=%s %s", g.user, tenant["id"] if tenant else "-", detail)
         log_event("organisation-details", tenant=tenant["id"] if tenant else None, detail=detail)
     return message("details.saved" if changed else "details.unchanged", 200, details={**kept, "editable": True})
+
+
+@app.put("/portal/api/organisation/time-zone")
+@require_login
+@admin_required
+def set_organisation_time_zone():
+    """{"tenant": id, "timeZone": an IANA name, or "" for the installation's}: an organisation's time zone (ADR 0087 §2).
+    Its administrators set their own; a server administrator any, outside support access; the operator's codes keep
+    PORTAL_TIME_ZONE (422 timeZone.operator). Journalled time-zone with the zones before and after."""
+    data = request.get_json(silent=True) or {}
+    if g.support:
+        return message("details.readOnly", 403)
+    chosen = str(data.get("tenant") or "").strip()
+    if chosen == "operator":
+        return message("timeZone.operator", 422, params={"zone": str(requestlog.zone())})
+    if not g.server_admin and chosen != g.account_tenant:          # another organisation's: as if it did not exist
+        return message("tenants.unknown", 404)
+    if not any(t["id"] == chosen for t in g.tenants):
+        return message("tenants.unknown", 404)
+    before, after = timezones.save(chosen, data.get("timeZone"), g.user)
+    installation = str(requestlog.zone())
+    if before == after:
+        return message("timeZone.unchanged", 200, params={"zone": after or installation},
+                       timeZone=timezones.view(tenants.get(chosen)))
+    detail = f"{before or 'installation'} -> {after or 'installation'}"
+    audit.info("user=%s action=time-zone tenant=%s %s", g.user, chosen, detail)
+    log_event("time-zone", tenant=chosen, detail=detail)
+    return message("timeZone.saved", 200, params={"zone": after or installation},
+                   timeZone=timezones.view(tenants.get(chosen)))
 
 
 @app.errorhandler(exportlimits.LimitError)
@@ -5782,19 +5818,21 @@ def on_deletion_error(err):
 DELETE_PURPOSE = ("delete",)
 
 
-def deletion_day(at) -> str | None:
-    """The day a deletion takes effect, in the installation's time zone (YYYY-MM-DD)."""
+def deletion_day(at, tenant_id=_SCOPE) -> str | None:
+    """The day a deletion takes effect (YYYY-MM-DD), in the organisation's time zone (tenant_id; by default the one this
+    request reaches; ADR 0087 §3.5)."""
     if not at:
         return None
-    return at.replace(tzinfo=timezone.utc).astimezone(requestlog.zone()).strftime("%Y-%m-%d")
+    zone = timezones.current() if tenant_id is _SCOPE else timezones.of_id(tenant_id)
+    return at.replace(tzinfo=timezone.utc).astimezone(zone).strftime("%Y-%m-%d")
 
 
-def deletion_view(value: dict | None) -> dict | None:
+def deletion_view(value: dict | None, tenant_id=_SCOPE) -> dict | None:
     """A scheduled deletion as the page shows it (an account's, or an organisation's with who asked for it and the
     records' choice)."""
     if not value:
         return None
-    view = {"at": store.iso(value["at"]), "day": deletion_day(value["at"]), "requested": store.iso(value.get("requested")),
+    view = {"at": store.iso(value["at"]), "day": deletion_day(value["at"], tenant_id), "requested": store.iso(value.get("requested")),
             "organisation": bool(value.get("organisation")), "records": value.get("records")}
     if value.get("by"):
         view["by"] = value["by"]
@@ -5939,7 +5977,7 @@ def schedule_deletion(username: str, account: dict, how: str, signed: list | Non
     """Closes the account for the grace period, journalled and told by e-mail (ADR 0086 §3.4); with choice
     {organisation, records}, the organisation too, told to its other people and to the server administrators."""
     value = deletion.schedule(username, bool(choice), (choice or {}).get("records", "delete"))
-    day = deletion_day(value["at"])
+    day = deletion_day(value["at"], account.get("tenant"))
     if choice:
         closed = deletion.schedule_organisation(account["tenant"], username, value)
         tell_organisation_closing(account["tenant"], username, closed)
@@ -5958,7 +5996,7 @@ def tell_organisation_closing(tenant_id: str, username: str, closed: dict) -> No
     counts = organisation_counts(tenant_id)
     deleted = counts["deleted"] if closed["records"] == "delete" else 0
     kept = None if counts["records"] is None else counts["records"] - (deleted or 0)
-    params = {"organisation": organisation_name(tenant_id), "day": deletion_day(closed["at"]), "by": username,
+    params = {"organisation": organisation_name(tenant_id), "day": deletion_day(closed["at"], tenant_id), "by": username,
               "deleted": "—" if deleted is None else deleted, "kept": "—" if kept is None else kept,
               "link": notify.link_base() + "/portal/"}
     people = [name for name, a in users.load().items() if a.get("tenant") == tenant_id and name != username]
@@ -5979,7 +6017,7 @@ def check_deletion_link():
         return _bad_deletion_link(key)
     at = store.now() + timedelta(days=deletion.grace_days())
     choice = found.get("data") if isinstance(found.get("data"), dict) else None
-    return jsonify(user=found["user"], day=deletion_day(at), graceDays=deletion.grace_days(),
+    return jsonify(user=found["user"], day=deletion_day(at, account.get("tenant")), graceDays=deletion.grace_days(),
                    organisation=organisation_name(account.get("tenant")) if choice else None,
                    records=(choice or {}).get("records"))
 
@@ -5996,7 +6034,7 @@ def confirm_deletion():
     if not account:
         return _bad_deletion_link(key)
     if deletion.closing(account):
-        return message("deletion.already", 409, params={"day": deletion_day(account["deletion"]["at"])})
+        return message("deletion.already", 409, params={"day": deletion_day(account["deletion"]["at"], account.get("tenant"))})
     choice = found.get("data") if isinstance(found.get("data"), dict) else None
     # the last administrator since the link was sent, which asked for the account alone: refused, the link kept
     if not choice and last_tenant_admin(found["user"], account):
@@ -6009,7 +6047,8 @@ def confirm_deletion():
     value = schedule_deletion(used["user"], account, "confirmed by e-mail", choice=choice)
     if session.get("user") == used["user"]:
         session.clear()
-    return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"])}, user=used["user"])
+    return message("deletion.scheduled", 200, params={"day": deletion_day(value["at"], account.get("tenant"))},
+                   user=used["user"])
 
 
 def _bad_deletion_link(key: str):

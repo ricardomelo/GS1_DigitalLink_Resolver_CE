@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Status | **Decided** (18 December 2026); one delivery (§8) |
+| Status | **Delivered** (18 December 2026): decided, and the one delivery of §8 made on the same day (`6b80910`) |
 | Backlog item | 11.4, *A time zone per organisation* (from [ADR 0079](0079-organisation-details.md); a residual of [ADR 0077](0077-link-validity-dates.md) §11) |
 | Decided by | the owner's standing decision of 7 December 2026 (the recommended option on every question); mock-ups 71 and 72 (Drive folder *Mock-ups 11.4 time zone per organisation (session 99)*, with the script that drew them on the real portal) taken as approved: (1) **an organisation's administrators choose its time zone** on its page, tab *Details*, from the IANA list, or keep the installation's (`PORTAL_TIME_ZONE`); (2) the zone is the one of **the records a request reaches**: the editor, the spreadsheets, the tenant API's dates without an offset, the daily messages about links that end and the deletion's day use it; (3) **the request log, *Requests* and the overview keep the installation's zone**, named beside them, because their days are counted once for the whole installation; (4) a change of zone **changes no stored instant**; (5) the zone travels in the organisation's archive (ADR 0085). Not taken: §7 |
 | Related | [ADR 0002](0002-tenants.md) (organisations), [ADR 0006](0006-resolver-request-log.md) (the request log's days), [ADR 0077](0077-link-validity-dates.md) (validity dates), [ADR 0079](0079-organisation-details.md) (the organisation's details), [ADR 0085](0085-data-export-and-import.md) (the archives), [ADR 0086](0086-account-and-organisation-deletion.md) (the deletion's day) |
@@ -66,9 +66,10 @@ changes the zone, and imports again: the spreadsheet's dates without an offset a
 
 ## 6. The archives
 
-The organisation's archive (ADR 0085) carries `timeZone` in `organisation.json` (absent for the installation's); an
-import sets it on the organisation when this installation knows the name, and says in the preview when it does not
-(the setting is then left as it is).
+The organisation's archive (ADR 0085) carries `timeZone` in `organisation.json` (`null` for the installation's); an
+import into a new organisation sets it when this installation knows the name, and otherwise lists it among the settings
+refused (`timeZone.unknown`), the organisation keeping the installation's. A name stored that the installation no longer
+knows counts as the installation's.
 
 ## 7. Not taken
 

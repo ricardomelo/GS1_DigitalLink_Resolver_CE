@@ -947,7 +947,8 @@ space the log uses is shown on the same tab, where a server administrator can al
 of it, then at every further 5 %. What counts is the collection's used pages plus its indexes; MongoDB reuses the
 space of deleted events but does not shrink its files — to give it back to the disk, run
 `db.runCommand({compact: "requests"})` in the `resolver_log` database during a quiet hour. The portal's worker counts each day's events per key
-once an hour into the portal's collection `request_daily`, in the days of `PORTAL_TIME_ZONE` (the installer writes
+once an hour into the portal's collection `request_daily`, in the days of `PORTAL_TIME_ZONE` (for every organisation,
+whatever time zone it chose for its dates: ADR 0087 §4; the installer writes
 the server's), kept `PORTAL_STATS_DAYS` (800) days. The daily backup keeps `resolver_log` too (`mongodump` cannot leave
 a whole database out).
 

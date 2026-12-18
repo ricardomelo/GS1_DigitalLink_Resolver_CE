@@ -2845,3 +2845,14 @@ organisation is deleted and what the audit trail and the backups keep, in the tw
 operator's guide explain the organisation's deletion, its cancellation and what an operator does after a restore; the
 threat model's diagram gained the worker's calls to the data entry API, which imports already made.
 
+## Session 99 — a time zone per organisation; item 11.4
+
+Item 11.4 began with its record, [ADR 0087](adr/0087-organisation-time-zone.md), and two mock-ups, and was delivered the
+same day (`6b80910`). An organisation now chooses, in *Details*, the time zone in which its people read and type the dates
+of its links; the zone of a request is the zone of the organisation whose records it reaches, so the editor, the
+spreadsheets and the tenant API follow it without anyone choosing a zone per screen. The request log's days stay the
+installation's: they are counted once for everyone, and counting them per organisation would mean aggregating each one
+apart for a few hours at the edges of a day. A zone changes how dates are read and shown, never the instants the resolver
+compares, so a change cannot move when a link on a printed pack starts or ends. Sixteen mutations were all caught, one
+after a check was added for a stored zone the installation does not know.
+

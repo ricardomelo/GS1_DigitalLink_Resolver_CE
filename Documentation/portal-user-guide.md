@@ -414,7 +414,8 @@ Each target is one web page or document. For each target fill in:
   type's name in the link's language (Portuguese or English) — and a new one if you change the language later.
 - **Validity dates…** (optional) — when the target starts and stops answering: a campaign's dates, or the moment a
   leaflet's new version replaces the current one. Give **Starts** and **Ends** as a date and, if you want, a time, in
-  the installation's time zone, named under the fields (for example *Times in America/Sao_Paulo*). A date without a
+  your organisation's time zone (chosen in its **Details**; the installation's until it chooses one), named under the
+  fields (for example *Times in America/Sao_Paulo*, or *Times in Europe/Lisbon, the organisation Acme's*). A date without a
   time means the whole day: a start at 00:00, an end at 24:00 — *Ends 31/03/2027* answers through 31 March. Outside its
   dates a target does not exist for the resolver: someone who asks for it receives the next version, the product's
   target of that type, or *not available* — never the ended page. A chip on the target says **Scheduled** (not started),
@@ -909,7 +910,7 @@ the records the list shows —, one row per target, with the column titles in yo
 | Language | `pt`, `en`, `pt-BR`… |
 | Title | the target's title |
 | Default | *yes* on the default target of the record |
-| Valid from | the target's start, in the installation's time zone: a date (the whole day) or a date and time; empty for none |
+| Valid from | the target's start, in your organisation's time zone: a date (the whole day) or a date and time; empty for none |
 | Valid until | the target's end, the same way: the last day it answers, or the date and time it stops |
 
 The Excel file also has reference sheets: **Link types** (code, name, description), **Keys** and
@@ -926,7 +927,7 @@ buttons.
 
 Use the exported spreadsheet as a template. Rows with the same key, identifier and qualifiers form one
 record; the **Default** column marks the target that opens first. **Valid from** and **Valid until** take a date (the
-whole day), a date and time, or an Excel date, in the installation's time zone; a date that cannot be read is pointed
+whole day), a date and time, or an Excel date, in your organisation's time zone; a date that cannot be read is pointed
 out in its row. The older *Forward query string* column is still accepted and ignored (the query string is always
 passed on).
 
@@ -1303,6 +1304,16 @@ page's structured data in the GS1 Web Vocabulary, which applications read ([ADR 
 change in the audit trail (*Organisation details changed*, with the names of the fields only), and the tab says who
 changed them last and when. The organisation's administrators and the server administrators change them; in support
 access the tab is read only.
+
+The tab ends with the organisation's **Time zone** ([ADR 0087](adr/0087-organisation-time-zone.md)): **The
+installation's** (the default, named with its offset) or any zone of the list, each with its offset now. Its people then
+read and type the targets' validity dates in that zone, in the editor and in spreadsheets; the tenant API reads a date
+without an offset in it; the daily message about links about to end gives the ends in it; a deletion's day is counted in
+it. Dates already saved do not move: a target that ended at midnight in the old zone shows, after the change, the hour
+that moment has in the new one. *Requests* and the *Overview* keep counting days in the installation's time zone, which
+they name. **Save details** saves it too, and the change is in the audit trail. The operator's page shows the
+installation's zone, set by the operator in the server's configuration. *Organisations* shows an organisation's zone
+under its name when it has its own.
 
 **Exports** is changed on the tab itself: the most rows one export may hold for **Readers**, **Editors** and the
 organisation's **API keys** (the tenant API's record listing reaches only that many records). Leave a field empty to

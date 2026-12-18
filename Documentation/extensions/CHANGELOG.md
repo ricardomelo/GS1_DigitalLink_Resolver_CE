@@ -2,6 +2,18 @@
 
 ## Unreleased (branch gs1br/develop)
 
+### A time zone per organisation (session 99)
+- **Added: an organisation's time zone** (backlog item 11.4; [ADR 0087](../adr/0087-organisation-time-zone.md); code
+  `6b80910`): the organisation's page, tab *Details*, ends with **Time zone**: the installation's (`PORTAL_TIME_ZONE`, the
+  default) or any IANA zone, each named with its offset. Its people then read and type link validity dates in it, in the
+  editor (which names it as the organisation's) and in spreadsheets; the tenant API reads dates without an offset in it;
+  the daily message about links about to end gives the ends in it; a deletion's day is counted in it. No saved date
+  moves. The request log, *Requests* and the *Overview* keep the installation's days. Server administrators set it for
+  any organisation (not in support access) and see it in *Organisations*; the operator's codes keep `PORTAL_TIME_ZONE`.
+  The change is journalled (`time-zone`), and the zone travels in the organisation's archive (`organisation.json`
+  `timeZone`). Texts in the twelve languages; new program `org_time_zone` (30 checks; 16 mutations, all caught),
+  `org_details_e2e` extended (19), one more row in the authorisation matrix (384). Nothing to add to `.env`.
+
 ### Deleting an organisation with its last administrator (session 99)
 - **Added: the organisation goes with its last administrator** (backlog item 11.2, delivery 2 of 3;
   [ADR 0086](../adr/0086-account-and-organisation-deletion.md); code `bf46620`): an organisation's last enabled

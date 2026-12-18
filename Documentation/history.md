@@ -2856,3 +2856,8 @@ apart for a few hours at the edges of a day. A zone changes how dates are read a
 compares, so a change cannot move when a link on a printed pack starts or ends. Sixteen mutations were all caught, one
 after a check was added for a stored zone the installation does not know.
 
+## Session 99 — release 3.10.0
+
+At the owner's request the CHANGELOG's Unreleased sections of session 99 (an organisation deleted with its last
+administrator, the privacy notice's section on deletion, a time zone per organisation) became release 3.10.0, `master`
+moved to it, and the release was merged into `upstream`, which pull request #134 to the official project follows.

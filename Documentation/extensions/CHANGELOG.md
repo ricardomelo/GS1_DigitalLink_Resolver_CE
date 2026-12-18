@@ -2,6 +2,19 @@
 
 ## Unreleased (branch gs1br/develop)
 
+## 3.10.0 — 18 December 2026
+
+An organisation can leave with its last administrator, and keeps its own time zone (backlog items 11.2 and 11.4,
+session 99, [ADR 0086](../adr/0086-account-and-organisation-deletion.md) and
+[ADR 0087](../adr/0087-organisation-time-zone.md)): an organisation's last administrator deletes the organisation with
+their account after thirty days in which its records keep answering scans and a server administrator can cancel it,
+its records deleted one by one in the audit trail or left to the installation, and those under a recall always kept;
+the default privacy notice says how deletion works; and each organisation chooses the time zone in which its people
+read and type the dates of its links. A minor release: nothing to migrate and nothing to add to `.env`.
+**Operators:** a backup first, as before any update (`sudo scripts/resolver-backup.sh`), then `git pull` and
+`docker compose up -d --build`. If you published your own privacy notice, add to it how an account or an organisation
+is deleted (the user guide's *Privacy notice*).
+
 ### A time zone per organisation (session 99)
 - **Added: an organisation's time zone** (backlog item 11.4; [ADR 0087](../adr/0087-organisation-time-zone.md); code
   `6b80910`): the organisation's page, tab *Details*, ends with **Time zone**: the installation's (`PORTAL_TIME_ZONE`, the

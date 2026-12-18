@@ -75,7 +75,7 @@ operation tools a production service needs. Free and open source, installed with
   [the stack and the architecture](#software-stack-and-an-architecture-built-to-scale).
 - **Yours, in looks and in language.** Your logo, your colours, your title — in twelve languages, Arabic (right to
   left) included.
-- **Tested like a product.** More than 9,700 automated checks in 126 programs — resolver, APIs, portal, browsers,
+- **Tested like a product.** More than 9,700 automated checks in 127 programs — resolver, APIs, portal, browsers,
   installer — run on every change.
 
 ### Features at a glance
